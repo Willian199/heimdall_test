@@ -11,8 +11,8 @@ import 'package:path/path.dart' as p;
 /// One lazy SDK/package library reader owned by an imported project snapshot.
 ///
 /// Consultation ASTs and indexes remain here, separate from validation files,
-/// declarations, namespaces and dependency graphs. A content query reads its
-/// permitted import/export graph in one batch, then disposes the analyzer.
+/// declarations, namespaces and dependency graphs. The first content query
+/// prepares every configured library in one collection, then disposes it.
 /// Only parsed units remain in the snapshot; no live session is retained.
 final class ReferenceLibraryImporter {
   /// Creates a query-only importer in the package's analysis context.
@@ -35,55 +35,132 @@ final class ReferenceLibraryImporter {
   final ReferenceImportOptions options;
 
   late final _libraries = <String, ReferenceLibrary>{};
-  final _units = <String, List<CompilationUnit>>{};
+  Map<String, List<CompilationUnit>>? _units;
 
   List<CompilationUnit> _parse(String uri) {
-    if (_units[uri] case final cached?) {
-      return cached;
-    }
-    final collection = AnalysisContextCollection(
-      includedPaths: [_contextPath],
-      sdkPath: resolveDartSdkPath(Platform.resolvedExecutable, sdkPath: options.sdkPath),
-    );
+    final units = _units ??= _prepare(uri);
+    return units[uri] ?? const [];
+  }
+
+  Map<String, List<CompilationUnit>> _prepare(String requestedUri) {
+    final total = Stopwatch()..start();
+    final contextTime = Stopwatch()..start();
+    final discoveryTime = Stopwatch();
+    final batch = <String, List<CompilationUnit>>{};
+    AnalysisContextCollection? collection;
+    var readingMicroseconds = 0;
+    var completed = false;
     try {
+      collection = AnalysisContextCollection(
+        includedPaths: [_contextPath],
+        sdkPath: resolveDartSdkPath(Platform.resolvedExecutable, sdkPath: options.sdkPath),
+      );
+      contextTime.stop();
+      discoveryTime.start();
       final session = collection.contextFor(_contextPath).currentSession;
-      final pending = ListQueue<String>()..add(uri);
-      final batch = <String, List<CompilationUnit>>{};
-      while (pending.isNotEmpty) {
-        final current = pending.removeFirst();
-        if (_units.containsKey(current) || batch.containsKey(current)) {
+      final pending = ListQueue<String>()
+        ..add(requestedUri)
+        ..addAll(options.sdkLibraries)
+        ..addAll(options.packageLibraries);
+      for (final package in options.packages) {
+        final path = session.uriConverter.uriToPath(Uri.parse('package:$package/'));
+        if (path == null || !Directory(path).existsSync()) {
           continue;
         }
-        final path = session.uriConverter.uriToPath(Uri.parse(current));
-        final parsed = path == null ? null : session.getParsedLibrary(path);
-        final units = batch[current] = parsed is ParsedLibraryResult
-            ? List<CompilationUnit>.unmodifiable([for (final unit in parsed.units) unit.unit])
-            : const [];
-        for (final directive in units.expand((unit) => unit.directives)) {
-          if (directive is ImportDirective || directive is ExportDirective) {
-            for (final target in (directive as UriBasedDirective).targetUris) {
-              final targetUri = Uri.tryParse(target);
-              if (targetUri == null) {
-                continue;
-              }
-              final resolved = Uri.parse(current).resolveUri(targetUri).toString();
-              if (options.allows(resolved)) {
-                pending.add(resolved);
+        final libraries = [
+          for (final file in Directory(path).listSync(recursive: true, followLinks: false).whereType<File>())
+            if (file.path.endsWith('.dart'))
+              Uri(
+                scheme: 'package',
+                pathSegments: [
+                  package,
+                  ...p.split(p.relative(file.path, from: path)),
+                ],
+              ).toString(),
+        ]..sort();
+        pending.addAll(libraries);
+      }
+      discoveryTime.stop();
+      while (pending.isNotEmpty) {
+        final current = pending.removeFirst();
+        if (batch.containsKey(current)) {
+          continue;
+        }
+        final reading = Stopwatch()..start();
+        var status = 'failed';
+        var unitCount = 0;
+        try {
+          final path = session.uriConverter.uriToPath(Uri.parse(current));
+          final parsed = path == null ? null : session.getParsedLibrary(path);
+          final units = batch[current] = parsed is ParsedLibraryResult
+              ? List<CompilationUnit>.unmodifiable([for (final unit in parsed.units) unit.unit])
+              : const [];
+          unitCount = units.length;
+          for (final directive in units.expand((unit) => unit.directives)) {
+            if (directive is ImportDirective || directive is ExportDirective) {
+              for (final target in (directive as UriBasedDirective).targetUris) {
+                final targetUri = Uri.tryParse(target);
+                if (targetUri == null) {
+                  continue;
+                }
+                final resolved = Uri.parse(current).resolveUri(targetUri).toString();
+                if (options.allows(resolved)) {
+                  pending.add(resolved);
+                }
               }
             }
           }
+          status = switch (parsed) {
+            ParsedLibraryResult() => 'loaded',
+            NotLibraryButPartResult() => 'part',
+            _ => 'unavailable',
+          };
+        } finally {
+          reading.stop();
+          readingMicroseconds += reading.elapsedMicroseconds;
+          Zone.current.print(
+            '[Heimdall][reference-library] uri=$current status=$status units=$unitCount '
+            'read=${_milliseconds(reading.elapsedMicroseconds)}ms '
+            'preparationElapsed=${_milliseconds(total.elapsedMicroseconds)}ms root=$_packageRoot',
+          );
         }
       }
-      // Publish only successful batches. A failed read can be retried without
-      // exposing an incomplete library graph or retaining its analysis session.
-      _units.addAll(batch);
-      return _units[uri]!;
+      // Publish one complete snapshot. Later queries, including disconnected
+      // libraries and missing URIs, never need another analysis collection.
+      final result = Map<String, List<CompilationUnit>>.unmodifiable(batch);
+      completed = true;
+      return result;
     } finally {
-      // The public importer is synchronous. Start analyzer shutdown on every
-      // exit; its asynchronous completion never becomes project-owned state.
-      unawaited(collection.dispose());
+      contextTime.stop();
+      discoveryTime.stop();
+      final readyMicroseconds = total.elapsedMicroseconds;
+      final shutdown = Stopwatch()..start();
+      void report() {
+        shutdown.stop();
+        total.stop();
+        Zone.current.print(
+          '[Heimdall][reference-import] root=$_packageRoot status=${completed ? 'completed' : 'failed'} '
+          'libraries=${batch.values.where((units) => units.isNotEmpty).length} '
+          'context=${_milliseconds(contextTime.elapsedMicroseconds)}ms '
+          'discovery=${_milliseconds(discoveryTime.elapsedMicroseconds)}ms '
+          'read=${_milliseconds(readingMicroseconds)}ms '
+          'ready=${_milliseconds(readyMicroseconds)}ms '
+          'shutdown=${_milliseconds(shutdown.elapsedMicroseconds)}ms '
+          'total=${_milliseconds(total.elapsedMicroseconds)}ms',
+        );
+      }
+
+      if (collection == null) {
+        report();
+      } else {
+        // The synchronous API starts cleanup automatically. The summary is
+        // emitted after shutdown finishes, including its time in the total.
+        unawaited(collection.dispose().whenComplete(report));
+      }
     }
   }
+
+  static String _milliseconds(int microseconds) => (microseconds / Duration.microsecondsPerMillisecond).toStringAsFixed(3);
 
   /// Returns a lazy handle to an allowed library, without reading it yet.
   ///

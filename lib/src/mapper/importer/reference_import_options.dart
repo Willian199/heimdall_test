@@ -10,9 +10,10 @@ const _defaultSdkLibraries = ['dart:core', 'dart:async', 'dart:collection', 'dar
 
 /// Allowlist for lazy, query-only library imports.
 ///
-/// These libraries never become validation subjects. Selecting a package permits
-/// queries for its libraries; it does not eagerly scan the package or implicitly
-/// permit its dependencies. Parts are read as part of their owning library.
+/// These libraries never become validation subjects. The first content query
+/// prepares the configured SDK libraries, exact package libraries and Dart files
+/// in selected packages together. Dependencies still require explicit permission.
+/// Parts are read as part of their owning library.
 final class ReferenceImportOptions {
   /// Creates an immutable allowlist. Library entries must be `dart:` or
   /// `package:` URIs; package entries are package names, not paths.
@@ -80,7 +81,7 @@ final class ReferenceImportOptions {
   /// Exact permitted `package:` URIs, including each library's `.dart` path.
   final List<String> packageLibraries;
 
-  /// Package names whose libraries may all be consulted on demand.
+  /// Package names whose libraries are prepared at the first content query.
   final List<String> packages;
 
   /// Explicit Dart SDK root directory, overriding automatic Dart/Flutter detection.

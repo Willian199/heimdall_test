@@ -11,7 +11,7 @@ extension CompilationUnitMemberLookupExtension on CompilationUnitMember {
     var current = typeName;
     var source = this;
     final seen = <String>{};
-    while (seen.add('${source.sourcePath}:$current')) {
+    while (seen.add('${project.declarationOf(source).file.absolutePath}:$current')) {
       final alias = _typeAliasNamedFrom(source, project, current);
       final target = _typeAliasTargetName(alias);
       if (target == null) {
@@ -30,7 +30,7 @@ extension CompilationUnitMemberLookupExtension on CompilationUnitMember {
   ) {
     final visited = <String>{};
     CompilationUnitMember? visit(CompilationUnitMember item, String typeName) {
-      final key = '${item.sourcePath}:$typeName';
+      final key = '${project.declarationOf(item).file.absolutePath}:$typeName';
       if (!visited.add(key)) {
         return null;
       }
@@ -64,12 +64,8 @@ extension CompilationUnitMemberLookupExtension on CompilationUnitMember {
     HeimdallProject project, {
     required String? importPrefix,
   }) {
-    final file = project.filesByPath[sourcePath];
-    if (file == null) {
-      return [...project.typeDeclarations, ...project.typeAliases];
-    }
-    final scope = project.libraryScopes.scopeOf(this);
-    return _dedupeDeclarations([
+    final scope = project.libraryScopes.scopeOf(project.declarationOf(this).file);
+    return _dedupeDeclarations(project, [
       if (importPrefix == null)
         for (final libraryFile in scope.files) ...[
           ...libraryFile.typeDeclarations,
@@ -136,12 +132,13 @@ bool _dependencyMatchesImportPrefix(Directive dependency, String? prefix) {
 }
 
 List<CompilationUnitMember> _dedupeDeclarations(
+  HeimdallProject project,
   Iterable<CompilationUnitMember> declarations,
 ) {
   final seen = <String>{};
   return [
     for (final declaration in declarations)
-      if (seen.add('${declaration.sourcePath}:${declaration.name}')) declaration,
+      if (seen.add('${project.declarationOf(declaration).file.absolutePath}:${declaration.name}')) declaration,
   ];
 }
 

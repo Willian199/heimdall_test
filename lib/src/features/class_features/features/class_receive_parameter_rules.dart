@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/extension_type_declaration_extension.dart';
 import 'package:heimdall_test/src/util/extension/formal_parameter_extension.dart';
 
 /// Predicate-side DSL for constructor parameter rules.
@@ -51,17 +50,17 @@ extension ClassReceiveParameterPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for constructor parameter rules.
 extension ClassReceiveParameterShouldRules on ClassShouldBuilder {
   /// Requires matching classes to receive [parameterName] in a constructor.
-  HeimdallRule<CompilationUnitMember> receiveParameter(String parameterName) {
+  HeimdallRule<HeimdallDeclaration> receiveParameter(String parameterName) {
     return satisfy(_classShouldReceiveParameter(parameterName));
   }
 
   /// Requires matching classes to not receive [parameterName] in a constructor.
-  HeimdallRule<CompilationUnitMember> notReceiveParameter(String parameterName) {
+  HeimdallRule<HeimdallDeclaration> notReceiveParameter(String parameterName) {
     return satisfy(_classShouldNotReceiveParameter(parameterName));
   }
 
   /// Requires matching classes to receive every parameter in [parameterNames].
-  HeimdallRule<CompilationUnitMember> receiveAllParameters(
+  HeimdallRule<HeimdallDeclaration> receiveAllParameters(
     Iterable<String> parameterNames,
   ) {
     final parameterList = parameterNames.toNonEmptyList('parameterNames');
@@ -74,7 +73,7 @@ extension ClassReceiveParameterShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to receive at least one parameter in [parameterNames].
-  HeimdallRule<CompilationUnitMember> receiveAnyParameter(
+  HeimdallRule<HeimdallDeclaration> receiveAnyParameter(
     Iterable<String> parameterNames,
   ) {
     final parameterList = parameterNames.toNonEmptyList('parameterNames');
@@ -87,7 +86,7 @@ extension ClassReceiveParameterShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to receive none of [parameterNames].
-  HeimdallRule<CompilationUnitMember> receiveNoParameters(
+  HeimdallRule<HeimdallDeclaration> receiveNoParameters(
     Iterable<String> parameterNames,
   ) {
     final parameterList = parameterNames.toNonEmptyList('parameterNames');
@@ -100,10 +99,10 @@ extension ClassReceiveParameterShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldReceiveParameter(
+HeimdallCondition<HeimdallDeclaration> _classShouldReceiveParameter(
   String parameterName,
 ) {
-  return HeimdallCondition('receive parameter $parameterName', (item, _) {
+  return HeimdallCondition('receive parameter $parameterName', (item, project) {
     final findings = _receivesParameter(item, parameterName)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -122,10 +121,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldReceiveParameter(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotReceiveParameter(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotReceiveParameter(
   String parameterName,
 ) {
-  return HeimdallCondition('not receive parameter $parameterName', (item, _) {
+  return HeimdallCondition('not receive parameter $parameterName', (item, project) {
     final findings = _matchingParameters(item, parameterName).map(
       (match) {
         final location = item.sourceLocationAt(
@@ -148,27 +147,27 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotReceiveParameter(
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _classReceivesParameter(
+HeimdallPredicate<HeimdallDeclaration> _classReceivesParameter(
   String parameterName,
 ) {
   return HeimdallPredicate(
     'receive parameter $parameterName',
-    (item, _) => _receivesParameter(item, parameterName),
+    (item, project) => _receivesParameter(item, parameterName),
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotReceiveParameter(
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotReceiveParameter(
   String parameterName,
 ) {
   return HeimdallPredicate(
     'not receive parameter $parameterName',
-    (item, _) => _matchingParameters(item, parameterName).isEmpty,
+    (item, project) => _matchingParameters(item, parameterName).isEmpty,
   );
 }
 
-bool _receivesParameter(CompilationUnitMember item, String parameterName) {
-  if (item is ExtensionTypeDeclaration &&
-      item.extensionTypePrimaryConstructor.formalParameters.parameters.any(
+bool _receivesParameter(HeimdallDeclaration item, String parameterName) {
+  if (item.node is ExtensionTypeDeclaration &&
+      (item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.formalParameters.parameters.any(
         (parameter) => parameter.matchesPositionalOrRequiredNamedParameter(parameterName),
       )) {
     return true;
@@ -182,13 +181,13 @@ bool _receivesParameter(CompilationUnitMember item, String parameterName) {
 }
 
 Iterable<({AstNode constructor, FormalParameter parameter})> _matchingParameters(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   String parameterName,
 ) sync* {
-  if (item is ExtensionTypeDeclaration) {
-    for (final parameter in item.extensionTypePrimaryConstructor.formalParameters.parameters) {
+  if (item.node is ExtensionTypeDeclaration) {
+    for (final parameter in (item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.formalParameters.parameters) {
       if (parameter.matchesPositionalOrRequiredNamedParameter(parameterName)) {
-        yield (constructor: item.extensionTypePrimaryConstructor, parameter: parameter);
+        yield (constructor: (item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor, parameter: parameter);
       }
     }
   }

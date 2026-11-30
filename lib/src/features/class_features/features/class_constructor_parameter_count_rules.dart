@@ -47,7 +47,7 @@ extension ClassConstructorParameterCountPredicateRules on ClassPredicateBuilder 
 /// Condition-side DSL for class constructor-parameter count rules.
 extension ClassConstructorParameterCountShouldRules on ClassShouldBuilder {
   /// Requires classes whose constructors declare exactly [count] total parameters.
-  HeimdallRule<CompilationUnitMember> haveConstructorParameterCount(int count) {
+  HeimdallRule<HeimdallDeclaration> haveConstructorParameterCount(int count) {
     return satisfy(
       declarationCondition(
         'have constructor parameter count $count',
@@ -57,7 +57,7 @@ extension ClassConstructorParameterCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes whose constructors do not declare exactly [count] total parameters.
-  HeimdallRule<CompilationUnitMember> haveConstructorParameterCountOtherThan(
+  HeimdallRule<HeimdallDeclaration> haveConstructorParameterCountOtherThan(
     int count,
   ) {
     return satisfy(
@@ -69,7 +69,7 @@ extension ClassConstructorParameterCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes whose constructors declare more than [count] total parameters.
-  HeimdallRule<CompilationUnitMember> haveMoreThanConstructorParameters(
+  HeimdallRule<HeimdallDeclaration> haveMoreThanConstructorParameters(
     int count,
   ) {
     return satisfy(
@@ -81,7 +81,7 @@ extension ClassConstructorParameterCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes whose constructors declare [count] or fewer total parameters.
-  HeimdallRule<CompilationUnitMember> haveAtMostConstructorParameters(
+  HeimdallRule<HeimdallDeclaration> haveAtMostConstructorParameters(
     int count,
   ) {
     return satisfy(
@@ -93,6 +93,6 @@ extension ClassConstructorParameterCountShouldRules on ClassShouldBuilder {
   }
 }
 
-int _constructorParameterCount(CompilationUnitMember item) {
+int _constructorParameterCount(HeimdallDeclaration item) {
   return item.constructorParameterCount;
 }

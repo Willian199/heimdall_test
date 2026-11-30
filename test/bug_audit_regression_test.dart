@@ -165,8 +165,8 @@ void main() {
           .firstWhere((declaration) => declaration.toSource().contains('class AliasMixinWorker'));
 
       expect(alias.isTypeDeclaration, isTrue);
-      expect(hierarchy.typeDeclarations, contains(alias));
-      expect(hierarchy.classDeclarations, contains(alias));
+      expect(hierarchy.typeDeclarations.map((declaration) => declaration.node), contains(alias));
+      expect(hierarchy.classDeclarations.map((declaration) => declaration.node), contains(alias));
     });
 
     test('public class aliases are omitted from public type declarations', () {
@@ -176,7 +176,7 @@ void main() {
           .firstWhere((declaration) => declaration.toSource().contains('class AliasMixinWorker'));
 
       expect(alias.isPublic, isTrue);
-      expect(hierarchy.publicTypeDeclarations, contains(alias));
+      expect(hierarchy.publicTypeDeclarations.map((declaration) => declaration.node), contains(alias));
     });
 
     test('class DSL cannot select a public class alias', () {
@@ -409,8 +409,8 @@ void main() {
         (directive) => directive.targetUris.contains('missing_secondary_import.dart'),
       );
 
-      expect(conditional.targetFiles, isNotEmpty);
-      expect(file.unresolvedLocalImports, contains(conditional));
+      expect(hierarchy.dependencyOf(conditional).targetFiles, isNotEmpty);
+      expect(file.unresolvedLocalImports(hierarchy), contains(conditional));
     });
 
     test('missing secondary export branch is not classified as unresolved local', () {
@@ -418,8 +418,8 @@ void main() {
         (directive) => directive.targetUris.contains('missing_secondary_export.dart'),
       );
 
-      expect(conditional.targetFiles, isNotEmpty);
-      expect(file.unresolvedLocalExports, contains(conditional));
+      expect(hierarchy.dependencyOf(conditional).targetFiles, isNotEmpty);
+      expect(file.unresolvedLocalExports(hierarchy), contains(conditional));
     });
 
     test('out-of-scope secondary import branch is hidden by resolved primary branch', () {
@@ -427,9 +427,9 @@ void main() {
         (directive) => directive.targetUris.contains('../outside_branch.dart'),
       );
 
-      expect(conditional.targetFiles, isNotEmpty);
-      expect(file.resolvedImports, contains(conditional));
-      expect(file.externalImports, contains(conditional));
+      expect(hierarchy.dependencyOf(conditional).targetFiles, isNotEmpty);
+      expect(file.resolvedImports(hierarchy), contains(conditional));
+      expect(file.externalImports(hierarchy), contains(conditional));
     });
 
     test('internal conditional package branch hides external package branch', () {

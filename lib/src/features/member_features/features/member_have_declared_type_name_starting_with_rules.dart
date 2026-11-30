@@ -1,10 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_declared_type_name_rule_helpers.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for field declared type-name prefix rules.
@@ -81,7 +81,7 @@ extension MemberHaveDeclaredTypeNameStartingWithPredicateRules on MemberPredicat
 /// Condition-side DSL for field declared type-name prefix rules.
 extension MemberHaveDeclaredTypeNameStartingWithShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name starting with [prefix].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameStartingWith(String prefix) {
     return satisfy(
       memberDeclaredTypeNameCondition(
         'have declared type name starting with $prefix',
@@ -91,7 +91,7 @@ extension MemberHaveDeclaredTypeNameStartingWithShouldRules on MemberShouldBuild
   }
 
   /// Requires members not to satisfy `haveDeclaredFieldTypeNameStartingWith`.
-  HeimdallRule<ClassMember> notHaveDeclaredFieldTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameStartingWith(String prefix) {
     return satisfy(
       memberMustNotHaveDeclaredTypeNameCondition(
         'have declared type name starting with $prefix',
@@ -101,7 +101,7 @@ extension MemberHaveDeclaredTypeNameStartingWithShouldRules on MemberShouldBuild
   }
 
   /// Requires fields to have a declared type name starting with any value in [prefixes].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -117,7 +117,7 @@ extension MemberHaveDeclaredTypeNameStartingWithShouldRules on MemberShouldBuild
   }
 
   /// Requires fields to have a declared type name starting with every value in [prefixes].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameStartingWithAllOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -133,7 +133,7 @@ extension MemberHaveDeclaredTypeNameStartingWithShouldRules on MemberShouldBuild
   }
 
   /// Requires fields to have a declared type name starting with none of [prefixes].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(

@@ -1,10 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
 
@@ -15,7 +15,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
     return satisfy(
       HeimdallPredicate(
         'receive parameter type name $typeName',
-        (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
+        (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
       ),
     );
   }
@@ -25,7 +25,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
     return satisfy(
       HeimdallPredicate(
         'not receive parameter type name $typeName',
-        (item, project) => !item.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
+        (item, project) => !item.node.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
       ),
     );
   }
@@ -38,7 +38,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
         valueList.map(
           (typeName) => HeimdallPredicate(
             'receive parameter type name $typeName',
-            (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
+            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
           ),
         ),
         description: 'receive all parameter type names ${valueList.join(', ')}',
@@ -54,7 +54,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
         valueList.map(
           (typeName) => HeimdallPredicate(
             'receive parameter type name $typeName',
-            (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
+            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
           ),
         ),
         description: 'receive any parameter type name ${valueList.join(', ')}',
@@ -70,7 +70,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
         valueList.map(
           (typeName) => HeimdallPredicate(
             'receive parameter type name $typeName',
-            (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
+            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
           ),
         ),
         description: 'receive no parameter type names ${valueList.join(', ')}',
@@ -82,34 +82,34 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
 /// Condition-side DSL for exact executable parameter type-name rules.
 extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   /// Requires executable members to receive parameter type name [typeName].
-  HeimdallRule<ClassMember> receiveParameterTypeName(String typeName) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeName(String typeName) {
     return satisfy(
       memberCondition(
         'receive parameter type name $typeName',
-        (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
+        (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
       ),
     );
   }
 
   /// Requires members not to satisfy `receiveParameterTypeName`.
-  HeimdallRule<ClassMember> notReceiveParameterTypeName(String typeName) {
+  HeimdallRule<HeimdallMember> notReceiveParameterTypeName(String typeName) {
     return satisfy(
       prohibitedMemberCondition(
         'receive parameter type name $typeName',
-        (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
+        (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
       ),
     );
   }
 
   /// Requires executable members to receive parameter type name every value in [typeNames].
-  HeimdallRule<ClassMember> receiveParameterTypeNameAllOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameAllOf(Iterable<String> typeNames) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(
           (typeName) => memberCondition(
             'receive parameter type name $typeName',
-            (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
+            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
           ),
         ),
         description: 'receive all parameter type names ${valueList.join(', ')}',
@@ -118,14 +118,14 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to receive parameter type name at least one value in [typeNames].
-  HeimdallRule<ClassMember> receiveParameterTypeNameAnyOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameAnyOf(Iterable<String> typeNames) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(
           (typeName) => memberCondition(
             'receive parameter type name $typeName',
-            (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
+            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
           ),
         ),
         description: 'receive any parameter type name ${valueList.join(', ')}',
@@ -134,14 +134,14 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to receive none of the parameter type names in [typeNames].
-  HeimdallRule<ClassMember> receiveParameterTypeNameNoneOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameNoneOf(Iterable<String> typeNames) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(
           (typeName) => memberCondition(
             'receive parameter type name $typeName',
-            (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
+            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (parameterTypeName) => parameterTypeName == typeName),
           ),
         ),
         description: 'receive no parameter type names ${valueList.join(', ')}',

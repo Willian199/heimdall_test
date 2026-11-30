@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member name pattern rules.
 extension MemberHaveNameMatchingPredicateRules on MemberPredicateBuilder {
@@ -50,17 +50,17 @@ extension MemberHaveNameMatchingPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for member name pattern rules.
 extension MemberHaveNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires member names to match [pattern].
-  HeimdallRule<ClassMember> haveNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> haveNameMatching(RegExp pattern) {
     return satisfy(_memberShouldHaveNameMatching(pattern));
   }
 
   /// Requires members not to satisfy `haveNameMatching`.
-  HeimdallRule<ClassMember> notHaveNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> notHaveNameMatching(RegExp pattern) {
     return satisfy(_memberShouldNotHaveNameMatching(pattern));
   }
 
   /// Requires member names to match at least one pattern in [patterns].
-  HeimdallRule<ClassMember> haveNameMatchingAnyOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> haveNameMatchingAnyOf(Iterable<RegExp> patterns) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -71,7 +71,7 @@ extension MemberHaveNameMatchingShouldRules on MemberShouldBuilder {
   }
 
   /// Requires member names to match every pattern in [patterns].
-  HeimdallRule<ClassMember> haveNameMatchingAllOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> haveNameMatchingAllOf(Iterable<RegExp> patterns) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
@@ -82,7 +82,7 @@ extension MemberHaveNameMatchingShouldRules on MemberShouldBuilder {
   }
 
   /// Requires member names to match none of [patterns].
-  HeimdallRule<ClassMember> haveNameMatchingNoneOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> haveNameMatchingNoneOf(Iterable<RegExp> patterns) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -93,14 +93,14 @@ extension MemberHaveNameMatchingShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberNameMatches(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _memberNameMatches(RegExp pattern) {
   return HeimdallPredicate(
     'have name matching ${pattern.pattern}',
     (item, _) => pattern.hasMatch(item.name),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldHaveNameMatching(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldHaveNameMatching(RegExp pattern) {
   return HeimdallCondition('have name matching ${pattern.pattern}', (item, _) {
     final matches = pattern.hasMatch(item.name);
     final location = item.location;
@@ -128,14 +128,14 @@ HeimdallCondition<ClassMember> _memberShouldHaveNameMatching(RegExp pattern) {
   });
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotHaveNameMatching(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldNotHaveNameMatching(RegExp pattern) {
   return prohibitedMemberCondition(
     'have name matching ${pattern.pattern}',
     (item, project) => pattern.hasMatch(item.name),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotHaveNameMatching(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotHaveNameMatching(RegExp pattern) {
   return HeimdallPredicate(
     'not have name matching ${pattern.pattern}',
     (item, project) => !pattern.hasMatch(item.name),

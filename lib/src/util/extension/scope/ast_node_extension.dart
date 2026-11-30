@@ -1,6 +1,4 @@
 import 'package:heimdall_test/src/core.dart';
-import 'package:heimdall_test/src/util/extension/ast_node_extension.dart';
-import 'package:heimdall_test/src/util/extension/extension_type_declaration_extension.dart';
 import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/named_type_extension.dart';
 
@@ -20,7 +18,7 @@ extension AstNodeScopeExtension on AstNode {
       // bindings are handled above; only top-level types have member hierarchies.
       if (ancestor is CompilationUnitMember && ancestor.parent is CompilationUnit) {
         if (_valueMembersDeclareInHierarchy(ancestor, name, project, <String>{}) ||
-            (project.filesByPath[ancestor.sourcePath]?.topLevelValueNames.contains(name) ?? false)) {
+            project.declarationOf(ancestor).file.topLevelValueNames.contains(name)) {
           return true;
         }
       }
@@ -31,8 +29,8 @@ extension AstNodeScopeExtension on AstNode {
   /// Whether a lexical binding hides [name] at this node.
   bool isShadowedValueName(String name) {
     for (var ancestor = parent; ancestor != null; ancestor = ancestor.parent) {
-      if (ancestor is MethodDeclaration && ancestor.parameterNames.contains(name) ||
-          ancestor is ConstructorDeclaration && ancestor.parameterNames.contains(name) ||
+      if (ancestor is MethodDeclaration && (ancestor as ClassMember).parameters.any((parameter) => parameter.name?.lexeme == name) ||
+          ancestor is ConstructorDeclaration && (ancestor as ClassMember).parameters.any((parameter) => parameter.name?.lexeme == name) ||
           ancestor is FunctionExpression && _parametersDeclare(ancestor.parameters, name)) {
         return true;
       }
@@ -108,7 +106,7 @@ bool _valueMembersDeclareInHierarchy(
   Set<String> visited, {
   bool inherited = false,
 }) {
-  if (!visited.add('${owner.sourcePath}:${owner.name}')) {
+  if (!visited.add('${project.declarationOf(owner).file.absolutePath}:${owner.name}')) {
     return false;
   }
   if (_valueMembersDeclare(owner, name, inherited: inherited)) {

@@ -67,7 +67,7 @@ final class HeimdallCodeSight {
   /// SDK URIs are accepted for imports/exports. Parts and URI-based part-ofs
   /// must be relative and stay in the same package; named part-ofs are accepted.
   /// Checks URI syntax and every conditional branch without reading files.
-  /// Uses the checked project's package metadata. Import each package separately.
+  /// Uses each source file's package metadata, including nested packages.
   HeimdallRule<HeimdallSourceFile> preferRelativeUris({
     String pathPattern = '**',
   }) => Heimdall.files().that().resideInPath(pathPattern).should().satisfy(_preferRelativeUris()).as('files should prefer relative URIs');
@@ -76,7 +76,7 @@ final class HeimdallCodeSight {
   ///
   /// Parts and URI-based part-ofs must remain relative within the same package;
   /// named part-ofs are accepted. Checks syntax and every conditional branch.
-  /// Uses the checked project's package metadata. Import each package separately.
+  /// Uses each source file's package metadata, including nested packages.
   /// Rules use imported metadata only and do not read or create files.
   HeimdallRule<HeimdallSourceFile> preferPackageUris({
     String pathPattern = '**',
@@ -84,7 +84,8 @@ final class HeimdallCodeSight {
 
   HeimdallCondition<HeimdallSourceFile> _preferRelativeImports() {
     return HeimdallCondition('prefer relative imports', (file, project) {
-      final ownPackagePrefix = project.packageName == null ? null : 'package:${project.packageName}/';
+      final name = project.packageOf(file).name;
+      final ownPackagePrefix = name == null ? null : 'package:$name/';
       final findings = [
         if (ownPackagePrefix != null)
           for (final directive in file.packageImports)
@@ -103,6 +104,8 @@ final class HeimdallCodeSight {
   /// Requires relative internal URIs using cached source-file metadata.
   HeimdallCondition<HeimdallSourceFile> _preferRelativeUris() {
     return HeimdallCondition('prefer relative URIs', (file, project) {
+      final package = project.packageOf(file);
+      final packageRootUri = Uri.directory(package.rootPath);
       final findings = <HeimdallValidationInfo>[];
       for (final reference in file.sourceUris) {
         final uri = reference.uri;
@@ -110,8 +113,8 @@ final class HeimdallCodeSight {
             reference.isValid &&
             switch (uri!.scheme) {
               'dart' => !reference.isPart,
-              'package' => !reference.isPart && project.packageName != null && uri.pathSegments.first != project.packageName,
-              '' => reference.relativeDestination!.toString().startsWith(project.packageRootUri.toString()),
+              'package' => !reference.isPart && package.name != null && uri.pathSegments.first != package.name,
+              '' => reference.relativeDestination!.toString().startsWith(packageRootUri.toString()),
               _ => false,
             };
         if (!allowed) {
@@ -131,6 +134,8 @@ final class HeimdallCodeSight {
   /// Requires package URIs for imports/exports while keeping parts relative.
   HeimdallCondition<HeimdallSourceFile> _preferPackageUris() {
     return HeimdallCondition('prefer package URIs', (file, project) {
+      final package = project.packageOf(file);
+      final packageRootUri = Uri.directory(package.rootPath);
       final findings = <HeimdallValidationInfo>[];
       for (final reference in file.sourceUris) {
         final uri = reference.uri;
@@ -138,8 +143,8 @@ final class HeimdallCodeSight {
             reference.isValid &&
             switch (uri!.scheme) {
               'dart' => !reference.isPart,
-              'package' => !reference.isPart && project.packageName != null,
-              '' => reference.isPart && reference.relativeDestination!.toString().startsWith(project.packageRootUri.toString()),
+              'package' => !reference.isPart && package.name != null,
+              '' => reference.isPart && reference.relativeDestination!.toString().startsWith(packageRootUri.toString()),
               _ => false,
             };
         if (!allowed) {

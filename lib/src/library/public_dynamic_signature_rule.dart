@@ -1,10 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/mixin_type_inference.dart';
-import 'package:heimdall_test/src/mapper/model/reference_type_lookup.dart';
-import 'package:heimdall_test/src/mapper/model/type_syntax_index.dart';
-import 'package:heimdall_test/src/util/enum/dynamic_status.dart';
-import 'package:heimdall_test/src/util/extension/ast_node_extension.dart';
-import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
 
 abstract final class _RegexPatterns {
   static final whitespace = RegExp(r'\s+');
@@ -47,7 +41,7 @@ extension HeimdallPublicDynamicSignatureRule on HeimdallCodeSight {
   /// its type arguments. Import prefixes still must match (`core.Map` differs
   /// from `Map`), as must type arguments when supplied. This is not a wildcard
   /// or semantic type-equivalence match.
-  HeimdallRule<CompilationUnitMember> publicSignaturesShouldNotUseDynamic({
+  HeimdallRule<HeimdallDeclaration> publicSignaturesShouldNotUseDynamic({
     String pathPattern = '**',
     List<String> ignoredPathPatterns = const [],
     Set<String> ignoredDeclarationNames = const {},
@@ -57,13 +51,12 @@ extension HeimdallPublicDynamicSignatureRule on HeimdallCodeSight {
   }) {
     final ignoredTypeKeys = {for (final type in ignoredTypes) _typeKey(type)};
     final externalTypeNames = externalGenericTypeNames.toSet();
-    final resolvers = Expando<_RawGenericTypeResolver>();
     return HeimdallRule(
       descriptionPrefix: 'public signatures',
       selector: (project) => project.declarations.where(
         (declaration) =>
-            (declaration is TopLevelVariableDeclaration
-                ? declaration.variables.variables.any((variable) => !variable.name.lexeme.startsWith('_'))
+            (declaration.node is TopLevelVariableDeclaration
+                ? (declaration.node as TopLevelVariableDeclaration).variables.variables.any((variable) => !variable.name.lexeme.startsWith('_'))
                 : declaration.isPublic) &&
             pathMatches(declaration.relativePath, pathPattern) &&
             !_isIgnoredPublicSignatureDeclaration(
@@ -81,7 +74,9 @@ extension HeimdallPublicDynamicSignatureRule on HeimdallCodeSight {
         item,
         project,
       ) {
-        final resolver = resolvers[project] ??= _RawGenericTypeResolver(project, ignoredTypeKeys, externalTypeNames);
+        // Inference bindings and recursion guards live only for this declaration.
+        // Syntax and visibility indexes are already shared by the project.
+        final resolver = _RawGenericTypeResolver(project, ignoredTypeKeys, externalTypeNames);
         final findings = _publicDynamicSignatureFindings(
           item,
           project,
@@ -99,17 +94,18 @@ extension HeimdallPublicDynamicSignatureRule on HeimdallCodeSight {
   }
 }
 
-bool _allDeclarations(CompilationUnitMember _, HeimdallProject project) => true;
+bool _allDeclarations(HeimdallDeclaration _, HeimdallProject project) => true;
 
 bool _isIgnoredPublicSignatureDeclaration(
-  CompilationUnitMember declaration, {
+  HeimdallDeclaration subject, {
   required List<String> ignoredPathPatterns,
   required Set<String> ignoredDeclarationNames,
   required List<RegExp> ignoredDeclarationNamePatterns,
 }) {
+  final declaration = subject.node;
   return ignoredPathPatterns.any(
         (pattern) => _pathMatchesSignatureIgnore(
-          declaration.relativePath,
+          subject.relativePath,
           pattern,
         ),
       ) ||
@@ -137,19 +133,20 @@ bool _pathMatchesSignatureIgnore(String relativePath, String pattern) {
 }
 
 List<HeimdallValidationInfo> _publicDynamicSignatureFindings(
-  CompilationUnitMember declaration,
+  HeimdallDeclaration subject,
   HeimdallProject project,
   _RawGenericTypeResolver rawGenericTypes, {
   Set<String> ignoredVariableNames = const {},
   List<RegExp> ignoredVariableNamePatterns = const [],
 }) {
+  final declaration = subject.node;
   final findings = <HeimdallValidationInfo>[];
-  _addSignatureHeaderFindings(findings, declaration, project, rawGenericTypes);
+  _addSignatureHeaderFindings(findings, subject, project, rawGenericTypes);
   if (declaration is FunctionDeclaration) {
     _addReturnTypeFinding(
       findings,
-      filePath: declaration.sourcePath,
-      line: declaration.line,
+      filePath: subject.sourcePath,
+      line: subject.line,
       type: declaration.returnType,
       inferredStatus: declaration.returnType == null ? rawGenericTypes.functionReturnStatus(declaration, declaration) : null,
       name: declaration.name.lexeme,
@@ -162,8 +159,8 @@ List<HeimdallValidationInfo> _publicDynamicSignatureFindings(
       project: project,
       origin: declaration,
       rawGenericTypes: rawGenericTypes,
-      filePath: declaration.sourcePath,
-      lineFor: (node) => declaration.sourceLocationAt(node.offset).line,
+      filePath: subject.sourcePath,
+      lineFor: (node) => subject.sourceLocationAt(node.offset).line,
       ownerName: declaration.name.lexeme,
       parameters: declaration.functionExpression.parameters?.parameters ?? const [],
     );
@@ -176,8 +173,8 @@ List<HeimdallValidationInfo> _publicDynamicSignatureFindings(
       }
       _addVariableTypeFinding(
         findings,
-        filePath: declaration.sourcePath,
-        line: declaration.sourceLocationAt(variable.offset).line,
+        filePath: subject.sourcePath,
+        line: subject.sourceLocationAt(variable.offset).line,
         type: declaration.variables.type,
         variable: variable,
         name: variable.name.lexeme,
@@ -189,7 +186,7 @@ List<HeimdallValidationInfo> _publicDynamicSignatureFindings(
   } else if (declaration is TypeAlias) {
     _addTypeAliasFindings(
       findings,
-      declaration,
+      subject,
       project,
       rawGenericTypes: rawGenericTypes,
     );
@@ -202,8 +199,8 @@ List<HeimdallValidationInfo> _publicDynamicSignatureFindings(
       }
       _addVariableTypeFinding(
         findings,
-        filePath: field.sourcePath,
-        line: field.sourceLocationAt(variable.offset).line,
+        filePath: subject.sourcePath,
+        line: subject.sourceLocationAt(variable.offset).line,
         type: field.fields.type,
         variable: variable,
         name: variable.name.lexeme,
@@ -221,7 +218,7 @@ List<HeimdallValidationInfo> _publicDynamicSignatureFindings(
     final ClassMember methodMember = method;
     _addReturnTypeFinding(
       findings,
-      filePath: method.sourcePath,
+      filePath: subject.sourcePath,
       line: method.line,
       type: method.returnType,
       inferredStatus: method.returnType == null ? rawGenericTypes.methodReturnStatus(method, declaration) : null,
@@ -235,8 +232,8 @@ List<HeimdallValidationInfo> _publicDynamicSignatureFindings(
       project: project,
       origin: declaration,
       rawGenericTypes: rawGenericTypes,
-      filePath: method.sourcePath,
-      lineFor: (node) => method.sourceLocationAt(node.offset).line,
+      filePath: subject.sourcePath,
+      lineFor: (node) => subject.sourceLocationAt(node.offset).line,
       ownerName: method.name.lexeme,
       member: methodMember,
       parameters: methodMember.parameters,
@@ -253,8 +250,8 @@ List<HeimdallValidationInfo> _publicDynamicSignatureFindings(
       project: project,
       origin: declaration,
       rawGenericTypes: rawGenericTypes,
-      filePath: constructor.sourcePath,
-      lineFor: (node) => constructor.sourceLocationAt(node.offset).line,
+      filePath: subject.sourcePath,
+      lineFor: (node) => subject.sourceLocationAt(node.offset).line,
       ownerName: _constructorDisplayName(declaration, constructor.name?.lexeme),
       member: constructorMember,
       parameters: constructorMember.parameters,
@@ -266,10 +263,11 @@ List<HeimdallValidationInfo> _publicDynamicSignatureFindings(
 
 void _addTypeAliasFindings(
   List<HeimdallValidationInfo> findings,
-  TypeAlias declaration,
+  HeimdallDeclaration subject,
   HeimdallProject project, {
   required _RawGenericTypeResolver rawGenericTypes,
 }) {
+  final declaration = subject.node as TypeAlias;
   switch (declaration) {
     case GenericTypeAlias(:final type):
       if (rawGenericTypes.isIgnoredType(type)) {
@@ -278,7 +276,7 @@ void _addTypeAliasFindings(
       if (type is GenericFunctionType) {
         _addFunctionTypeAliasFindings(
           findings,
-          declaration,
+          subject,
           project,
           rawGenericTypes: rawGenericTypes,
           returnType: type.returnType,
@@ -287,8 +285,8 @@ void _addTypeAliasFindings(
       } else {
         _addVariableTypeFinding(
           findings,
-          filePath: declaration.sourcePath,
-          line: declaration.line,
+          filePath: subject.sourcePath,
+          line: subject.line,
           type: type,
           name: declaration.name.lexeme,
           project: project,
@@ -299,7 +297,7 @@ void _addTypeAliasFindings(
     case FunctionTypeAlias(:final returnType, :final parameters):
       _addFunctionTypeAliasFindings(
         findings,
-        declaration,
+        subject,
         project,
         rawGenericTypes: rawGenericTypes,
         returnType: returnType,
@@ -310,16 +308,17 @@ void _addTypeAliasFindings(
 
 void _addFunctionTypeAliasFindings(
   List<HeimdallValidationInfo> findings,
-  TypeAlias declaration,
+  HeimdallDeclaration subject,
   HeimdallProject project, {
   required _RawGenericTypeResolver rawGenericTypes,
   required TypeAnnotation? returnType,
   required Iterable<FormalParameter> parameters,
 }) {
+  final declaration = subject.node as TypeAlias;
   _addReturnTypeFinding(
     findings,
-    filePath: declaration.sourcePath,
-    line: declaration.line,
+    filePath: subject.sourcePath,
+    line: subject.line,
     type: returnType,
     inferredStatus: returnType == null ? DynamicStatus.dynamicType : null,
     name: declaration.name.lexeme,
@@ -332,8 +331,8 @@ void _addFunctionTypeAliasFindings(
     project: project,
     origin: declaration,
     rawGenericTypes: rawGenericTypes,
-    filePath: declaration.sourcePath,
-    lineFor: (node) => declaration.sourceLocationAt(node.offset).line,
+    filePath: subject.sourcePath,
+    lineFor: (node) => subject.sourceLocationAt(node.offset).line,
     ownerName: declaration.name.lexeme,
     parameters: parameters,
   );
@@ -458,7 +457,7 @@ final class _SdkValue {
 }
 
 // SDK types whose omitted, unbounded arguments default to dynamic.
-// Bounded types such as Expando<T extends Object> are deliberately excluded.
+// Bounded types such as WeakReference<T extends Object> are deliberately excluded.
 
 String _typeKey(String type) {
   final key = type.replaceAll(_RegexPatterns.whitespace, '');
@@ -478,7 +477,7 @@ DynamicStatus _combine(Iterable<DynamicStatus> values) {
   return result;
 }
 
-/// Resolves imported project declarations, cached per rule and project.
+/// Declaration-local inference using the project's shared syntax and visibility.
 final class _RawGenericTypeResolver {
   _RawGenericTypeResolver(this._project, this._ignoredTypeKeys, this._externalGenericTypeNames);
 
@@ -486,14 +485,12 @@ final class _RawGenericTypeResolver {
   final Set<String> _ignoredTypeKeys;
   final Set<String> _externalGenericTypeNames;
   late final ReferenceTypeLookup _referenceTypes = _project.referenceTypes;
-  late final TypeSyntaxIndex _syntax = _project.typeSyntax;
+  late final TypeSyntaxCache _syntax = _project.typeSyntax;
   late final _mixinTypes = MixinTypeInference(_referenceTypes, _syntax);
+  late final _referenceSignatures = ReferenceSignatureQueries(_referenceTypes, _syntax, _referenceAnnotationStatus);
 
-  List<TypeParameter> _parametersOf(AstNode node) => _syntax.parametersOf(node);
-
-  List<NamedType> _memberParentTypes(CompilationUnitMember declaration) => _syntax.memberParentsOf(declaration);
   final _referenceActive = <ReferenceTypeDeclaration>{};
-  final Expando<String> _typeKeys = Expando<String>();
+  final _typeKeys = Map<TypeAnnotation, String>.identity();
 
   bool isIgnoredType(TypeAnnotation type) {
     if (_ignoredTypeKeys.isEmpty) {
@@ -519,8 +516,6 @@ final class _RawGenericTypeResolver {
     final signature = arguments?.toSource() ?? (name == 'Map' ? '<dynamic, dynamic>' : '<dynamic>');
     return _ignoredTypeKeys.contains(_typeKey('$name$signature'));
   }
-
-  final Map<({String sourcePath, String? importPrefix}), _VisibleTypeReferenceIndex> _indexes = {};
 
   final Set<AstNode> _active = {};
   final Set<AstNode> _expressionActive = {};
@@ -647,7 +642,7 @@ final class _RawGenericTypeResolver {
               : _withNonNullableTypes(
                   false,
                   () => _referenceAnnotationStatus(argument.type, argument.origin, (name) {
-                    final parameter = _syntax.parameterNamed(argument.origin.declaration, name);
+                    final parameter = argument.origin.declaration.declaredTypeParameterNamed(name);
                     return bindings[parameter] ?? DynamicStatus.unknown;
                   }),
                 );
@@ -686,7 +681,7 @@ final class _RawGenericTypeResolver {
             for (final parameter in declaration.parameters.parameters) parameterStatus(parameter, declaration),
           ]);
         }
-        return _combine(_parametersOf(declaration).map((parameter) => _bindings[parameter] ?? DynamicStatus.unknown));
+        return _combine(declaration.declaredTypeParameters.map((parameter) => _bindings[parameter] ?? DynamicStatus.unknown));
       }, inferred: inferred);
     } finally {
       _active.remove(declaration);
@@ -703,31 +698,7 @@ final class _RawGenericTypeResolver {
       return DynamicStatus.unknown;
     }
     try {
-      final parameters = _parametersOf(reference.declaration);
-      final bindings = <String, DynamicStatus>{};
-      final evaluating = <String>{};
-      DynamicStatus defaultFor(String name) {
-        if (bindings[name] case final status?) {
-          return status;
-        }
-        final parameter = _syntax.parameterNamed(reference.declaration, name);
-        if (parameter == null || !evaluating.add(name)) {
-          return DynamicStatus.unknown;
-        }
-        final bound = parameter.bound;
-        final status = bound == null ? DynamicStatus.dynamicType : _referenceAnnotationStatus(bound, reference, defaultFor);
-        evaluating.remove(name);
-        return bindings[name] = status;
-      }
-
-      if (arguments != null) {
-        for (var i = 0; i < parameters.length; i++) {
-          bindings[parameters[i].name.lexeme] = i < arguments.length ? arguments[i] : DynamicStatus.unknown;
-        }
-      }
-      for (final parameter in parameters) {
-        defaultFor(parameter.name.lexeme);
-      }
+      final defaultFor = _referenceSignatures.bindingsFor(reference, arguments);
       final declaration = reference.declaration;
       if (declaration is GenericTypeAlias) {
         return _referenceAnnotationStatus(declaration.type, reference, defaultFor);
@@ -738,7 +709,7 @@ final class _RawGenericTypeResolver {
           for (final parameter in declaration.parameters.parameters) _referenceAnnotationStatus(parameter.type, reference, defaultFor),
         ]);
       }
-      return _combine(bindings.values);
+      return _combine([for (final parameter in declaration.declaredTypeParameters) defaultFor(parameter.name.lexeme)]);
     } finally {
       _referenceActive.remove(reference);
     }
@@ -806,7 +777,7 @@ final class _RawGenericTypeResolver {
     DynamicStatus Function() inspect, {
     ({List<DynamicStatus> statuses, List<bool?> roots})? inferred,
   }) {
-    final parameters = _parametersOf(declaration);
+    final parameters = declaration.declaredTypeParameters;
     final previous = _bindings;
     final previousRoots = _directDynamicBindings;
     final explicit = inferred?.statuses ?? [for (final argument in arguments ?? <TypeAnnotation>[]) typeStatus(argument, origin, nonNullable: false)];
@@ -980,7 +951,7 @@ final class _RawGenericTypeResolver {
       }
       if (expression.constructorName.type.typeArguments == null) {
         final type = expression.constructorName.type;
-        final declaration = _indexFor(origin, type.importPrefix?.name.lexeme).declarations[type.name.lexeme];
+        final declaration = _localDeclaration(origin, type.name.lexeme, prefix: type.importPrefix?.name.lexeme);
         if (declaration != null) {
           return _constructorStatus(declaration, expression.constructorName.name?.name, expression.argumentList, origin);
         }
@@ -1111,7 +1082,7 @@ final class _RawGenericTypeResolver {
         return method;
       }
     }
-    for (final declaration in _project.libraryScopes.scopeOf(origin).files.expand((file) => file.declarations)) {
+    for (final declaration in _project.libraryScopes.scopeOf(_project.declarationOf(origin).file).files.expand((file) => file.declarations)) {
       if (declaration is FunctionDeclaration && declaration.name.lexeme == name) {
         return declaration;
       }
@@ -1132,7 +1103,7 @@ final class _RawGenericTypeResolver {
     if (name.startsWith('_')) {
       return null;
     }
-    final key = (path: origin.sourcePath, name: name, prefix: prefix);
+    final key = (path: _project.declarationOf(origin).file.absolutePath, name: name, prefix: prefix);
     if (_importedValues.containsKey(key)) {
       return _importedValues[key];
     }
@@ -1156,20 +1127,20 @@ final class _RawGenericTypeResolver {
         }
       }
       for (final part in file.partDirectives) {
-        for (final target in part.targetFiles) {
+        for (final target in _project.dependencyOf(part).targetFiles) {
           collect(target, visiting);
         }
       }
       for (final export in file.exportDirectives.where((export) => exposes(export.combinators))) {
-        for (final target in export.targetFiles) {
+        for (final target in _project.dependencyOf(export).targetFiles) {
           collect(target, visiting);
         }
       }
     }
 
-    for (final import in _project.libraryScopes.scopeOf(origin).dependencies.whereType<ImportDirective>()) {
+    for (final import in _project.libraryScopes.scopeOf(_project.declarationOf(origin).file).dependencies.whereType<ImportDirective>()) {
       if (import.prefix?.name == prefix && exposes(import.combinators)) {
-        for (final target in import.targetFiles) {
+        for (final target in _project.dependencyOf(import).targetFiles) {
           collect(target, <String>{});
         }
       }
@@ -1321,25 +1292,25 @@ final class _RawGenericTypeResolver {
       if (value != null) {
         return _callValue(invocation.methodName, origin);
       }
-      final declaration = _indexFor(origin, null).declarations[name];
+      final declaration = _localDeclaration(origin, name);
       if (declaration != null) {
         return _constructorStatus(declaration, null, invocation.argumentList, origin, types: invocation.typeArguments);
       }
       return DynamicStatus.unknown;
     }
     if (target is SimpleIdentifier && _lookupValue(target.name, invocation, origin) == null) {
-      final importedType = _indexFor(origin, target.name).declarations[name];
+      final importedType = _localDeclaration(origin, name, prefix: target.name);
       if (importedType != null) {
         return _constructorStatus(importedType, null, invocation.argumentList, origin, types: invocation.typeArguments);
       }
-      final declaration = _indexFor(origin, null).declarations[target.name];
+      final declaration = _localDeclaration(origin, target.name);
       if (declaration != null) {
         if (declaration.constructors.any((constructor) => (constructor.name?.lexeme ?? 'new') == name)) {
           return _constructorStatus(declaration, name == 'new' ? null : name, invocation.argumentList, origin, types: invocation.typeArguments);
         }
         return _declaredMemberStatus(declaration, name, call: true, invocation: invocation);
       }
-      final alias = _indexFor(origin, null).aliases[target.name];
+      final alias = _localAlias(origin, target.name);
       if (alias is GenericTypeAlias) {
         return _withBindings(alias, invocation.typeArguments?.arguments, origin, () => typeStatus(alias.type, alias));
       }
@@ -1360,7 +1331,7 @@ final class _RawGenericTypeResolver {
     _bindings = {...previous};
     _directDynamicBindings = {...previousRoots};
     try {
-      final genericParameters = _parametersOf(declaration);
+      final genericParameters = declaration.declaredTypeParameters;
       for (var i = 0; i < genericParameters.length; i++) {
         final generic = genericParameters[i];
         if (types != null && i < types.arguments.length) {
@@ -1449,7 +1420,7 @@ final class _RawGenericTypeResolver {
       constructor?.parameters,
       arguments,
       origin,
-      () => _combine(_parametersOf(declaration).map((parameter) => _bindings[parameter] ?? DynamicStatus.unknown)),
+      () => _combine(declaration.declaredTypeParameters.map((parameter) => _bindings[parameter] ?? DynamicStatus.unknown)),
     );
   }
 
@@ -1529,10 +1500,7 @@ final class _RawGenericTypeResolver {
     if (!_isSdkType(origin, name, prefix)) {
       return null;
     }
-    final index = _indexFor(origin, prefix);
-    if (index.declarations.containsKey(name) || index.aliases.containsKey(name)) {
-      return null;
-    }
+
     final positional = values.arguments.whereType<Expression>().toList();
     _SdkValue value(int index) => index >= positional.length
         ? _scalar(DynamicStatus.unknown)
@@ -1771,9 +1739,7 @@ final class _RawGenericTypeResolver {
     }
     final type = annotation;
     final prefix = type.importPrefix?.name.lexeme;
-    if (_indexFor(origin, prefix).declarations.containsKey(type.name.lexeme) ||
-        _indexFor(origin, prefix).aliases.containsKey(type.name.lexeme) ||
-        !_isSdkType(origin, type.name.lexeme, prefix)) {
+    if (!_isSdkType(origin, type.name.lexeme, prefix)) {
       return null;
     }
     final nameOfType = type.name.lexeme;
@@ -2032,7 +1998,7 @@ final class _RawGenericTypeResolver {
     if (type is! NamedType) {
       return null;
     }
-    final alias = _indexFor(origin, type.importPrefix?.name.lexeme).aliases[type.name.lexeme];
+    final alias = _localAlias(origin, type.name.lexeme, prefix: type.importPrefix?.name.lexeme);
     if (alias is! GenericTypeAlias || !active.add(alias)) {
       return null;
     }
@@ -2092,7 +2058,7 @@ final class _RawGenericTypeResolver {
       return record is TypeAnnotation ? typeStatus(record, origin) : expressionStatus(record as Expression, origin);
     }
     if (target is SimpleIdentifier && _lookupValue(target.name, target, origin) == null) {
-      final declaration = _indexFor(origin, null).declarations[target.name];
+      final declaration = _localDeclaration(origin, target.name);
       if (declaration != null) {
         return _declaredMemberStatus(declaration, name, call: call, invocation: invocation);
       }
@@ -2136,7 +2102,7 @@ final class _RawGenericTypeResolver {
           (target.target == null && _lookupValue(target.methodName.name, target, origin) == null ||
               target.target is SimpleIdentifier && _lookupValue((target.target! as SimpleIdentifier).name, target, origin) == null)) {
         final prefix = target.target is SimpleIdentifier ? (target.target! as SimpleIdentifier).name : null;
-        final declaration = _indexFor(origin, prefix).declarations[target.methodName.name];
+        final declaration = _localDeclaration(origin, target.methodName.name, prefix: prefix);
         if (declaration != null) {
           final constructor = declaration.constructors.where((constructor) => constructor.name == null).firstOrNull;
           return _withCallBindings(
@@ -2220,7 +2186,7 @@ final class _RawGenericTypeResolver {
           );
         }
       }
-      for (final type in searchParents ? _memberParentTypes(declaration) : <NamedType>[]) {
+      for (final type in searchParents ? _syntax.memberParentsOf(declaration) : <NamedType>[]) {
         final status = _inParent(
           type,
           declaration,
@@ -2246,7 +2212,7 @@ final class _RawGenericTypeResolver {
       if (type.name.lexeme == 'dynamic') {
         return DynamicStatus.dynamicType;
       }
-      final local = _indexFor(reference.origin, type.importPrefix?.name.lexeme).declarations[type.name.lexeme];
+      final local = _localDeclaration(reference.origin, type.name.lexeme, prefix: type.importPrefix?.name.lexeme);
       if (local == null && {'List', 'Map'}.contains(type.name.lexeme)) {
         final arguments = type.typeArguments?.arguments;
         if (arguments == null) {
@@ -2453,27 +2419,49 @@ final class _RawGenericTypeResolver {
     }
   }
 
-  DynamicStatus _inParent(NamedType type, CompilationUnitMember origin, DynamicStatus Function(CompilationUnitMember) inspect) {
-    final index = _indexFor(origin, type.importPrefix?.name.lexeme);
-    final alias = index.aliases[type.name.lexeme];
-    if (alias is GenericTypeAlias && alias.type is NamedType) {
-      if (!_active.add(alias)) {
+  DynamicStatus _inParent(
+    NamedType type,
+    CompilationUnitMember origin,
+    DynamicStatus Function(CompilationUnitMember) inspect, {
+    DynamicStatus? Function(ReferenceTypeDeclaration)? referenceSignature,
+  }) {
+    final references = _referenceTypes.visible(origin, type.name.lexeme, prefix: type.importPrefix?.name.lexeme);
+    if (references.isEmpty) {
+      return DynamicStatus.unknown;
+    }
+    // Inspect every conditional alternative before combining statuses: callbacks
+    // also record whether an inherited member was found.
+    return _combine([for (final reference in references) _inParentAlternative(type, origin, reference, inspect, referenceSignature)]);
+  }
+
+  DynamicStatus _inParentAlternative(
+    NamedType type,
+    CompilationUnitMember origin,
+    ReferenceTypeDeclaration reference,
+    DynamicStatus Function(CompilationUnitMember) inspect,
+    DynamicStatus? Function(ReferenceTypeDeclaration)? referenceSignature,
+  ) {
+    if (reference.library != null) {
+      return referenceSignature?.call(reference) ?? DynamicStatus.unknown;
+    }
+    final parent = reference.declaration;
+    if (parent is GenericTypeAlias && parent.type is NamedType) {
+      if (!_active.add(parent)) {
         return DynamicStatus.unknown;
       }
       try {
         return _withBindings(
-          alias,
+          parent,
           type.typeArguments?.arguments,
           origin,
-          () => _inParent(alias.type as NamedType, alias, inspect),
-          inferred: _mixinArgumentStatuses(type, origin, (declaration: alias, library: null)),
+          () => _inParent(parent.type as NamedType, parent, inspect),
+          inferred: _mixinArgumentStatuses(type, origin, reference),
         );
       } finally {
-        _active.remove(alias);
+        _active.remove(parent);
       }
     }
-    final parent = index.declarations[type.name.lexeme];
-    if (parent == null) {
+    if (parent is TypeAlias) {
       return DynamicStatus.unknown;
     }
     return _withBindings(
@@ -2481,12 +2469,12 @@ final class _RawGenericTypeResolver {
       type.typeArguments?.arguments,
       origin,
       () => inspect(parent),
-      inferred: _mixinArgumentStatuses(type, origin, (declaration: parent, library: null)),
+      inferred: _mixinArgumentStatuses(type, origin, reference),
     );
   }
 
   DynamicStatus? _inheritedSignature(MethodDeclaration method, FormalParameter? parameter, CompilationUnitMember origin) {
-    final parents = _memberParentTypes(origin);
+    final parents = _syntax.memberParentsOf(origin);
     if (parents.isEmpty) {
       return null;
     }
@@ -2498,38 +2486,50 @@ final class _RawGenericTypeResolver {
         continue;
       }
       var found = false;
-      final status = _inParent(type, origin, (parent) {
-        if (!_active.add(parent)) {
-          return DynamicStatus.unknown;
-        }
-        try {
-          final inherited = parent.methods
-              .where(
-                (candidate) =>
-                    candidate.name.lexeme == method.name.lexeme &&
-                    !candidate.isStatic &&
-                    candidate.isSetter == method.isSetter &&
-                    candidate.isGetter == method.isGetter,
-              )
-              .firstOrNull;
-          if (inherited == null) {
-            if (type.parent is WithClause) {
-              return DynamicStatus.unknown;
+      final status = _inParent(
+        type,
+        origin,
+        (parent) {
+          if (!_active.add(parent)) {
+            return DynamicStatus.unknown;
+          }
+          try {
+            final inherited = parent.methods
+                .where(
+                  (candidate) =>
+                      candidate.name.lexeme == method.name.lexeme &&
+                      !candidate.isStatic &&
+                      candidate.isSetter == method.isSetter &&
+                      candidate.isGetter == method.isGetter,
+                )
+                .firstOrNull;
+            if (inherited == null) {
+              if (type.parent is WithClause) {
+                return DynamicStatus.unknown;
+              }
+              final ancestor = _inheritedSignature(method, parameter, parent);
+              found |= ancestor != null;
+              return ancestor ?? DynamicStatus.unknown;
             }
-            final ancestor = _inheritedSignature(method, parameter, parent);
-            found = ancestor != null;
-            return ancestor ?? DynamicStatus.unknown;
+            found = true;
+            if (parameter == null) {
+              return methodReturnStatus(inherited, parent);
+            }
+            final target = _matchingParameter(parameter, method.parameters?.parameters ?? [], inherited.parameters?.parameters ?? []);
+            return target == null ? DynamicStatus.unknown : parameterStatus(target, parent, member: inherited);
+          } finally {
+            _active.remove(parent);
           }
-          found = true;
-          if (parameter == null) {
-            return methodReturnStatus(inherited, parent);
-          }
-          final target = _matchingParameter(parameter, method.parameters?.parameters ?? [], inherited.parameters?.parameters ?? []);
-          return target == null ? DynamicStatus.unknown : parameterStatus(target, parent, member: inherited);
-        } finally {
-          _active.remove(parent);
-        }
-      });
+        },
+        referenceSignature: (reference) {
+          final arguments =
+              _mixinArgumentStatuses(type, origin, reference)?.statuses ??
+              type.typeArguments?.arguments.map((argument) => typeStatus(argument, origin)).toList();
+          final status = _referenceSignatures.inheritedSignature(reference, arguments, method, parameter, searchParents: type.parent is! WithClause);
+          found |= status != null;
+          return status;
+        },
+      );
       if (found) {
         matches.add(status);
         inheritedFound |= !interface;
@@ -2544,36 +2544,23 @@ final class _RawGenericTypeResolver {
         : _combine(matches);
   }
 
-  _VisibleTypeReferenceIndex _indexFor(
-    CompilationUnitMember origin,
-    String? importPrefix,
-  ) {
-    final key = (
-      sourcePath: origin.sourcePath,
-      importPrefix: importPrefix,
-    );
-    return _indexes.putIfAbsent(
-      key,
-      () => _VisibleTypeReferenceIndex(
-        origin.visibleTypeReferenceDeclarations(_project, importPrefix: importPrefix),
-      ),
-    );
-  }
-}
-
-final class _VisibleTypeReferenceIndex {
-  _VisibleTypeReferenceIndex(Iterable<CompilationUnitMember> declarations) {
-    for (final declaration in declarations) {
-      if (declaration case final TypeAlias alias) {
-        aliases.putIfAbsent(alias.name.lexeme, () => alias);
-      } else {
-        this.declarations.putIfAbsent(declaration.name, () => declaration);
-      }
+  CompilationUnitMember? _localType(CompilationUnitMember origin, String name, {String? prefix}) {
+    final references = _referenceTypes.visible(origin, name, prefix: prefix);
+    if (references.length != 1 || references.single.library != null) {
+      return null;
     }
+    return references.single.declaration;
   }
 
-  final Map<String, TypeAlias> aliases = {};
-  final Map<String, CompilationUnitMember> declarations = {};
+  CompilationUnitMember? _localDeclaration(CompilationUnitMember origin, String name, {String? prefix}) {
+    final declaration = _localType(origin, name, prefix: prefix);
+    return declaration is TypeAlias ? null : declaration;
+  }
+
+  TypeAlias? _localAlias(CompilationUnitMember origin, String name, {String? prefix}) {
+    final declaration = _localType(origin, name, prefix: prefix);
+    return declaration is TypeAlias ? declaration : null;
+  }
 }
 
 FormalParameter? _matchingParameter(FormalParameter parameter, List<FormalParameter> source, List<FormalParameter> target) {
@@ -2588,18 +2575,19 @@ FormalParameter? _matchingParameter(FormalParameter parameter, List<FormalParame
 
 void _addSignatureHeaderFindings(
   List<HeimdallValidationInfo> findings,
-  CompilationUnitMember declaration,
+  HeimdallDeclaration subject,
   HeimdallProject project,
   _RawGenericTypeResolver resolver,
 ) {
+  final declaration = subject.node;
   void inspect(TypeAnnotation type, String position) {
     if (resolver.typeStatus(type, declaration) != DynamicStatus.dynamicType) {
       return;
     }
     findings.add(
       HeimdallValidationInfo(
-        filePath: declaration.sourcePath,
-        line: declaration.sourceLocationAt(type.offset).line,
+        filePath: subject.sourcePath,
+        line: subject.sourceLocationAt(type.offset).line,
         message: '${declaration.name} has public dynamic $position: ${type.toSource()}',
       ),
     );
@@ -2629,8 +2617,8 @@ void _addSignatureHeaderFindings(
           project: project,
           origin: declaration,
           rawGenericTypes: resolver,
-          filePath: declaration.sourcePath,
-          lineFor: (parameter) => declaration.sourceLocationAt(parameter.offset).line,
+          filePath: subject.sourcePath,
+          lineFor: (parameter) => subject.sourceLocationAt(parameter.offset).line,
           ownerName: _constructorDisplayName(declaration, name),
           parameters: node.formalParameters.parameters,
         );

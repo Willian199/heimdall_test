@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
@@ -52,17 +52,17 @@ extension MemberDeclaredInClassesThatExtendsMatchingPredicateRules on MemberPred
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatExtendsMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that extend type name matching [pattern].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameMatching(RegExp pattern) {
     return beDeclaredInClassesThat(_classExtendsTypeNameMatching(pattern));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatExtendTypeNameMatching`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesThatExtendTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatExtendTypeNameMatching(RegExp pattern) {
     return satisfy(_memberShouldNotBeDeclaredInClassesThatExtendTypeNameMatching(pattern));
   }
 
   /// Requires members to be declared in classes that extend type name matching any value in [patterns].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -73,7 +73,7 @@ extension MemberDeclaredInClassesThatExtendsMatchingShouldRules on MemberShouldB
   }
 
   /// Requires members to be declared in classes that extend type name matching every value in [patterns].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
@@ -84,7 +84,7 @@ extension MemberDeclaredInClassesThatExtendsMatchingShouldRules on MemberShouldB
   }
 
   /// Requires members to be declared in classes that extend type name matching none of [patterns].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -95,25 +95,25 @@ extension MemberDeclaredInClassesThatExtendsMatchingShouldRules on MemberShouldB
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classExtendsTypeNameMatching(RegExp pattern) {
+HeimdallPredicate<HeimdallDeclaration> _classExtendsTypeNameMatching(RegExp pattern) {
   return HeimdallPredicate(
     'extend type name matching ${pattern.pattern}',
-    (item, project) => item.extendsTypeNamedWhere(project, pattern.hasMatch),
+    (item, project) => item.node.extendsTypeNamedWhere(project, pattern.hasMatch),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesThatExtendTypeNameMatching(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatExtendTypeNameMatching(RegExp pattern) {
   final classPredicate = _classExtendsTypeNameMatching(pattern);
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesThatExtendTypeNameMatching(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatExtendTypeNameMatching(RegExp pattern) {
   final classPredicate = _classExtendsTypeNameMatching(pattern);
   return HeimdallPredicate(
     'not be declared in classes that extend type name matching ${pattern.pattern}',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

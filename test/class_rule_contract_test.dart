@@ -567,7 +567,7 @@ void main() {
     );
 
     test('exposes dependency variants on predicate and should builders', () {
-      final target = HeimdallPredicate<CompilationUnitMember>(
+      final target = HeimdallPredicate<HeimdallDeclaration>(
         'have type name Entity',
         (item, _) => item.name == 'Entity',
       );

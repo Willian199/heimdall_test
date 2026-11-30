@@ -18,4 +18,5 @@ export 'mapper/importer/import_options.dart';
 export 'mapper/importer/path_matcher.dart';
 export 'mapper/importer/reference_import_options.dart';
 export 'mapper/importer/reference_library_importer.dart';
+export 'util/export.dart';
 export 'util/extension/iterable_extension.dart';

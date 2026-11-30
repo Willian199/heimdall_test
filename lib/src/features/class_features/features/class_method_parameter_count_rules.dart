@@ -47,7 +47,7 @@ extension ClassMethodParameterCountPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for class method-parameter count rules.
 extension ClassMethodParameterCountShouldRules on ClassShouldBuilder {
   /// Requires classes whose methods declare exactly [count] total parameters.
-  HeimdallRule<CompilationUnitMember> haveMethodParameterCount(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMethodParameterCount(int count) {
     return satisfy(
       declarationCondition(
         'have method parameter count $count',
@@ -57,7 +57,7 @@ extension ClassMethodParameterCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes whose methods do not declare exactly [count] total parameters.
-  HeimdallRule<CompilationUnitMember> haveMethodParameterCountOtherThan(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMethodParameterCountOtherThan(int count) {
     return satisfy(
       declarationCondition(
         'not have method parameter count $count',
@@ -67,7 +67,7 @@ extension ClassMethodParameterCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes whose methods declare more than [count] total parameters.
-  HeimdallRule<CompilationUnitMember> haveMoreThanMethodParameters(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMoreThanMethodParameters(int count) {
     return satisfy(
       declarationCondition(
         'have more than $count method parameters',
@@ -77,7 +77,7 @@ extension ClassMethodParameterCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes whose methods declare [count] or fewer total parameters.
-  HeimdallRule<CompilationUnitMember> haveAtMostMethodParameters(
+  HeimdallRule<HeimdallDeclaration> haveAtMostMethodParameters(
     int count,
   ) {
     return satisfy(
@@ -89,7 +89,7 @@ extension ClassMethodParameterCountShouldRules on ClassShouldBuilder {
   }
 }
 
-int _methodParameterCount(CompilationUnitMember item) {
+int _methodParameterCount(HeimdallDeclaration item) {
   return item.methods.fold<int>(
     0,
     (count, method) => count + (method.parameters?.parameters.length ?? 0),

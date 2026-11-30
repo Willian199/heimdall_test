@@ -36,6 +36,19 @@ final class HeimdallReport {
   /// `true` when at least one finding was reported.
   bool get hasFindings => findings.isNotEmpty;
 
+  /// Replaces evaluated findings after filtering or freezing.
+  ///
+  /// An empty-selection failure is already represented by a finding at this
+  /// stage. Removing it must not recreate the failure during assertion.
+  HeimdallReport withFindings(List<HeimdallValidationInfo> findings, {String? description}) {
+    return HeimdallReport(
+      description: description ?? this.description,
+      checkedCount: checkedCount,
+      findings: List.unmodifiable(findings),
+      failOnEmptySelection: failOnEmptySelection && (checkedCount != 0 || findings.isNotEmpty),
+    );
+  }
+
   /// Throws [StateError] when findings are present.
   ///
   /// Useful in tests to turn Heimdall rules into assertions.

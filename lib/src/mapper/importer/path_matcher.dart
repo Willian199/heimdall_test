@@ -63,7 +63,9 @@ String? captureSlicePathSegment(String path, String pattern) {
   return _sliceCaptureRegex(normalizedPattern).firstMatch(normalizedPath)?.group(1);
 }
 
-/// Normalizes path separators to `/`.
+/// Normalizes [path]'s separators and lexical `.`/`..` segments.
+/// Returns `/` separators without making the path absolute or reading the
+/// filesystem. Input is a filesystem path, not a `dart:` or `package:` URI.
 String normalizePath(String path) => p.normalize(path).replaceAll(r'\', '/');
 
 bool _isSegmentWildcardPattern(String pattern) {

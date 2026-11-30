@@ -8,6 +8,7 @@ abstract final class _RegexPatterns {
   static final acronymBoundary = RegExp('([A-Z]+)([A-Z][a-z])');
   static final pascalCase = RegExp(r'^[A-Z][A-Za-z0-9]*$');
   static final upperCaseLetter = RegExp('[A-Z]');
+  static final internalPackageImport = RegExp(r'^package:heimdall_test/(?!heimdall_test\.dart$)');
 }
 
 void main() {
@@ -59,6 +60,30 @@ void main() {
               'src/features/*_features/export.dart',
             ],
           )
+          .check(project)
+          .assertNoFindings();
+    });
+
+    test('keeps shared processing in utility analysis and imports through the public barrel', () {
+      const queryFiles = {
+        'flow_promotion_index.dart',
+        'member_relationship_index.dart',
+        'reference_type_lookup.dart',
+        'returned_constructor_parameter_index.dart',
+      };
+      for (final name in queryFiles) {
+        expect(project.fileByRelativePath('src/util/analysis/$name'), isNotNull);
+        expect(project.fileByRelativePath('src/mapper/model/$name'), isNull);
+      }
+      Heimdall.files()
+          .that()
+          .satisfy(
+            HeimdallPredicate('are mapper or extracted processing files', (file, _) {
+              return file.relativePath.startsWith('src/mapper/') || queryFiles.any((name) => file.relativePath == 'src/util/analysis/$name');
+            }),
+          )
+          .should()
+          .notImportUriMatching(_RegexPatterns.internalPackageImport)
           .check(project)
           .assertNoFindings();
     });
@@ -129,7 +154,7 @@ void main() {
           .and()
           .haveTypeNameStartingWith('Heimdall')
           .and()
-          .satisfy(HeimdallPredicate('are class declarations', (item, _) => item is ClassDeclaration))
+          .satisfy(HeimdallPredicate('are class declarations', (item, project) => item.node is ClassDeclaration))
           .should()
           .beFinal()
           .check(project)
@@ -247,10 +272,10 @@ void main() {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _havePascalCasePublicTypeNames() {
+HeimdallCondition<HeimdallDeclaration> _havePascalCasePublicTypeNames() {
   return HeimdallCondition('have PascalCase public type names', (
     declaration,
-    _,
+    project,
   ) {
     final findings = !declaration.isPublic || _RegexPatterns.pascalCase.hasMatch(declaration.name)
         ? const <HeimdallValidationInfo>[]
@@ -269,10 +294,10 @@ HeimdallCondition<CompilationUnitMember> _havePascalCasePublicTypeNames() {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _notHaveMeaninglessRuleWrappers() {
+HeimdallCondition<HeimdallDeclaration> _notHaveMeaninglessRuleWrappers() {
   return HeimdallCondition('not have meaningless rule wrappers', (
     declaration,
-    _,
+    project,
   ) {
     final findings = <HeimdallValidationInfo>[];
     for (final method in declaration.members.whereType<MethodDeclaration>()) {

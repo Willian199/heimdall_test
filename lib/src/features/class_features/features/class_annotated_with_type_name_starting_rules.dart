@@ -12,7 +12,7 @@ extension ClassAnnotatedWithTypeNameStartingPredicateRules on ClassPredicateBuil
     return satisfy(
       HeimdallPredicate(
         'are not annotated with type name starting with $prefix',
-        (item, _) => !item.annotations.any((name) => name.startsWith(prefix)),
+        (item, project) => !item.annotations.any((name) => name.startsWith(prefix)),
       ),
     );
   }
@@ -60,21 +60,21 @@ extension ClassAnnotatedWithTypeNameStartingPredicateRules on ClassPredicateBuil
 /// Condition-side DSL for class annotation prefix rules.
 extension ClassAnnotatedWithTypeNameStartingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with a type name starting with [prefix].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameStartingWith(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameStartingWith(
     String prefix,
   ) {
     return satisfy(_classShouldBeAnnotatedWithTypeNameStarting(prefix));
   }
 
   /// Requires matching classes to not be annotated with a type name starting with [prefix].
-  HeimdallRule<CompilationUnitMember> notBeAnnotatedWithTypeNameStartingWith(
+  HeimdallRule<HeimdallDeclaration> notBeAnnotatedWithTypeNameStartingWith(
     String prefix,
   ) {
     return satisfy(_classShouldNotBeAnnotatedWithTypeNameStarting(prefix));
   }
 
   /// Requires matching classes to be annotated with a type name starting with any prefix in [prefixes].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameStartingWithAnyOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameStartingWithAnyOf(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -87,7 +87,7 @@ extension ClassAnnotatedWithTypeNameStartingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be annotated with type names starting with every prefix in [prefixes].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameStartingWithAllOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameStartingWithAllOf(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -100,7 +100,7 @@ extension ClassAnnotatedWithTypeNameStartingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be annotated with no name starting with [prefixes].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameStartingWithNoneOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameStartingWithNoneOf(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -113,19 +113,19 @@ extension ClassAnnotatedWithTypeNameStartingShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classAnnotatedWithTypeNameStarting(
+HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameStarting(
   String prefix,
 ) {
   return HeimdallPredicate(
     'are annotated with type name starting with $prefix',
-    (item, _) => item.annotations.any((name) => name.startsWith(prefix)),
+    (item, project) => item.annotations.any((name) => name.startsWith(prefix)),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldBeAnnotatedWithTypeNameStarting(String prefix) {
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWithTypeNameStarting(String prefix) {
   return HeimdallCondition('be annotated with type name starting with $prefix', (
     item,
-    _,
+    project,
   ) {
     final findings = item.annotations.any((name) => name.startsWith(prefix))
         ? const <HeimdallValidationInfo>[]
@@ -144,10 +144,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldBeAnnotatedWithTypeNameStar
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotBeAnnotatedWithTypeNameStarting(String prefix) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWithTypeNameStarting(String prefix) {
   return HeimdallCondition('not be annotated with type name starting with $prefix', (
     item,
-    _,
+    project,
   ) {
     final findings = _matchingAnnotations(item, prefix).map(
       (match) {
@@ -169,7 +169,7 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotBeAnnotatedWithTypeNameS
 }
 
 Iterable<Annotation> _matchingAnnotations(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   String prefix,
 ) {
   return item.annotationNodes.where((annotation) => annotation.name.name.startsWith(prefix));

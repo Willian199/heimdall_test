@@ -2,7 +2,7 @@
 
 > **Development status:** The package is under active development. Public APIs may change between minor versions. See the [changelog](CHANGELOG.md) for release notes.
 
-Heimdall Test is an AST-first architecture testing package for Dart, inspired by ArchUnit. It imports Dart source files with `package:analyzer`, keeps the real AST nodes, enriches them with file and dependency metadata, and lets tests describe executable rules about files, type declarations, members, dependencies, layers, and feature slices.
+Heimdall Test is an AST-first architecture testing package for Dart, inspired by ArchUnit. It imports Dart source files with `package:analyzer`, retains the original AST nodes alongside source and dependency metadata in project models, and lets tests describe executable rules about files, type declarations, members, dependencies, layers, and feature slices.
 
 ## Features
 
@@ -62,6 +62,10 @@ expect(project.parseErrors, isEmpty);
 
 The default root is `lib/`. Pass another directory to `importPath(...)` to change the source tree being checked. All rule paths are relative to that root, as explained in [Paths](#paths).
 
+A recursive scan can include nested packages. Each file uses its own package name and SDK language version, and same-package `package:` URIs resolve from that package's `lib/` directory. `project.packageOf(file)` exposes this metadata; `project.packageName` and `project.packageRootPath` describe the primary package. Rule paths remain relative to the scan root.
+
+Import/export/part paths are URIs. For example, `import 'target%20space.dart';` resolves the file `target space.dart`; dependency metadata keeps the original URI text.
+
 ### Filtering files before parsing
 
 By default, the importer skips `.g.dart`, `.freezed.dart`, `.gr.dart`, `.gen.dart`, and `.mocks.dart`. Add custom exclusions with literal, non-empty, case-sensitive suffixes:
@@ -84,12 +88,23 @@ expect(project.parseErrors, isEmpty);
 | `ExcludeTestsImportOption()` | Excludes files under `test/` and files ending in `_test.dart` |
 | `ExcludeGeneratedDartImportOption.defaults()` | Excludes the built-in generated suffixes |
 | `ExcludeGeneratedDartImportOption(additionalSuffixes: [...])` | Excludes the built-in suffixes plus custom ones |
+| `ExcludeDirectoriesImportOption(['build', '.dart_tool'])` | Skips named directory segments before traversing their contents |
 
 A file must pass every configured import option. Supplying `importOptions` replaces the default list, so include `const ExcludeGeneratedDartImportOption.defaults()` when you want to retain that exclusion alongside other filters. Excluded files are not parsed or available to any rule; predicate filters, introduced below, select from files that have already been imported.
+
+`ExcludeTestsImportOption` also prunes `test/` directories. Custom file predicates continue receiving only absolute file paths; implement `DirectoryImportOption` to control directory traversal separately. No build directory is excluded by default.
 
 ### Reusing an imported project
 
 Import once and pass the same project to multiple rules. The importer also caches snapshots by root path and configuration. If source files change within the same process, call `HeimdallFileImporter.clearCache()` or use `HeimdallFileImporter(useCache: false)` to obtain a fresh snapshot.
+
+Syntax, namespaces and reference-library caches belong to the imported project. The public `dynamic` signature rule reuses those indexes and creates inference state for each declaration evaluation; keeping or reusing a rule does not retain previously checked projects. With `useCache: false`, the importer skips both cache lookup and cache-key evaluation.
+
+Declaration rules receive `HeimdallDeclaration` directly. Each object retains its original analyzer `node` and its owning `file`, so custom predicates and conditions can use `item.name`, `item.sourcePath`, `item.relativePath`, and `item.line` without looking up the source file. Use `item.node` for analyzer-specific operations, such as `item.node is ClassDeclaration` or visiting the AST. Declarations from the same file share one `HeimdallSourceFile`, and all declaration selections in a project reuse the same declaration objects.
+
+Member rules receive `HeimdallMember`, which retains its analyzer `node` and owning `declaration`. Use `item.node` for analyzer-specific member APIs and `item.sourcePath`, `item.relativePath`, or `item.location` for imported source metadata. `project.memberOf(node)` returns the same member object on repeated queries.
+
+Directive nodes expose syntax such as `targetUri`, `targetUris`, and `line`. Resolve a directive with `project.dependencyOf(directive)` to read its `originPath`, `targetFile`, `targetFiles`, and `resolvedTargets`. Resolution belongs to that project, so sharing parsed files between projects does not share target resolution. File-level resolution queries now take the project explicitly, for example `file.resolvedImports(project)` and `file.unresolvedLocalImports(project)`.
 
 ## Paths
 

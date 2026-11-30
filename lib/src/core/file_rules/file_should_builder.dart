@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/core/rule_chain.dart';
 import 'package:heimdall_test/src/features/file_features/helpers/public_class_name_mismatch.dart';
 
 /// Fluent condition builder for source-file rules.
@@ -7,7 +8,11 @@ import 'package:heimdall_test/src/features/file_features/helpers/public_class_na
 /// predicate chain.
 final class FileShouldBuilder implements HeimdallShouldBuilder<HeimdallSourceFile, FileShouldBuilder> {
   /// Creates a file condition builder.
-  FileShouldBuilder({required this.predicate, required this.inverted}) : _descriptionPrefix = null, _selector = null, _failOnEmptySelection = true;
+  FileShouldBuilder({required this.predicate, required this.inverted})
+    : _chain = ConditionChain<HeimdallSourceFile>(),
+      _descriptionPrefix = null,
+      _selector = null,
+      _failOnEmptySelection = true;
 
   /// Creates a file condition builder that continues an existing [rule].
   FileShouldBuilder.fromRule(
@@ -15,8 +20,7 @@ final class FileShouldBuilder implements HeimdallShouldBuilder<HeimdallSourceFil
     required bool useOr,
   }) : predicate = rule.predicate,
        inverted = rule.inverted,
-       _condition = rule.condition,
-       _useOr = useOr,
+       _chain = ConditionChain(condition: rule.condition, useOr: useOr),
        _descriptionPrefix = rule.descriptionPrefix ?? rule.description,
        _selector = rule.selector,
        _failOnEmptySelection = rule.failOnEmptySelection;
@@ -26,29 +30,26 @@ final class FileShouldBuilder implements HeimdallShouldBuilder<HeimdallSourceFil
 
   /// Whether generated rules should invert their final condition.
   final bool inverted;
-  HeimdallCondition<HeimdallSourceFile>? _condition;
-  bool _useOr = false;
-  bool _negateNext = false;
+  final ConditionChain<HeimdallSourceFile> _chain;
   final String? _descriptionPrefix;
   final Selector<HeimdallSourceFile>? _selector;
   bool _failOnEmptySelection;
 
   @override
   FileShouldBuilder andShould() {
-    _useOr = false;
+    _chain.next.isOr = false;
     return this;
   }
 
   @override
   FileShouldBuilder orShould() {
-    _useOr = true;
+    _chain.next.isOr = true;
     return this;
   }
 
   @override
   FileShouldBuilder not() {
-    assert(!_negateNext, 'not() called twice in sequence');
-    _negateNext = true;
+    _chain.next.negate();
     return this;
   }
 
@@ -65,14 +66,7 @@ final class FileShouldBuilder implements HeimdallShouldBuilder<HeimdallSourceFil
   HeimdallRule<HeimdallSourceFile> satisfy(
     HeimdallCondition<HeimdallSourceFile> condition,
   ) {
-    final nextCondition = _negateNext ? condition.not() : condition;
-    _condition = _condition == null
-        ? nextCondition
-        : _useOr
-        ? _condition!.or(nextCondition)
-        : _condition!.and(nextCondition);
-    _useOr = false;
-    _negateNext = false;
+    _chain.add(condition);
     return _build();
   }
 
@@ -82,10 +76,7 @@ final class FileShouldBuilder implements HeimdallShouldBuilder<HeimdallSourceFil
   }
 
   HeimdallRule<HeimdallSourceFile> _build() {
-    final condition = _condition;
-    if (condition == null) {
-      throw StateError('A rule needs at least one condition.');
-    }
+    final condition = _chain.condition;
     final prefix = _descriptionPrefix ?? _fileRulePrefix(inverted: inverted, predicateDescription: predicate.description);
 
     return HeimdallRule(

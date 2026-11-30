@@ -3,9 +3,8 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
-import 'package:analyzer/dart/ast/ast.dart';
-import 'package:heimdall_test/src/mapper/importer/dart_sdk_path.dart';
-import 'package:heimdall_test/src/mapper/importer/reference_import_options.dart';
+import 'package:heimdall_test/heimdall_test.dart';
+import 'package:meta/meta.dart';
 
 /// One lazy SDK/package library reader owned by an imported project snapshot.
 ///
@@ -14,7 +13,10 @@ import 'package:heimdall_test/src/mapper/importer/reference_import_options.dart'
 /// exports are loaded implicitly. Analyzer sessions are disposed after parsing.
 final class ReferenceLibraryImporter {
   /// Creates a query-only importer in the package's analysis context.
-  ReferenceLibraryImporter(this._packageRoot, this.options);
+  /// [packageRoot] is the absolute directory used for package URI resolution;
+  /// [options] controls allowed libraries and the optional SDK directory. Contents
+  /// are read only when queried and remain associated with this snapshot.
+  ReferenceLibraryImporter(String packageRoot, this.options) : _packageRoot = packageRoot;
 
   final String _packageRoot;
 
@@ -27,17 +29,22 @@ final class ReferenceLibraryImporter {
   ///
   /// Returns null for denied URIs. Allowed but unavailable libraries have no
   /// units. Those results are cached too; use a fresh project after changes.
+  /// [uri] is an exact `dart:` or `package:` library URI. Returning a handle
+  /// does not read source files or follow the library's imports and exports.
   ReferenceLibrary? library(String uri) {
     if (!options.allows(uri)) {
       return null;
     }
-    return _libraries.putIfAbsent(uri, () => ReferenceLibrary._(uri, _packageRoot, options.sdkPath));
+    return _libraries.putIfAbsent(uri, () => ReferenceLibrary._(uri, this));
   }
 
   /// Whether an allowed SDK type or its ancestors declares [member].
   ///
   /// Package homonyms cannot mask SDK types. This preserves the native-member
   /// lookup used by extension queries while sharing the library import/cache.
+  /// [type] is an unqualified class name and [member] is an instance member's
+  /// identifier. Checks written parent types in allowed SDK libraries, including
+  /// inherited `Object` members. Unknown types return false.
   bool hasSdkInstanceMember(String type, String member) {
     final visited = <String>{};
     bool visit(String name) {
@@ -61,10 +68,11 @@ final class ReferenceLibraryImporter {
 
 /// Parsed consultation library, identified by its full URI rather than a name.
 final class ReferenceLibrary {
-  ReferenceLibrary._(this.uri, this._packageRoot, this._sdkPath);
+  ReferenceLibrary._(this.uri, this.importer);
 
-  final String _packageRoot;
-  final String? _sdkPath;
+  /// Reader retaining the originating package's URI configuration and allowlist.
+  @internal
+  final ReferenceLibraryImporter importer;
 
   /// Library identity, including SDK library or package name and library path.
   final String uri;
@@ -80,10 +88,10 @@ final class ReferenceLibrary {
   });
 
   List<CompilationUnit> _readUnits() {
-    final sdkPath = resolveDartSdkPath(Platform.resolvedExecutable, sdkPath: _sdkPath);
-    final collection = AnalysisContextCollection(includedPaths: [_packageRoot], sdkPath: sdkPath);
+    final sdkPath = resolveDartSdkPath(Platform.resolvedExecutable, sdkPath: importer.options.sdkPath);
+    final collection = AnalysisContextCollection(includedPaths: [importer._packageRoot], sdkPath: sdkPath);
     try {
-      final session = collection.contextFor(_packageRoot).currentSession;
+      final session = collection.contextFor(importer._packageRoot).currentSession;
       final path = session.uriConverter.uriToPath(Uri.parse(uri));
       if (path == null) {
         return const [];

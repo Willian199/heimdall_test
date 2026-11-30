@@ -121,4 +121,4 @@ void main() {
 }
 
 CompilationUnitMember _declaration(HeimdallProject project, String name) =>
-    project.declarations.singleWhere((declaration) => declaration.name == name);
+    project.declarations.singleWhere((declaration) => declaration.name == name).node;

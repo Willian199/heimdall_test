@@ -1,10 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
 
@@ -57,17 +57,17 @@ extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicat
 /// Condition-side DSL for parameter type-name pattern rules.
 extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires executable members to receive a parameter type name matching [pattern].
-  HeimdallRule<ClassMember> receiveParameterTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatching(RegExp pattern) {
     return satisfy(_memberShouldReceiveParameterTypeNameMatching(pattern));
   }
 
   /// Requires members not to satisfy `receiveParameterTypeNameMatching`.
-  HeimdallRule<ClassMember> notReceiveParameterTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> notReceiveParameterTypeNameMatching(RegExp pattern) {
     return satisfy(_memberShouldNotReceiveParameterTypeNameMatching(pattern));
   }
 
   /// Requires executable members to receive a parameter type name matching any pattern in [patterns].
-  HeimdallRule<ClassMember> receiveParameterTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -78,7 +78,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
   }
 
   /// Requires executable members to receive parameter type names matching every pattern in [patterns].
-  HeimdallRule<ClassMember> receiveParameterTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
@@ -89,7 +89,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
   }
 
   /// Requires executable members to receive no parameter type name matching [patterns].
-  HeimdallRule<ClassMember> receiveParameterTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -100,30 +100,30 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
   }
 }
 
-HeimdallPredicate<ClassMember> _memberParameterTypeNameMatches(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _memberParameterTypeNameMatches(RegExp pattern) {
   return HeimdallPredicate(
     'receive parameter type name matching $pattern',
-    (item, project) => item.receivesResolvedParameterTypeNameWhere(project, pattern.hasMatch),
+    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, pattern.hasMatch),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotReceiveParameterTypeNameMatching(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotReceiveParameterTypeNameMatching(RegExp pattern) {
   return HeimdallPredicate(
     'not receive parameter type name matching $pattern',
-    (item, project) => !item.receivesResolvedParameterTypeNameWhere(project, pattern.hasMatch),
+    (item, project) => !item.node.receivesResolvedParameterTypeNameWhere(project, pattern.hasMatch),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldReceiveParameterTypeNameMatching(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameMatching(RegExp pattern) {
   return memberCondition(
     'receive parameter type name matching $pattern',
-    (item, project) => item.receivesResolvedParameterTypeNameWhere(project, pattern.hasMatch),
+    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, pattern.hasMatch),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotReceiveParameterTypeNameMatching(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldNotReceiveParameterTypeNameMatching(RegExp pattern) {
   return prohibitedMemberCondition(
     'receive parameter type name matching $pattern',
-    (item, project) => item.receivesResolvedParameterTypeNameWhere(project, pattern.hasMatch),
+    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, pattern.hasMatch),
   );
 }

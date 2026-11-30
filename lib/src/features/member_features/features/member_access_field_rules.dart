@@ -1,6 +1,6 @@
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/simple_identifier_extension.dart';
 
@@ -53,15 +53,15 @@ extension MemberAccessFieldPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for executable field access rules.
 extension MemberAccessFieldShouldRules on MemberShouldBuilder {
   /// Requires executable members to access [fieldName].
-  HeimdallRule<ClassMember> accessField(String fieldName) => satisfy(_memberShouldAccessField(fieldName));
+  HeimdallRule<HeimdallMember> accessField(String fieldName) => satisfy(_memberShouldAccessField(fieldName));
 
   /// Requires members not to satisfy `accessField`.
-  HeimdallRule<ClassMember> notAccessField(String fieldName) {
+  HeimdallRule<HeimdallMember> notAccessField(String fieldName) {
     return satisfy(_memberShouldNotAccessField(fieldName));
   }
 
   /// Requires executable members to access every field in [fieldNames].
-  HeimdallRule<ClassMember> accessAllFields(Iterable<String> fieldNames) {
+  HeimdallRule<HeimdallMember> accessAllFields(Iterable<String> fieldNames) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
     return satisfy(
       HeimdallCondition.allOf(
@@ -72,7 +72,7 @@ extension MemberAccessFieldShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to access at least one field in [fieldNames].
-  HeimdallRule<ClassMember> accessAnyField(Iterable<String> fieldNames) {
+  HeimdallRule<HeimdallMember> accessAnyField(Iterable<String> fieldNames) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -83,7 +83,7 @@ extension MemberAccessFieldShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to access none of [fieldNames].
-  HeimdallRule<ClassMember> accessNoFields(Iterable<String> fieldNames) {
+  HeimdallRule<HeimdallMember> accessNoFields(Iterable<String> fieldNames) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -94,7 +94,7 @@ extension MemberAccessFieldShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldAccessField(String fieldName) {
+HeimdallCondition<HeimdallMember> _memberShouldAccessField(String fieldName) {
   return HeimdallCondition('access field $fieldName', (item, project) {
     final findings = _memberAccessesField(item, fieldName, project)
         ? const <HeimdallValidationInfo>[]
@@ -114,28 +114,28 @@ HeimdallCondition<ClassMember> _memberShouldAccessField(String fieldName) {
   });
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotAccessField(String fieldName) {
+HeimdallCondition<HeimdallMember> _memberShouldNotAccessField(String fieldName) {
   return prohibitedMemberCondition(
     'access field $fieldName',
     (item, project) => _memberAccessesField(item, fieldName, project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberMatchesAccessField(String fieldName) {
+HeimdallPredicate<HeimdallMember> _memberMatchesAccessField(String fieldName) {
   return HeimdallPredicate(
     'access field $fieldName',
     (item, project) => _memberAccessesField(item, fieldName, project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotAccessField(String fieldName) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotAccessField(String fieldName) {
   return HeimdallPredicate(
     'not access field $fieldName',
     (item, project) => !_memberAccessesField(item, fieldName, project),
   );
 }
 
-bool _memberAccessesField(ClassMember member, String fieldName, HeimdallProject project) {
+bool _memberAccessesField(HeimdallMember member, String fieldName, HeimdallProject project) {
   final visited = <CompilationUnitMember>{};
   bool declares(CompilationUnitMember owner) {
     if (!visited.add(owner)) {

@@ -25,7 +25,7 @@ void main() {
       );
       expect(
         project.dependencies.where(
-          (dependency) => dependency.targetFile != null,
+          (dependency) => project.dependencyOf(dependency).targetFile != null,
         ),
         isNotEmpty,
       );
@@ -40,7 +40,8 @@ void main() {
 
       expect(
         repository,
-        isA<ClassDeclaration>()
+        isA<HeimdallDeclaration>()
+            .having((declaration) => declaration.node, 'node', isA<ClassDeclaration>())
             .having(
               (declaration) => declaration.relativePath,
               'relativePath',
@@ -48,7 +49,7 @@ void main() {
             )
             .having((declaration) => declaration.line, 'line', 6)
             .having(
-              _classMemberNames,
+              (declaration) => _classMemberNames(declaration.node as ClassDeclaration),
               'members',
               containsAll(['find', 'findPackageUser']),
             ),
@@ -58,19 +59,19 @@ void main() {
         isA<ImportDirective>()
             .having((dependency) => dependency.line, 'line', 2)
             .having(
-              (dependency) => dependency.targetFile?.relativePath,
+              (dependency) => project.dependencyOf(dependency).targetFile?.relativePath,
               'targetFile',
               'lib/src/domain/user.dart',
             )
             .having(
-              (dependency) => dependency.originPath,
+              (dependency) => project.dependencyOf(dependency).originPath,
               'originPath',
               endsWith('user_repository.dart'),
             ),
       );
     });
 
-    test('keeps declaration metadata as immutable import snapshots', () {
+    test('keeps imported collections and syntax views immutable', () {
       final project = const HeimdallFileImporter(
         useCache: false,
       ).importPath(basicProject);
@@ -85,11 +86,11 @@ void main() {
         (dependency) => dependency.targetUri == 'package:sample/src/domain/user.dart',
       );
 
-      expect(identical(repository.members, repository.members), isTrue);
-      expect(identical(repository.methods, repository.methods), isTrue);
-      expect(identical(repository.fields, repository.fields), isTrue);
-      expect(identical(repository.annotations, repository.annotations), isTrue);
-      expect(identical(method.annotations, method.annotations), isTrue);
+      expect(repository.members, orderedEquals(file.classMembers));
+      expect(repository.methods, orderedEquals(file.methods));
+      expect(repository.fields, orderedEquals(file.fields));
+      expect(repository.annotations, repository.annotationNodes.map((annotation) => annotation.name.name));
+      expect(identical(project.memberOf(method).annotations, project.memberOf(method).annotations), isTrue);
       expect(() => repository.members.clear(), throwsUnsupportedError);
       expect(() => repository.methods.clear(), throwsUnsupportedError);
       expect(() => method.annotations.clear(), throwsUnsupportedError);
@@ -109,41 +110,14 @@ void main() {
         () => project.exportedTypeDeclarationsOf(file).clear(),
         throwsUnsupportedError,
       );
-      expect(
-        () => attachDeclarationContext(
-          node: repository,
-          sourcePath: file.absolutePath,
-          relativePath: file.relativePath,
-          lineInfo: file.lineInfo,
-        ),
-        throwsStateError,
-      );
-      expect(
-        () => attachMemberContext(
-          node: method,
-          owner: repository,
-          sourcePath: file.absolutePath,
-          relativePath: file.relativePath,
-          lineInfo: file.lineInfo,
-        ),
-        throwsStateError,
-      );
-      expect(
-        () => attachDependencyContext(
-          directive: packageImport,
-          originPath: file.absolutePath,
-          lineInfo: file.lineInfo,
-        ),
-        throwsStateError,
-      );
-      expect(
-        () => attachDependencyTarget(
-          directive: packageImport,
-          targetPath: packageImport.targetPath,
-          targetFile: packageImport.targetFile,
-        ),
-        throwsStateError,
-      );
+      expect(repository.file, same(file));
+      expect(project.memberOf(method).declaration.node, same(repository.node));
+      expect(project.memberOf(method), same(project.memberOf(method)));
+      expect(project.dependencyOf(packageImport).file, same(file));
+      expect(project.dependencyOf(packageImport), same(project.dependencyOf(packageImport)));
+      expect(project.dependencyOf(packageImport).targetPaths.clear, throwsUnsupportedError);
+      expect(project.dependencyOf(packageImport).targetFiles.clear, throwsUnsupportedError);
+      expect(project.dependencyOf(packageImport).resolvedTargets.clear, throwsUnsupportedError);
     });
 
     test('reuses line information from an imported fixture', () {
@@ -151,6 +125,35 @@ void main() {
       final file = project.fileByRelativePath('lib/src/domain/user.dart')!;
 
       expect(identical(file.lineInfo, file.lineInfo), isTrue);
+    });
+
+    test('declarations resolve directly to their imported source file', () {
+      final project = const HeimdallFileImporter(useCache: false).importPath(basicProject);
+
+      for (final file in project.files) {
+        for (final declaration in file.declarations) {
+          expect(project.declarationOf(declaration).file, same(file));
+          expect(project.declarationOf(declaration).file, same(project.declarationOf(declaration).file));
+          expect(declaration.location, file.lineInfo.getLocation(declaration.offset));
+        }
+      }
+    });
+
+    test('declaration ownership stays separate across imports of the same paths', () {
+      const importer = HeimdallFileImporter(useCache: false);
+      final first = importer.importPath(basicProject);
+      final second = importer.importPath(basicProject);
+      final firstDeclaration = first.declarations.first;
+      final secondDeclaration = second.declarations.first;
+      final firstFile = firstDeclaration.file;
+      final secondFile = secondDeclaration.file;
+
+      expect(firstFile.absolutePath, secondFile.absolutePath);
+      expect(firstFile, isNot(same(secondFile)));
+      expect(() => second.declarationOf(firstDeclaration.node), throwsStateError);
+      expect(() => first.declarationOf(secondDeclaration.node), throwsStateError);
+      expect(firstDeclaration.file, same(firstFile));
+      expect(secondDeclaration.file, same(secondFile));
     });
 
     test('reuses cached imports until the cache is cleared', () {
@@ -238,7 +241,7 @@ void main() {
       );
       expect(
         project.dependencies.where(
-          (dependency) => dependency.targetFile?.relativePath == 'src/domain/user.dart',
+          (dependency) => project.dependencyOf(dependency).targetFile?.relativePath == 'src/domain/user.dart',
         ),
         isNotEmpty,
       );
@@ -255,7 +258,8 @@ void main() {
       expect(quotedNameProject.packageName, 'sample');
       expect(
         quotedNameProject.dependencies.where(
-          (dependency) => dependency.targetUri == 'package:sample/src/domain/user.dart' && dependency.targetFile != null,
+          (dependency) =>
+              dependency.targetUri == 'package:sample/src/domain/user.dart' && quotedNameProject.dependencyOf(dependency).targetFile != null,
         ),
         isNotEmpty,
       );

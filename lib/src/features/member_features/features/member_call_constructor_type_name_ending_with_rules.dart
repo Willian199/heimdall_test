@@ -1,10 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_project.dart';
 import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
@@ -63,12 +63,12 @@ extension MemberCallConstructorTypeNameEndingWithPredicateRules on MemberPredica
 /// Condition-side DSL for member pattern rules.
 extension MemberCallConstructorTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members to call constructor type name ending with [suffix].
-  HeimdallRule<ClassMember> callConstructorTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWith(String suffix) {
     return satisfy(_callConstructorTypeNameEndingWithCondition(suffix));
   }
 
   /// Requires members not to satisfy `callConstructorTypeNameEndingWith`.
-  HeimdallRule<ClassMember> notCallConstructorTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> notCallConstructorTypeNameEndingWith(String suffix) {
     return satisfy(
       prohibitedMemberCondition(
         'call constructor type name ending with $suffix',
@@ -78,7 +78,7 @@ extension MemberCallConstructorTypeNameEndingWithShouldRules on MemberShouldBuil
   }
 
   /// Requires members to call constructor type name ending with every value in [suffixes].
-  HeimdallRule<ClassMember> callConstructorTypeNameEndingWithAllOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWithAllOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -89,7 +89,7 @@ extension MemberCallConstructorTypeNameEndingWithShouldRules on MemberShouldBuil
   }
 
   /// Requires members to call constructor type name ending with at least one value in [suffixes].
-  HeimdallRule<ClassMember> callConstructorTypeNameEndingWithAnyOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWithAnyOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -100,7 +100,7 @@ extension MemberCallConstructorTypeNameEndingWithShouldRules on MemberShouldBuil
   }
 
   /// Requires members to call constructor type name ending with none of [suffixes].
-  HeimdallRule<ClassMember> callConstructorTypeNameEndingWithNoneOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWithNoneOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -111,18 +111,18 @@ extension MemberCallConstructorTypeNameEndingWithShouldRules on MemberShouldBuil
   }
 }
 
-HeimdallCondition<ClassMember> _callConstructorTypeNameEndingWithCondition(String suffix) {
+HeimdallCondition<HeimdallMember> _callConstructorTypeNameEndingWithCondition(String suffix) {
   return memberCondition(
     'call constructor type name ending with $suffix',
     (item, project) => _memberCallsConstructorTypeName(item, suffix, project),
   );
 }
 
-bool _memberCallsConstructorTypeName(ClassMember item, String suffix, HeimdallProject project) {
-  return item.hasConstructorCallWhere(project, (typeName) => typeName.endsWith(suffix));
+bool _memberCallsConstructorTypeName(HeimdallMember item, String suffix, HeimdallProject project) {
+  return item.node.hasConstructorCallWhere(project, (typeName) => typeName.endsWith(suffix));
 }
 
-HeimdallPredicate<ClassMember> _callConstructorTypeNameEndingWithPredicate(String suffix) {
+HeimdallPredicate<HeimdallMember> _callConstructorTypeNameEndingWithPredicate(String suffix) {
   return HeimdallPredicate(
     'call constructor type name ending with $suffix',
     (item, project) => _memberCallsConstructorTypeName(item, suffix, project),

@@ -1,10 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_declared_type_name_rule_helpers.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for exact field declared type-name rules.
@@ -81,7 +81,7 @@ extension MemberHaveDeclaredTypeNamePredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for exact field declared type-name rules.
 extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name equal to [typeName].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeName(String typeName) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeName(String typeName) {
     return satisfy(
       memberDeclaredTypeNameCondition(
         'have declared type name $typeName',
@@ -91,7 +91,7 @@ extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members not to satisfy `haveDeclaredFieldTypeName`.
-  HeimdallRule<ClassMember> notHaveDeclaredFieldTypeName(String typeName) {
+  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeName(String typeName) {
     return satisfy(
       memberMustNotHaveDeclaredTypeNameCondition(
         'have declared type name $typeName',
@@ -101,7 +101,7 @@ extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   }
 
   /// Requires fields to have a declared type name equal to at least one value in [typeNames].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameEqualToAnyOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToAnyOf(Iterable<String> typeNames) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -117,7 +117,7 @@ extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   }
 
   /// Requires fields to have a declared type name equal to every value in [typeNames].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameEqualToAllOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToAllOf(Iterable<String> typeNames) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
@@ -133,7 +133,7 @@ extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   }
 
   /// Requires fields to have a declared type name equal to none of [typeNames].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameEqualToNoneOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToNoneOf(Iterable<String> typeNames) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(

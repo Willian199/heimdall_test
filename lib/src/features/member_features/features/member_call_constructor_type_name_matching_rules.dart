@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
@@ -56,12 +56,12 @@ extension MemberCallConstructorTypeNameMatchingPredicateRules on MemberPredicate
 /// Condition-side DSL for member pattern rules.
 extension MemberCallConstructorTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to call constructor type name matching [pattern].
-  HeimdallRule<ClassMember> callConstructorTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameMatching(RegExp pattern) {
     return satisfy(_callConstructorTypeNameMatchingCondition(pattern));
   }
 
   /// Requires members not to satisfy `callConstructorTypeNameMatching`.
-  HeimdallRule<ClassMember> notCallConstructorTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> notCallConstructorTypeNameMatching(RegExp pattern) {
     return satisfy(
       prohibitedMemberCondition(
         'call constructor type name matching ${pattern.pattern}',
@@ -71,7 +71,7 @@ extension MemberCallConstructorTypeNameMatchingShouldRules on MemberShouldBuilde
   }
 
   /// Requires members to call constructor type name matching every value in [patterns].
-  HeimdallRule<ClassMember> callConstructorTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
@@ -82,7 +82,7 @@ extension MemberCallConstructorTypeNameMatchingShouldRules on MemberShouldBuilde
   }
 
   /// Requires members to call constructor type name matching at least one value in [patterns].
-  HeimdallRule<ClassMember> callConstructorTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -93,7 +93,7 @@ extension MemberCallConstructorTypeNameMatchingShouldRules on MemberShouldBuilde
   }
 
   /// Requires members to call constructor type name matching none of [patterns].
-  HeimdallRule<ClassMember> callConstructorTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -104,14 +104,14 @@ extension MemberCallConstructorTypeNameMatchingShouldRules on MemberShouldBuilde
   }
 }
 
-HeimdallCondition<ClassMember> _callConstructorTypeNameMatchingCondition(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _callConstructorTypeNameMatchingCondition(RegExp pattern) {
   return HeimdallCondition('call constructor type name matching $pattern', (item, project) {
-    final call = item.constructorCallWhere(project, (typeName) => pattern.hasMatch(typeName));
+    final call = item.node.constructorCallWhere(project, (typeName) => pattern.hasMatch(typeName));
     final passed = call != null;
     final offset = switch (call) {
       InstanceCreationExpression(:final constructorName) => constructorName.type.offset,
       MethodInvocation(:final methodName) => methodName.offset,
-      _ => item.offset,
+      _ => item.node.offset,
     };
     final location = item.sourceLocationAt(offset);
     return HeimdallFindings(
@@ -131,11 +131,11 @@ HeimdallCondition<ClassMember> _callConstructorTypeNameMatchingCondition(RegExp 
   });
 }
 
-bool _memberCallsConstructorTypeName(ClassMember item, RegExp pattern, HeimdallProject project) {
-  return item.hasConstructorCallWhere(project, (typeName) => pattern.hasMatch(typeName));
+bool _memberCallsConstructorTypeName(HeimdallMember item, RegExp pattern, HeimdallProject project) {
+  return item.node.hasConstructorCallWhere(project, (typeName) => pattern.hasMatch(typeName));
 }
 
-HeimdallPredicate<ClassMember> _callConstructorTypeNameMatchingPredicate(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _callConstructorTypeNameMatchingPredicate(RegExp pattern) {
   return HeimdallPredicate(
     'call constructor type name matching ${pattern.pattern}',
     (item, project) => _memberCallsConstructorTypeName(item, pattern, project),

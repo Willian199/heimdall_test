@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/executable_syntax_queries.dart';
+import 'package:heimdall_test/src/features/helpers/syntax_condition.dart';
+import 'package:heimdall_test/src/util/analysis/executable_syntax_queries.dart';
 
 /// Predicate-side contain expression rules.
 extension MemberContainExpressionPredicateRules on MemberPredicateBuilder {
@@ -31,31 +32,31 @@ extension MemberContainExpressionPredicateRules on MemberPredicateBuilder {
 /// Should-side contain expression rules.
 extension MemberContainExpressionShouldRules on MemberShouldBuilder {
   /// Matches the specified syntax.
-  HeimdallRule<ClassMember> containExpression(String expression) => satisfy(_requires(expression));
+  HeimdallRule<HeimdallMember> containExpression(String expression) => satisfy(_requires(expression));
 
   /// Rejects the specified syntax.
-  HeimdallRule<ClassMember> notContainExpression(String expression) => satisfy(_requires(expression, prohibited: true));
+  HeimdallRule<HeimdallMember> notContainExpression(String expression) => satisfy(_requires(expression, prohibited: true));
 
   /// Matches all of [expressions].
-  HeimdallRule<ClassMember> containAllExpressions(Iterable<String> expressions) {
+  HeimdallRule<HeimdallMember> containAllExpressions(Iterable<String> expressions) {
     final values = expressions.toNonEmptyList('expressions');
     return satisfy(HeimdallCondition.allOf(values.map(_requires)));
   }
 
   /// Matches any of [expressions].
-  HeimdallRule<ClassMember> containAnyExpression(Iterable<String> expressions) {
+  HeimdallRule<HeimdallMember> containAnyExpression(Iterable<String> expressions) {
     final values = expressions.toNonEmptyList('expressions');
     return satisfy(HeimdallCondition.anyOf(values.map(_requires)));
   }
 
   /// Matches none of [expressions].
-  HeimdallRule<ClassMember> containNoExpressions(Iterable<String> expressions) {
+  HeimdallRule<HeimdallMember> containNoExpressions(Iterable<String> expressions) {
     final values = expressions.toNonEmptyList('expressions');
     return satisfy(HeimdallCondition.noneOf(values.map(_requires)));
   }
 }
 
-HeimdallPredicate<ClassMember> _matches(
+HeimdallPredicate<HeimdallMember> _matches(
   String expression, {
   bool prohibited = false,
 }) {
@@ -66,7 +67,7 @@ HeimdallPredicate<ClassMember> _matches(
   );
 }
 
-HeimdallCondition<ClassMember> _requires(
+HeimdallCondition<HeimdallMember> _requires(
   String expression, {
   bool prohibited = false,
 }) {

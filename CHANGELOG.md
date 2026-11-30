@@ -1,7 +1,14 @@
 ## Unreleased
 
-- **Breaking change:** Fix [#21](https://github.com/Willian199/heimdall_test/issues/21): support analyzer 13 and 14 with `>=13.0.0 <15.0.0`, dropping analyzer 12 support, and migrate formal parameter, named argument, record field, and extension type queries to the updated AST APIs.
+- Support percent-encoded local URIs, nested package identity and language context, and directory pruning through `ExcludeDirectoriesImportOption` and test exclusions.
+- Correct dependency resolution through cyclic exports and preserve inherited generic signatures from external libraries and conditional imports, including aliases and `super` parameters.
+- Fix parameter forwarding and flow promotion checks for static calls, shadowed names, binding-specific writes and guard evaluation order.
+- Keep frozen or ignored empty-selection findings from reappearing during assertion.
+- Expand documentation for mapper APIs, snapshot ownership, importer filters, external-library allowlists and SDK selection.
 - Fix [#23](https://github.com/Willian199/heimdall_test/issues/23): infer omitted mixin arguments from `on` constraints and instantiated supertypes in public dynamic signature checks, including inherited signatures, while retaining findings for actual `dynamic` arguments.
+- **Breaking change:** Declaration rules and dependency targets now use `HeimdallDeclaration`; member rules use `HeimdallMember`. Both expose the original AST node and its owner.
+- **Breaking change:** Access member metadata through `project.memberOf(node)` and directive resolution through `project.dependencyOf(directive)`. File-level resolution queries now require the project, keeping shared parsed files isolated between snapshots.
+- **Breaking change:** Fix [#21](https://github.com/Willian199/heimdall_test/issues/21): support analyzer 13 and 14 with `>=13.0.0 <15.0.0`, dropping analyzer 12 support, and migrate formal parameter, named argument, record field, and extension type queries to the updated AST APIs.
 
 ## 0.11.1
 

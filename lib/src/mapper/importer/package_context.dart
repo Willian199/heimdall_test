@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/features.dart';
-import 'package:heimdall_test/src/util/extension/yaml_map_extension.dart';
+import 'package:heimdall_test/heimdall_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:pub_semver/pub_semver.dart';
 import 'package:yaml/yaml.dart';
@@ -17,6 +17,10 @@ final class ImportPackageContext {
   });
 
   /// Resolves package metadata for the normalized import [rootPath].
+  /// Searches that directory and its ancestors for `pubspec.yaml`. If none is
+  /// found, [rootPath] is the package root and the package name is null. The SDK
+  /// constraint's minimum selects the parser language version; absent or invalid
+  /// constraints use the latest supported version. Filesystem/YAML errors propagate.
   factory ImportPackageContext.resolve(String rootPath) {
     final packageRootPath = _findPackageRoot(rootPath) ?? rootPath;
     final pubspec = _readPubspecYaml(packageRootPath);
@@ -39,6 +43,9 @@ final class ImportPackageContext {
 
   /// Analyzer language feature set selected from the package SDK constraint.
   final FeatureSet featureSet;
+
+  /// Immutable package identity for files parsed in this context.
+  HeimdallPackage get package => HeimdallPackage(rootPath: packageRootPath, name: packageName);
 }
 
 String? _readPackageName(YamlMap? pubspec) {

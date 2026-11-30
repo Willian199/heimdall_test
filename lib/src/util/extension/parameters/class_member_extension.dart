@@ -129,7 +129,7 @@ String? _superParameterTypeName(
     return null;
   }
 
-  final key = '${superclass.sourcePath}:${superclass.name}:$constructorName:$parameterName';
+  final key = '${project.declarationOf(superclass).file.absolutePath}:${superclass.name}:$constructorName:$parameterName';
   if (!visited.add(key)) {
     return null;
   }

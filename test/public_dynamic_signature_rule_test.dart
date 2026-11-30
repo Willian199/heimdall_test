@@ -1,4 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/extension/type_syntax/compilation_unit_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/type_syntax/named_type_extension.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -344,6 +346,88 @@ void main() {
     final second = importer.importPath('$fixture/generic');
     expect(rule.check(second).findings, hasLength(1));
     expect(rule.check(first).findings, isEmpty);
+  });
+
+  test('a signature condition can evaluate interleaved projects without its selector', () {
+    final first = importer.importPath('$fixture/local');
+    final second = importer.importPath('$fixture/generic');
+    final condition = Heimdall.code().publicSignaturesShouldNotUseDynamic().condition;
+    final local = first.declarations.singleWhere((declaration) => declaration.name == 'future');
+    final generic = second.declarations.singleWhere((declaration) => declaration.name == 'future');
+
+    expect(condition.evaluate(local, first).passed, isTrue);
+    expect(condition.evaluate(generic, second).passed, isFalse);
+    expect(condition.evaluate(local, first).passed, isTrue);
+    expect(condition.evaluate(generic, second).passed, isFalse);
+  });
+
+  test('type syntax preserves lexical shadowing and immutable generic lists', () {
+    final project = importer.importPath('$fixture/mixin_inference/matrix');
+    final owner = project.declarations.singleWhere((declaration) => declaration.name == 'Access').node;
+    final method = owner.methods.singleWhere((method) => method.name.lexeme == 'shadow');
+    final syntax = project.typeSyntax;
+    final outer = owner.declaredTypeParameters;
+    final inner = method.declaredTypeParameters;
+
+    expect(outer.single.name.lexeme, 'T');
+    expect(inner.single.name.lexeme, 'T');
+    expect(inner.single, isNot(same(outer.single)));
+    expect(syntax.parameterOf(method.returnType! as NamedType), same(inner.single));
+    expect((method.returnType! as NamedType).lexicalTypeParameter, same(inner.single));
+    expect(owner.declaredTypeParameterNamed('T'), same(outer.single));
+    expect(method.declaredTypeParameterNamed('Missing'), isNull);
+    expect(method.body.declaredTypeParameters, isEmpty);
+    expect(owner.declaredTypeParameters, orderedEquals(outer));
+    expect(outer.clear, throwsUnsupportedError);
+    expect(inner.clear, throwsUnsupportedError);
+  });
+
+  test('signature caches keep rule options and project snapshots independent', () {
+    final first = importer.importPath('$fixture/generic');
+    final second = importer.importPath('$fixture/generic');
+    final strict = Heimdall.code().publicSignaturesShouldNotUseDynamic();
+    final ignored = Heimdall.code().publicSignaturesShouldNotUseDynamic(ignoredTypes: {'Future'});
+
+    expect(second, isNot(same(first)));
+    expect(second.typeSyntax, isNot(same(first.typeSyntax)));
+    final expected = strict.check(first).findings.map((finding) => finding.message).toList();
+    expect(expected, hasLength(1));
+    expect(ignored.check(first).findings, isEmpty);
+    expect(strict.check(second).findings.map((finding) => finding.message), expected);
+    expect(ignored.check(second).findings, isEmpty);
+    expect(strict.check(first).findings.map((finding) => finding.message), expected);
+  });
+
+  test('hierarchy syntax preserves declaration order and last-mixin lookup precedence', () {
+    final project = importer.importPath('$fixture/mixin_inference/matrix');
+    const cases = [
+      (
+        name: 'NamedApplication',
+        written: ['InterfaceStore<String>', 'Access', 'Observe', 'FacadeAccess'],
+        lookup: ['FacadeAccess', 'Observe', 'Access', 'InterfaceStore<String>'],
+      ),
+      (
+        name: 'ImplementsApplication',
+        written: ['StoreBase<int>', 'Access', 'Observe', 'InterfaceApplication<int>'],
+        lookup: ['Observe', 'Access', 'StoreBase<int>', 'InterfaceApplication<int>'],
+      ),
+    ];
+    for (final entry in cases) {
+      final declaration = project.declarations.singleWhere((declaration) => declaration.name == entry.name).node;
+      final parents = declaration.declaredParentTypes;
+      final memberParents = declaration.memberLookupParentTypes;
+
+      expect(parents.map((type) => type.toSource()), entry.written, reason: entry.name);
+      expect(memberParents.map((type) => type.toSource()), entry.lookup, reason: entry.name);
+      expect(parents.clear, throwsUnsupportedError);
+      expect(memberParents.clear, throwsUnsupportedError);
+      final cachedParents = project.typeSyntax.parentsOf(declaration);
+      final cachedMemberParents = project.typeSyntax.memberParentsOf(declaration);
+      expect(cachedParents, orderedEquals(parents));
+      expect(cachedMemberParents, orderedEquals(memberParents));
+      expect(project.typeSyntax.parentsOf(declaration), same(cachedParents));
+      expect(project.typeSyntax.memberParentsOf(declaration), same(cachedMemberParents));
+    }
   });
 
   test('resolves local barrels, aliases, prefixes and import/export combinators', () {

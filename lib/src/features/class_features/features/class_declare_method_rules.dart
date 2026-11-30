@@ -12,7 +12,7 @@ extension ClassDeclareMethodPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'not declare method $methodName',
-        (item, _) => !_declaresMethod(item, methodName),
+        (item, project) => !_declaresMethod(item, methodName),
       ),
     );
   }
@@ -54,17 +54,17 @@ extension ClassDeclareMethodPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for declared method rules.
 extension ClassDeclareMethodShouldRules on ClassShouldBuilder {
   /// Requires matching classes to declare a method named [methodName].
-  HeimdallRule<CompilationUnitMember> declareMethod(String methodName) {
+  HeimdallRule<HeimdallDeclaration> declareMethod(String methodName) {
     return satisfy(_classShouldDeclareMethod(methodName));
   }
 
   /// Requires matching classes to not declare a method named [methodName].
-  HeimdallRule<CompilationUnitMember> notDeclareMethod(String methodName) {
+  HeimdallRule<HeimdallDeclaration> notDeclareMethod(String methodName) {
     return satisfy(_classShouldNotDeclareMethod(methodName));
   }
 
   /// Requires matching classes to declare every method in [methodNames].
-  HeimdallRule<CompilationUnitMember> declareAllMethods(
+  HeimdallRule<HeimdallDeclaration> declareAllMethods(
     Iterable<String> methodNames,
   ) {
     final methodList = methodNames.toNonEmptyList('methodNames');
@@ -77,7 +77,7 @@ extension ClassDeclareMethodShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to declare at least one method in [methodNames].
-  HeimdallRule<CompilationUnitMember> declareAnyMethod(
+  HeimdallRule<HeimdallDeclaration> declareAnyMethod(
     Iterable<String> methodNames,
   ) {
     final methodList = methodNames.toNonEmptyList('methodNames');
@@ -90,7 +90,7 @@ extension ClassDeclareMethodShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to declare none of [methodNames].
-  HeimdallRule<CompilationUnitMember> declareNoMethods(
+  HeimdallRule<HeimdallDeclaration> declareNoMethods(
     Iterable<String> methodNames,
   ) {
     final methodList = methodNames.toNonEmptyList('methodNames');
@@ -103,10 +103,10 @@ extension ClassDeclareMethodShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldDeclareMethod(
+HeimdallCondition<HeimdallDeclaration> _classShouldDeclareMethod(
   String methodName,
 ) {
-  return HeimdallCondition('declare method $methodName', (item, _) {
+  return HeimdallCondition('declare method $methodName', (item, project) {
     final findings = _declaresMethod(item, methodName)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -125,10 +125,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldDeclareMethod(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotDeclareMethod(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotDeclareMethod(
   String methodName,
 ) {
-  return HeimdallCondition('not declare method $methodName', (item, _) {
+  return HeimdallCondition('not declare method $methodName', (item, project) {
     final findings = _matchingMethods(item, methodName).map(
       (method) {
         final location = method.sourceLocationAt(method.name.offset);
@@ -149,21 +149,21 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotDeclareMethod(
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDeclaresMethod(
+HeimdallPredicate<HeimdallDeclaration> _classDeclaresMethod(
   String methodName,
 ) {
   return HeimdallPredicate(
     'declare method $methodName',
-    (item, _) => _declaresMethod(item, methodName),
+    (item, project) => _declaresMethod(item, methodName),
   );
 }
 
-bool _declaresMethod(CompilationUnitMember item, String methodName) {
+bool _declaresMethod(HeimdallDeclaration item, String methodName) {
   return item.methods.cast<ClassMember>().any((member) => member.name == methodName);
 }
 
 Iterable<MethodDeclaration> _matchingMethods(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   String methodName,
 ) {
   return item.methods.where((member) => (member as ClassMember).name == methodName);

@@ -1,5 +1,4 @@
 import 'package:heimdall_test/src/core.dart';
-import 'package:heimdall_test/src/util/extension/scope/ast_node_extension.dart';
 
 /// Shared queries for [SimpleIdentifier] nodes.
 extension SimpleIdentifierExtension on SimpleIdentifier {

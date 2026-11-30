@@ -47,51 +47,51 @@ void main() {
       name: 'member containExpression',
       matches: ["'hello world'", "'helloworld'"],
       all: (values) => members('logging').should().containAllExpressions(values).check(project),
-      selectAll: (values) => members('logging').containAllExpressions(values).should().predicate.test(logging, project),
+      selectAll: (values) => members('logging').containAllExpressions(values).should().predicate.test(project.memberOf(logging), project),
       any: (values) => members('logging').should().containAnyExpression(values).check(project),
-      selectAny: (values) => members('logging').containAnyExpression(values).should().predicate.test(logging, project),
+      selectAny: (values) => members('logging').containAnyExpression(values).should().predicate.test(project.memberOf(logging), project),
       none: (values) => members('logging').should().containNoExpressions(values).check(project),
-      selectNone: (values) => members('logging').containNoExpressions(values).should().predicate.test(logging, project),
+      selectNone: (values) => members('logging').containNoExpressions(values).should().predicate.test(project.memberOf(logging), project),
     ),
     _CollectionCase(
       name: 'member callMethodWithArguments',
       matches: ['print', 'configure'],
       all: (values) => members('logging').should().callAllMethodsWithArguments(values).check(project),
-      selectAll: (values) => members('logging').callAllMethodsWithArguments(values).should().predicate.test(logging, project),
+      selectAll: (values) => members('logging').callAllMethodsWithArguments(values).should().predicate.test(project.memberOf(logging), project),
       any: (values) => members('logging').should().callAnyMethodWithArguments(values).check(project),
-      selectAny: (values) => members('logging').callAnyMethodWithArguments(values).should().predicate.test(logging, project),
+      selectAny: (values) => members('logging').callAnyMethodWithArguments(values).should().predicate.test(project.memberOf(logging), project),
       none: (values) => members('logging').should().callNoMethodsWithArguments(values).check(project),
-      selectNone: (values) => members('logging').callNoMethodsWithArguments(values).should().predicate.test(logging, project),
+      selectNone: (values) => members('logging').callNoMethodsWithArguments(values).should().predicate.test(project.memberOf(logging), project),
     ),
     _CollectionCase(
       name: 'member callConstructorWithArguments',
       matches: ['Divider', 'Container'],
       all: (values) => members('widgets').should().callAllConstructorsWithArguments(values).check(project),
-      selectAll: (values) => members('widgets').callAllConstructorsWithArguments(values).should().predicate.test(widgets, project),
+      selectAll: (values) => members('widgets').callAllConstructorsWithArguments(values).should().predicate.test(project.memberOf(widgets), project),
       any: (values) => members('widgets').should().callAnyConstructorWithArguments(values).check(project),
-      selectAny: (values) => members('widgets').callAnyConstructorWithArguments(values).should().predicate.test(widgets, project),
+      selectAny: (values) => members('widgets').callAnyConstructorWithArguments(values).should().predicate.test(project.memberOf(widgets), project),
       none: (values) => members('widgets').should().callNoConstructorsWithArguments(values).check(project),
-      selectNone: (values) => members('widgets').callNoConstructorsWithArguments(values).should().predicate.test(widgets, project),
+      selectNone: (values) => members('widgets').callNoConstructorsWithArguments(values).should().predicate.test(project.memberOf(widgets), project),
     ),
     _CollectionCase(
       name: 'member haveMatchingParameterIn',
       matches: ['copyBoth', 'copyBothAgain'],
       all: (values) => stateFields().should().haveMatchingParameterInAllMethods(values).check(project),
-      selectAll: (values) => stateFields().haveMatchingParameterInAllMethods(values).should().predicate.test(state, project),
+      selectAll: (values) => stateFields().haveMatchingParameterInAllMethods(values).should().predicate.test(project.memberOf(state), project),
       any: (values) => stateFields().should().haveMatchingParameterInAnyMethod(values).check(project),
-      selectAny: (values) => stateFields().haveMatchingParameterInAnyMethod(values).should().predicate.test(state, project),
+      selectAny: (values) => stateFields().haveMatchingParameterInAnyMethod(values).should().predicate.test(project.memberOf(state), project),
       none: (values) => stateFields().should().haveMatchingParameterInNoMethods(values).check(project),
-      selectNone: (values) => stateFields().haveMatchingParameterInNoMethods(values).should().predicate.test(state, project),
+      selectNone: (values) => stateFields().haveMatchingParameterInNoMethods(values).should().predicate.test(project.memberOf(state), project),
     ),
     _CollectionCase(
       name: 'member beIncludedInReturnedListOf',
       matches: ['bothProps', 'alsoBothProps'],
       all: (values) => stateFields().should().beIncludedInReturnedListOfAllMethods(values).check(project),
-      selectAll: (values) => stateFields().areIncludedInReturnedListOfAllMethods(values).should().predicate.test(state, project),
+      selectAll: (values) => stateFields().areIncludedInReturnedListOfAllMethods(values).should().predicate.test(project.memberOf(state), project),
       any: (values) => stateFields().should().beIncludedInReturnedListOfAnyMethod(values).check(project),
-      selectAny: (values) => stateFields().areIncludedInReturnedListOfAnyMethod(values).should().predicate.test(state, project),
+      selectAny: (values) => stateFields().areIncludedInReturnedListOfAnyMethod(values).should().predicate.test(project.memberOf(state), project),
       none: (values) => stateFields().should().beIncludedInReturnedListOfNoMethods(values).check(project),
-      selectNone: (values) => stateFields().areIncludedInReturnedListOfNoMethods(values).should().predicate.test(state, project),
+      selectNone: (values) => stateFields().areIncludedInReturnedListOfNoMethods(values).should().predicate.test(project.memberOf(state), project),
     ),
   ];
 
@@ -163,8 +163,12 @@ void main() {
     );
     expect(
       members(
-        'logging',
-      ).callAnyMethodWithArguments(['missing', 'configure'], namedArguments: {'enabled': 'false'}).should().predicate.test(logging, project),
+            'logging',
+          )
+          .callAnyMethodWithArguments(['missing', 'configure'], namedArguments: {'enabled': 'false'})
+          .should()
+          .predicate
+          .test(project.memberOf(logging), project),
       isFalse,
     );
     expect(
@@ -194,7 +198,9 @@ void main() {
     expect(members('widgets').should().callNoConstructorsWithArguments(['Container'], exactArguments: true).check(project).findings, hasLength(1));
     expect(files().should().callNoConstructorsWithArguments(['Divider'], namedArguments: {'height': '1+2'}).check(project).findings, hasLength(3));
     expect(
-      members('widgets').callAnyConstructorWithArguments(['Widget'], constructorName: 'other').should().predicate.test(widgets, project),
+      members(
+        'widgets',
+      ).callAnyConstructorWithArguments(['Widget'], constructorName: 'other').should().predicate.test(project.memberOf(widgets), project),
       isFalse,
     );
     expect(files().callNoConstructorsWithArguments(['Container'], exactArguments: true).should().predicate.test(file, project), isFalse);

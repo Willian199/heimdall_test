@@ -1,10 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
 
@@ -57,17 +57,17 @@ extension MemberReceiveParameterTypeNameEndingWithPredicateRules on MemberPredic
 /// Condition-side DSL for parameter type-name suffix rules.
 extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires executable members to receive a parameter type name ending with [suffix].
-  HeimdallRule<ClassMember> receiveParameterTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWith(String suffix) {
     return satisfy(_memberShouldReceiveParameterTypeNameEndingWith(suffix));
   }
 
   /// Requires members not to satisfy `receiveParameterTypeNameEndingWith`.
-  HeimdallRule<ClassMember> notReceiveParameterTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> notReceiveParameterTypeNameEndingWith(String suffix) {
     return satisfy(_memberShouldNotReceiveParameterTypeNameEndingWith(suffix));
   }
 
   /// Requires executable members to receive a parameter type name ending with any value in [suffixes].
-  HeimdallRule<ClassMember> receiveParameterTypeNameEndingWithAnyOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithAnyOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -78,7 +78,7 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
   }
 
   /// Requires executable members to receive parameter type names ending with every value in [suffixes].
-  HeimdallRule<ClassMember> receiveParameterTypeNameEndingWithAllOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithAllOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -89,7 +89,7 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
   }
 
   /// Requires executable members to receive no parameter type name ending with values in [suffixes].
-  HeimdallRule<ClassMember> receiveParameterTypeNameEndingWithNoneOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithNoneOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -100,30 +100,30 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
   }
 }
 
-HeimdallPredicate<ClassMember> _memberParameterTypeNameEndsWith(String suffix) {
+HeimdallPredicate<HeimdallMember> _memberParameterTypeNameEndsWith(String suffix) {
   return HeimdallPredicate(
     'receive parameter type name ending with $suffix',
-    (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.endsWith(suffix)),
+    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.endsWith(suffix)),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotReceiveParameterTypeNameEndingWith(String suffix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotReceiveParameterTypeNameEndingWith(String suffix) {
   return HeimdallPredicate(
     'not receive parameter type name ending with $suffix',
-    (item, project) => !item.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.endsWith(suffix)),
+    (item, project) => !item.node.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.endsWith(suffix)),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldReceiveParameterTypeNameEndingWith(String suffix) {
+HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameEndingWith(String suffix) {
   return memberCondition(
     'receive parameter type name ending with $suffix',
-    (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.endsWith(suffix)),
+    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.endsWith(suffix)),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotReceiveParameterTypeNameEndingWith(String suffix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotReceiveParameterTypeNameEndingWith(String suffix) {
   return prohibitedMemberCondition(
     'receive parameter type name ending with $suffix',
-    (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.endsWith(suffix)),
+    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.endsWith(suffix)),
   );
 }

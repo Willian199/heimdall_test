@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/class_member_extension.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member method return type-name rules.
 extension MemberHaveReturnTypeNameStartingWithPredicateRules on MemberPredicateBuilder {
@@ -51,17 +50,17 @@ extension MemberHaveReturnTypeNameStartingWithPredicateRules on MemberPredicateB
 /// Condition-side DSL for member method return type-name rules.
 extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching [prefix].
-  HeimdallRule<ClassMember> haveReturnTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWith(String prefix) {
     return satisfy(_memberShouldHaveReturnTypeName(prefix));
   }
 
   /// Requires members not to satisfy `haveReturnTypeNameStartingWith`.
-  HeimdallRule<ClassMember> notHaveReturnTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> notHaveReturnTypeNameStartingWith(String prefix) {
     return satisfy(_memberShouldNotHaveReturnTypeNameStartingWith(prefix));
   }
 
   /// Requires members to have a method return type name matching any value in [prefixes].
-  HeimdallRule<ClassMember> haveReturnTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -72,7 +71,7 @@ extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder
   }
 
   /// Requires members to have a method return type name matching every value in [prefixes].
-  HeimdallRule<ClassMember> haveReturnTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithAllOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -83,7 +82,7 @@ extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder
   }
 
   /// Requires members to have a method return type name matching none of [prefixes].
-  HeimdallRule<ClassMember> haveReturnTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -94,16 +93,16 @@ extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder
   }
 }
 
-HeimdallPredicate<ClassMember> _memberReturnTypeName(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberReturnTypeName(String prefix) {
   return HeimdallPredicate(
     'have return type name starting with $prefix',
-    (item, _) => item.returnTypeName != null && item.returnTypeName!.startsWith(prefix),
+    (item, _) => item.node.returnTypeName != null && item.node.returnTypeName!.startsWith(prefix),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldHaveReturnTypeName(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(String prefix) {
   return HeimdallCondition('have return type name starting with $prefix', (item, _) {
-    final type = item.returnTypeName;
+    final type = item.node.returnTypeName;
     final findings = type != null && type.startsWith(prefix)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -121,16 +120,16 @@ HeimdallCondition<ClassMember> _memberShouldHaveReturnTypeName(String prefix) {
   });
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotHaveReturnTypeNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameStartingWith(String prefix) {
   return prohibitedMemberCondition(
     'have return type name starting with $prefix',
-    (item, _) => item.returnTypeName != null && item.returnTypeName!.startsWith(prefix),
+    (item, _) => item.node.returnTypeName != null && item.node.returnTypeName!.startsWith(prefix),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotHaveReturnTypeNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameStartingWith(String prefix) {
   return HeimdallPredicate(
     'not have return type name starting with $prefix',
-    (item, project) => item.returnTypeName == null || !item.returnTypeName!.startsWith(prefix),
+    (item, project) => item.node.returnTypeName == null || !item.node.returnTypeName!.startsWith(prefix),
   );
 }

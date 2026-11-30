@@ -21,26 +21,26 @@ extension MemberResideInPathPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for member source path rules.
 extension MemberResideInPathShouldRules on MemberShouldBuilder {
   /// Requires members to reside in a path matching [pattern].
-  HeimdallRule<ClassMember> resideInPath(String pattern) => satisfy(_memberShouldResideInPath(pattern));
+  HeimdallRule<HeimdallMember> resideInPath(String pattern) => satisfy(_memberShouldResideInPath(pattern));
 
   /// Requires members to reside in at least one path matching [patterns].
-  HeimdallRule<ClassMember> resideInAnyPath(Iterable<String> patterns) {
+  HeimdallRule<HeimdallMember> resideInAnyPath(Iterable<String> patterns) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(HeimdallCondition.anyOf(patternList.map(_memberShouldResideInPath), description: 'reside in any path ${patternList.join(', ')}'));
   }
 
   /// Requires members to reside in every path matching [patterns].
-  HeimdallRule<ClassMember> resideInAllPaths(Iterable<String> patterns) {
+  HeimdallRule<HeimdallMember> resideInAllPaths(Iterable<String> patterns) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(HeimdallCondition.allOf(patternList.map(_memberShouldResideInPath), description: 'reside in all paths ${patternList.join(', ')}'));
   }
 }
 
-HeimdallPredicate<ClassMember> _memberResideInPath(String pattern) {
+HeimdallPredicate<HeimdallMember> _memberResideInPath(String pattern) {
   return HeimdallPredicate('reside in path $pattern', (item, _) => pathMatches(item.relativePath, pattern));
 }
 
-HeimdallCondition<ClassMember> _memberShouldResideInPath(String pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldResideInPath(String pattern) {
   return HeimdallCondition('reside in path $pattern', (item, _) {
     final findings = pathMatches(item.relativePath, pattern)
         ? const <HeimdallValidationInfo>[]

@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/executable_syntax_queries.dart';
+import 'package:heimdall_test/src/features/helpers/syntax_condition.dart';
+import 'package:heimdall_test/src/util/analysis/executable_syntax_queries.dart';
 
 /// Predicate-side contain expression rules.
 extension FileContainExpressionPredicateRules on FilePredicateBuilder {

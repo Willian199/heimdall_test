@@ -5,9 +5,9 @@ void main() {
   final project = const HeimdallFileImporter(useCache: false).importPath(
     'test/architecture_fixtures/shadowed_import_prefix',
   );
-  final importedFoo = HeimdallPredicate<CompilationUnitMember>(
+  final importedFoo = HeimdallPredicate<HeimdallDeclaration>(
     'are Foo declarations from the domain library',
-    (item, _) => item.name == 'Foo' && item.relativePath.endsWith('/domain/foo.dart'),
+    (item, project) => item.name == 'Foo' && item.relativePath.endsWith('/domain/foo.dart'),
   );
 
   test('a local variable can shadow an import prefix in member access', () {

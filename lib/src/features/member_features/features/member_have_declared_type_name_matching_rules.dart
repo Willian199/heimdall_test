@@ -1,10 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_declared_type_name_rule_helpers.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for field declared type-name pattern rules.
@@ -81,7 +81,7 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
 /// Condition-side DSL for field declared type-name pattern rules.
 extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name matching [pattern].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatching(RegExp pattern) {
     return satisfy(
       memberDeclaredTypeNameCondition(
         'have declared type name matching $pattern',
@@ -91,7 +91,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members not to satisfy `haveDeclaredFieldTypeNameMatching`.
-  HeimdallRule<ClassMember> notHaveDeclaredFieldTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameMatching(RegExp pattern) {
     return satisfy(
       memberMustNotHaveDeclaredTypeNameCondition(
         'have declared type name matching $pattern',
@@ -101,7 +101,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   }
 
   /// Requires fields to have a declared type name matching any value in [patterns].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -117,7 +117,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   }
 
   /// Requires fields to have a declared type name matching every value in [patterns].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
@@ -133,7 +133,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   }
 
   /// Requires fields to have a declared type name matching none of [patterns].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(

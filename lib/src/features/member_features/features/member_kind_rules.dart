@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member kind rules.
 extension MemberKindPredicateRules on MemberPredicateBuilder {
@@ -38,10 +38,10 @@ extension MemberKindPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for member kind rules.
 extension MemberKindShouldRules on MemberShouldBuilder {
   /// Requires members to have [kind].
-  HeimdallRule<ClassMember> beOfKind(MemberKind kind) => satisfy(_memberShouldBeKind(kind));
+  HeimdallRule<HeimdallMember> beOfKind(MemberKind kind) => satisfy(_memberShouldBeKind(kind));
 
   /// Requires members not to satisfy `beOfKind`.
-  HeimdallRule<ClassMember> notBeOfKind(MemberKind kind) {
+  HeimdallRule<HeimdallMember> notBeOfKind(MemberKind kind) {
     return satisfy(
       prohibitedMemberCondition(
         'be ${kind.name}',
@@ -51,33 +51,33 @@ extension MemberKindShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to have every kind in [kinds].
-  HeimdallRule<ClassMember> beOfAllKinds(Iterable<MemberKind> kinds) {
+  HeimdallRule<HeimdallMember> beOfAllKinds(Iterable<MemberKind> kinds) {
     final kindList = kinds.toNonEmptyList('kinds');
     return satisfy(HeimdallCondition.allOf(kindList.map(_memberShouldBeKind), description: 'be all kinds ${kindList.join(', ')}'));
   }
 
   /// Requires members to have at least one kind in [kinds].
-  HeimdallRule<ClassMember> beOfAnyKind(Iterable<MemberKind> kinds) {
+  HeimdallRule<HeimdallMember> beOfAnyKind(Iterable<MemberKind> kinds) {
     final kindList = kinds.toNonEmptyList('kinds');
     return satisfy(HeimdallCondition.anyOf(kindList.map(_memberShouldBeKind), description: 'be any kind ${kindList.join(', ')}'));
   }
 
   /// Requires members to have none of [kinds].
-  HeimdallRule<ClassMember> beOfNoKinds(Iterable<MemberKind> kinds) {
+  HeimdallRule<HeimdallMember> beOfNoKinds(Iterable<MemberKind> kinds) {
     final kindList = kinds.toNonEmptyList('kinds');
     return satisfy(HeimdallCondition.noneOf(kindList.map(_memberShouldBeKind), description: 'be no kinds ${kindList.join(', ')}'));
   }
 }
 
-HeimdallPredicate<ClassMember> _memberIsKind(MemberKind kind) {
+HeimdallPredicate<HeimdallMember> _memberIsKind(MemberKind kind) {
   return HeimdallPredicate('are ${kind.name}', (item, _) => _matchesKind(item, kind));
 }
 
-HeimdallCondition<ClassMember> _memberShouldBeKind(MemberKind kind) {
+HeimdallCondition<HeimdallMember> _memberShouldBeKind(MemberKind kind) {
   return memberCondition('be ${kind.name}', (item, _) => _matchesKind(item, kind));
 }
 
-bool _matchesKind(ClassMember item, MemberKind kind) {
+bool _matchesKind(HeimdallMember item, MemberKind kind) {
   return switch (kind) {
     MemberKind.method => item.isMethod,
     MemberKind.constructor => item.isConstructor,

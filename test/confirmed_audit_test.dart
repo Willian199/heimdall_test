@@ -173,7 +173,7 @@ void main() {
   for (final (name, declarationName, dynamicExpected) in signatures) {
     test(name, () {
       final declaration = project.declarations.singleWhere((item) => item.relativePath == 'signatures.dart' && item.name == declarationName);
-      final result = Heimdall.code().publicSignaturesShouldNotUseDynamic().condition.evaluate(declaration, project);
+      final result = Heimdall.code().publicSignaturesShouldNotUseDynamic().condition.evaluate(project.declarationOf(declaration.node), project);
       expect(result.passed, !dynamicExpected, reason: result.findings.join('\n'));
     });
   }
@@ -231,7 +231,7 @@ void main() {
 
 MemberShouldBuilder _member(String owner, String name) => Heimdall.members()
     .that()
-    .areDeclaredInClassesThat(HeimdallPredicate('owner $owner', (item, _) => item.name == owner))
+    .areDeclaredInClassesThat(HeimdallPredicate('owner $owner', (item, project) => item.name == owner))
     .and()
     .haveName(name)
     .should();

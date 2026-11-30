@@ -1,10 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
 
@@ -57,17 +57,17 @@ extension MemberReceiveParameterTypeNameStartingWithPredicateRules on MemberPred
 /// Condition-side DSL for parameter type-name prefix rules.
 extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldBuilder {
   /// Requires executable members to receive a parameter type name starting with [prefix].
-  HeimdallRule<ClassMember> receiveParameterTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameStartingWith(String prefix) {
     return satisfy(_memberShouldReceiveParameterTypeNameStartingWith(prefix));
   }
 
   /// Requires members not to satisfy `receiveParameterTypeNameStartingWith`.
-  HeimdallRule<ClassMember> notReceiveParameterTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> notReceiveParameterTypeNameStartingWith(String prefix) {
     return satisfy(_memberShouldNotReceiveParameterTypeNameStartingWith(prefix));
   }
 
   /// Requires executable members to receive a parameter type name starting with any value in [prefixes].
-  HeimdallRule<ClassMember> receiveParameterTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -78,7 +78,7 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
   }
 
   /// Requires executable members to receive parameter type names starting with every value in [prefixes].
-  HeimdallRule<ClassMember> receiveParameterTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameStartingWithAllOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -89,7 +89,7 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
   }
 
   /// Requires executable members to receive no parameter type name starting with values in [prefixes].
-  HeimdallRule<ClassMember> receiveParameterTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -100,30 +100,30 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
   }
 }
 
-HeimdallPredicate<ClassMember> _memberParameterTypeNameStartsWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberParameterTypeNameStartsWith(String prefix) {
   return HeimdallPredicate(
     'receive parameter type name starting with $prefix',
-    (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.startsWith(prefix)),
+    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.startsWith(prefix)),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotReceiveParameterTypeNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotReceiveParameterTypeNameStartingWith(String prefix) {
   return HeimdallPredicate(
     'not receive parameter type name starting with $prefix',
-    (item, project) => !item.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.startsWith(prefix)),
+    (item, project) => !item.node.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.startsWith(prefix)),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldReceiveParameterTypeNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameStartingWith(String prefix) {
   return memberCondition(
     'receive parameter type name starting with $prefix',
-    (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.startsWith(prefix)),
+    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.startsWith(prefix)),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotReceiveParameterTypeNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotReceiveParameterTypeNameStartingWith(String prefix) {
   return prohibitedMemberCondition(
     'receive parameter type name starting with $prefix',
-    (item, project) => item.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.startsWith(prefix)),
+    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(project, (typeName) => typeName.startsWith(prefix)),
   );
 }

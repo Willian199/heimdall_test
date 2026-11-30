@@ -5,9 +5,9 @@ void main() {
   final project = const HeimdallFileImporter(useCache: false).importPath(
     'test/architecture_fixtures/field_shadowed_import',
   );
-  final importedUser = HeimdallPredicate<CompilationUnitMember>(
+  final importedUser = HeimdallPredicate<HeimdallDeclaration>(
     'are the imported User',
-    (item, _) => item.name == 'User' && item.relativePath.contains('/domain/'),
+    (item, project) => item.name == 'User' && item.relativePath.contains('/domain/'),
   );
 
   HeimdallReport reportFor(String className) =>

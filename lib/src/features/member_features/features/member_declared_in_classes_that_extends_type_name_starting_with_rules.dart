@@ -1,7 +1,7 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatExtendsStartingWithPredicateRules on MemberPredicateBuilder {
@@ -52,17 +52,17 @@ extension MemberDeclaredInClassesThatExtendsStartingWithPredicateRules on Member
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that extend type name starting with [prefix].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
     return beDeclaredInClassesThat(classExtendsTypeNameStartingWith(prefix));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatExtendTypeNameStartingWith`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
     return satisfy(_memberShouldNotBeDeclaredInClassesThatExtendTypeNameStartingWith(prefix));
   }
 
   /// Requires members to be declared in classes that extend type name starting with any value in [prefixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -73,7 +73,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
   }
 
   /// Requires members to be declared in classes that extend type name starting with every value in [prefixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameStartingWithAllOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -84,7 +84,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
   }
 
   /// Requires members to be declared in classes that extend type name starting with none of [prefixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -95,18 +95,18 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
   final classPredicate = classExtendsTypeNameStartingWith(prefix);
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
   final classPredicate = classExtendsTypeNameStartingWith(prefix);
   return HeimdallPredicate(
     'not be declared in classes that extend type name starting with $prefix',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

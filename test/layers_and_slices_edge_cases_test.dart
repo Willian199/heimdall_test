@@ -18,7 +18,7 @@ void main() {
       expect(project.parseErrors, isEmpty);
       for (final file in project.files) {
         for (final directive in file.dependencies) {
-          expect(directive.resolvedTargets, hasLength(directive.targetUris.length), reason: file.relativePath);
+          expect(project.dependencyOf(directive).resolvedTargets, hasLength(directive.targetUris.length), reason: file.relativePath);
         }
       }
       final source = project.fileByRelativePath(scenario.source)!;
@@ -59,7 +59,7 @@ void main() {
       expect(project.parseErrors, isEmpty);
       for (final file in project.files) {
         for (final directive in file.dependencies) {
-          expect(directive.resolvedTargets, hasLength(directive.targetUris.length), reason: file.relativePath);
+          expect(project.dependencyOf(directive).resolvedTargets, hasLength(directive.targetUris.length), reason: file.relativePath);
         }
       }
       final slices = Heimdall.slices('features/(*)');

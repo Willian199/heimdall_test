@@ -50,17 +50,17 @@ extension ClassMixinTypeNameMatchingPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for mixin type regex rules.
 extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in a type whose name matches [pattern].
-  HeimdallRule<CompilationUnitMember> applyMixinTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatching(RegExp pattern) {
     return satisfy(_classShouldMixinTypeNameMatching(pattern));
   }
 
   /// Requires matching classes to not mix in a type whose name matches [pattern].
-  HeimdallRule<CompilationUnitMember> notApplyMixinTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallDeclaration> notApplyMixinTypeNameMatching(RegExp pattern) {
     return satisfy(_classShouldNotMixinTypeNameMatching(pattern));
   }
 
   /// Requires matching classes to mix in a type name matching at least one regex in [patterns].
-  HeimdallRule<CompilationUnitMember> applyMixinTypeNameMatchingAnyOf(
+  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -73,7 +73,7 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to mix in types matching every regex in [patterns].
-  HeimdallRule<CompilationUnitMember> applyMixinTypeNameMatchingAllOf(
+  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatchingAllOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -86,7 +86,7 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to mix in no type name matching [patterns].
-  HeimdallRule<CompilationUnitMember> applyMixinTypeNameMatchingNoneOf(
+  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -99,32 +99,32 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classMixesInTypeNameMatching(
+HeimdallPredicate<HeimdallDeclaration> _classMixesInTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'mixin type name matching ${pattern.pattern}',
-    (item, project) => item.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
+    (item, project) => item.node.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotMixinTypeNameMatching(
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotMixinTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'not mixin type name matching ${pattern.pattern}',
-    (item, project) => !item.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
+    (item, project) => !item.node.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldMixinTypeNameMatching(
+HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallCondition('mixin type name matching ${pattern.pattern}', (
     item,
     project,
   ) {
-    final matches = item.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
+    final matches = item.node.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
     final findings = [
       if (matches)
         HeimdallValidationInfo(
@@ -148,14 +148,14 @@ HeimdallCondition<CompilationUnitMember> _classShouldMixinTypeNameMatching(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotMixinTypeNameMatching(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotMixinTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallCondition('not mixin type name matching ${pattern.pattern}', (
     item,
     project,
   ) {
-    final matches = item.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
+    final matches = item.node.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
     final findings = [
       if (matches)
         HeimdallValidationInfo(

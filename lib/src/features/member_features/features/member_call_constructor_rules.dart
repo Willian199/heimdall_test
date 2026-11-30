@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
 
 /// Predicate-side DSL for executable constructor call rules.
@@ -56,10 +56,10 @@ extension MemberCallConstructorPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for executable constructor call rules.
 extension MemberCallConstructorShouldRules on MemberShouldBuilder {
   /// Requires executable members to call constructor [typeName].
-  HeimdallRule<ClassMember> callConstructor(String typeName) => satisfy(_memberShouldCallConstructor(typeName));
+  HeimdallRule<HeimdallMember> callConstructor(String typeName) => satisfy(_memberShouldCallConstructor(typeName));
 
   /// Requires members not to satisfy `callConstructor`.
-  HeimdallRule<ClassMember> notCallConstructor(String typeName) {
+  HeimdallRule<HeimdallMember> notCallConstructor(String typeName) {
     return satisfy(
       prohibitedMemberCondition(
         'call constructor $typeName',
@@ -69,7 +69,7 @@ extension MemberCallConstructorShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to call every constructor in [typeNames].
-  HeimdallRule<ClassMember> callAllConstructors(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> callAllConstructors(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
@@ -80,7 +80,7 @@ extension MemberCallConstructorShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to call at least one constructor in [typeNames].
-  HeimdallRule<ClassMember> callAnyConstructor(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> callAnyConstructor(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -91,7 +91,7 @@ extension MemberCallConstructorShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to call none of the constructors in [typeNames].
-  HeimdallRule<ClassMember> callNoConstructors(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> callNoConstructors(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -102,7 +102,7 @@ extension MemberCallConstructorShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldCallConstructor(String typeName) {
+HeimdallCondition<HeimdallMember> _memberShouldCallConstructor(String typeName) {
   return HeimdallCondition('call constructor $typeName', (item, project) {
     final findings = _memberCallsConstructor(item, typeName, project)
         ? const <HeimdallValidationInfo>[]
@@ -121,7 +121,7 @@ HeimdallCondition<ClassMember> _memberShouldCallConstructor(String typeName) {
   });
 }
 
-HeimdallPredicate<ClassMember> _memberMatchesCallConstructor(String typeName) {
+HeimdallPredicate<HeimdallMember> _memberMatchesCallConstructor(String typeName) {
   return HeimdallPredicate(
     'call constructor $typeName',
     (item, project) => _memberCallsConstructor(item, typeName, project),
@@ -129,6 +129,6 @@ HeimdallPredicate<ClassMember> _memberMatchesCallConstructor(String typeName) {
 }
 
 /// Returns `true` when [member] calls a constructor of [typeName].
-bool _memberCallsConstructor(ClassMember member, String typeName, HeimdallProject project) {
-  return member.hasConstructorCallWhere(project, (name) => name == typeName);
+bool _memberCallsConstructor(HeimdallMember member, String typeName, HeimdallProject project) {
+  return member.node.hasConstructorCallWhere(project, (name) => name == typeName);
 }

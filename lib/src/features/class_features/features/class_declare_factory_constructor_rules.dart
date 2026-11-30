@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/constructor_declaration_extension.dart';
 
 /// Predicate-side DSL for factory constructor rules.
 extension ClassDeclareFactoryConstructorPredicateRules on ClassPredicateBuilder {
@@ -15,7 +14,7 @@ extension ClassDeclareFactoryConstructorPredicateRules on ClassPredicateBuilder 
     return satisfy(
       HeimdallPredicate(
         'not declare factory constructor $name',
-        (item, _) => !_declaresFactoryConstructor(item, name),
+        (item, project) => !_declaresFactoryConstructor(item, name),
       ),
     );
   }
@@ -59,21 +58,21 @@ extension ClassDeclareFactoryConstructorShouldRules on ClassShouldBuilder {
   /// Requires matching classes to declare a `factory` constructor named [name].
   ///
   /// Defaults to `new`, the unnamed default constructor.
-  HeimdallRule<CompilationUnitMember> declareFactoryConstructor({
+  HeimdallRule<HeimdallDeclaration> declareFactoryConstructor({
     String name = 'new',
   }) {
     return satisfy(_classShouldDeclareFactoryConstructor(name: name));
   }
 
   /// Requires matching classes to not declare a `factory` constructor named [name].
-  HeimdallRule<CompilationUnitMember> notDeclareFactoryConstructor({
+  HeimdallRule<HeimdallDeclaration> notDeclareFactoryConstructor({
     String name = 'new',
   }) {
     return satisfy(_classShouldNotDeclareFactoryConstructor(name: name));
   }
 
   /// Requires matching classes to declare every `factory` constructor in [names].
-  HeimdallRule<CompilationUnitMember> declareAllFactoryConstructors(
+  HeimdallRule<HeimdallDeclaration> declareAllFactoryConstructors(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -86,7 +85,7 @@ extension ClassDeclareFactoryConstructorShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to declare at least one `factory` constructor in [names].
-  HeimdallRule<CompilationUnitMember> declareAnyFactoryConstructor(
+  HeimdallRule<HeimdallDeclaration> declareAnyFactoryConstructor(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -99,7 +98,7 @@ extension ClassDeclareFactoryConstructorShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to declare none of the `factory` constructors in [names].
-  HeimdallRule<CompilationUnitMember> declareNoFactoryConstructors(
+  HeimdallRule<HeimdallDeclaration> declareNoFactoryConstructors(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -112,10 +111,10 @@ extension ClassDeclareFactoryConstructorShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldDeclareFactoryConstructor({
+HeimdallCondition<HeimdallDeclaration> _classShouldDeclareFactoryConstructor({
   String name = 'new',
 }) {
-  return HeimdallCondition('declare factory constructor $name', (item, _) {
+  return HeimdallCondition('declare factory constructor $name', (item, project) {
     final findings = _declaresFactoryConstructor(item, name)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -134,10 +133,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldDeclareFactoryConstructor({
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotDeclareFactoryConstructor({
+HeimdallCondition<HeimdallDeclaration> _classShouldNotDeclareFactoryConstructor({
   String name = 'new',
 }) {
-  return HeimdallCondition('not declare factory constructor $name', (item, _) {
+  return HeimdallCondition('not declare factory constructor $name', (item, project) {
     final findings = _matchingFactoryConstructors(item, name).map(
       (constructor) {
         final location = constructor.nameLocation;
@@ -158,23 +157,23 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotDeclareFactoryConstructo
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDeclaresFactoryConstructor({
+HeimdallPredicate<HeimdallDeclaration> _classDeclaresFactoryConstructor({
   String name = 'new',
 }) {
   return HeimdallPredicate(
     'declare factory constructor $name',
-    (item, _) => _declaresFactoryConstructor(item, name),
+    (item, project) => _declaresFactoryConstructor(item, name),
   );
 }
 
-bool _declaresFactoryConstructor(CompilationUnitMember item, String name) {
+bool _declaresFactoryConstructor(HeimdallDeclaration item, String name) {
   return item.constructors.any(
     (constructor) => constructor.isFactory && (constructor as ClassMember).name == name,
   );
 }
 
 Iterable<ConstructorDeclaration> _matchingFactoryConstructors(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   String name,
 ) {
   return item.constructors.where(

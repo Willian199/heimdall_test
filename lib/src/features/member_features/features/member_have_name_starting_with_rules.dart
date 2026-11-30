@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member name prefix rules.
 extension MemberHaveNameStartingWithPredicateRules on MemberPredicateBuilder {
@@ -50,17 +50,17 @@ extension MemberHaveNameStartingWithPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for member name prefix rules.
 extension MemberHaveNameStartingWithShouldRules on MemberShouldBuilder {
   /// Requires member names to start with [prefix].
-  HeimdallRule<ClassMember> haveNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> haveNameStartingWith(String prefix) {
     return satisfy(_memberShouldHaveNameStartingWith(prefix));
   }
 
   /// Requires members not to satisfy `haveNameStartingWith`.
-  HeimdallRule<ClassMember> notHaveNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> notHaveNameStartingWith(String prefix) {
     return satisfy(_memberShouldNotHaveNameStartingWith(prefix));
   }
 
   /// Requires member names to start with at least one prefix in [prefixes].
-  HeimdallRule<ClassMember> haveNameStartingWithAnyOf(
+  HeimdallRule<HeimdallMember> haveNameStartingWithAnyOf(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -73,7 +73,7 @@ extension MemberHaveNameStartingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires member names to start with every prefix in [prefixes].
-  HeimdallRule<ClassMember> haveNameStartingWithAllOf(
+  HeimdallRule<HeimdallMember> haveNameStartingWithAllOf(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -86,7 +86,7 @@ extension MemberHaveNameStartingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires member names to start with none of [prefixes].
-  HeimdallRule<ClassMember> haveNameStartingWithNoneOf(
+  HeimdallRule<HeimdallMember> haveNameStartingWithNoneOf(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -99,14 +99,14 @@ extension MemberHaveNameStartingWithShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberNameStartsWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberNameStartsWith(String prefix) {
   return HeimdallPredicate(
     'have name starting with $prefix',
     (item, _) => item.name.startsWith(prefix),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldHaveNameStartingWith(
+HeimdallCondition<HeimdallMember> _memberShouldHaveNameStartingWith(
   String prefix,
 ) {
   return HeimdallCondition('have name starting with $prefix', (item, _) {
@@ -127,14 +127,14 @@ HeimdallCondition<ClassMember> _memberShouldHaveNameStartingWith(
   });
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotHaveNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotHaveNameStartingWith(String prefix) {
   return prohibitedMemberCondition(
     'have name starting with $prefix',
     (item, project) => item.name.startsWith(prefix),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotHaveNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotHaveNameStartingWith(String prefix) {
   return HeimdallPredicate(
     'not have name starting with $prefix',
     (item, project) => !item.name.startsWith(prefix),

@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/field_relationship_queries.dart';
-import 'package:heimdall_test/src/util/extension/relationships/class_member_extension.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/field_relationship_queries.dart';
+import 'package:heimdall_test/src/util/extension/relationships/heimdall_member_extension.dart';
 
 /// Predicate-side be included in a returned list of rules.
 extension MemberBeIncludedInReturnedListOfPredicateRules on MemberPredicateBuilder {
@@ -32,41 +32,43 @@ extension MemberBeIncludedInReturnedListOfPredicateRules on MemberPredicateBuild
 /// Should-side be included in a returned list of rules.
 extension MemberBeIncludedInReturnedListOfShouldRules on MemberShouldBuilder {
   /// Matches the relation in the same owner.
-  HeimdallRule<ClassMember> beIncludedInReturnedListOf(String methodName) => satisfy(_requires(methodName));
+  HeimdallRule<HeimdallMember> beIncludedInReturnedListOf(String methodName) => satisfy(_requires(methodName));
 
   /// Rejects the relation in the same owner.
-  HeimdallRule<ClassMember> notBeIncludedInReturnedListOf(String methodName) => satisfy(_requires(methodName, prohibited: true));
+  HeimdallRule<HeimdallMember> notBeIncludedInReturnedListOf(String methodName) => satisfy(_requires(methodName, prohibited: true));
 
   /// Matches all of [methodNames].
-  HeimdallRule<ClassMember> beIncludedInReturnedListOfAllMethods(Iterable<String> methodNames) {
+  HeimdallRule<HeimdallMember> beIncludedInReturnedListOfAllMethods(Iterable<String> methodNames) {
     final values = methodNames.toNonEmptyList('methodNames');
     return satisfy(HeimdallCondition.allOf(values.map(_requires)));
   }
 
   /// Matches any of [methodNames].
-  HeimdallRule<ClassMember> beIncludedInReturnedListOfAnyMethod(Iterable<String> methodNames) {
+  HeimdallRule<HeimdallMember> beIncludedInReturnedListOfAnyMethod(Iterable<String> methodNames) {
     final values = methodNames.toNonEmptyList('methodNames');
     return satisfy(HeimdallCondition.anyOf(values.map(_requires)));
   }
 
   /// Matches none of [methodNames].
-  HeimdallRule<ClassMember> beIncludedInReturnedListOfNoMethods(Iterable<String> methodNames) {
+  HeimdallRule<HeimdallMember> beIncludedInReturnedListOfNoMethods(Iterable<String> methodNames) {
     final values = methodNames.toNonEmptyList('methodNames');
     return satisfy(HeimdallCondition.noneOf(values.map(_requires)));
   }
 }
 
-HeimdallPredicate<ClassMember> _matches(
+HeimdallPredicate<HeimdallMember> _matches(
   String methodName, {
   bool prohibited = false,
 }) {
   return HeimdallPredicate(
     '${prohibited ? 'not ' : ''}be included in a returned list of $methodName',
-    (item, _) => prohibited ? !item.fieldMatchesMethod(methodName, returnedList: true) : item.fieldMatchesMethod(methodName, returnedList: true),
+    (item, project) => prohibited
+        ? !item.fieldMatchesMethod(project, methodName, returnedList: true)
+        : item.fieldMatchesMethod(project, methodName, returnedList: true),
   );
 }
 
-HeimdallCondition<ClassMember> _requires(
+HeimdallCondition<HeimdallMember> _requires(
   String methodName, {
   bool prohibited = false,
 }) {

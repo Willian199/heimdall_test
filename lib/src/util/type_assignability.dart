@@ -1,6 +1,5 @@
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:heimdall_test/src/core.dart';
-import 'package:heimdall_test/src/util/extension/extension_type_declaration_extension.dart';
 import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/named_type_extension.dart';
 import 'package:heimdall_test/src/util/extension/sdk/compilation_unit_member_extension.dart';
@@ -45,7 +44,8 @@ final class TypeAssignability {
         bindings[expected.name] = value;
         return true;
       }
-      final key = '${value.source.sourcePath}:${value.text}->${expected.source.sourcePath}:${expected.text}';
+      final key =
+          '${project.declarationOf(value.source).file.absolutePath}:${value.text}->${project.declarationOf(expected.source).file.absolutePath}:${expected.text}';
       if (!visited.add(key)) {
         return false;
       }
@@ -243,7 +243,8 @@ Map<String, TypeUse> _bindings(TypeUse type, CompilationUnitMember declaration) 
 bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<String> visiting, {bool allowDynamicDowncast = true}) {
   final declaration = _declaration(actual, project);
   final expectedDeclaration = _declaration(expected, project);
-  final key = '${actual.source.sourcePath}:${actual.text}->${expected.source.sourcePath}:${expected.text}';
+  final key =
+      '${project.declarationOf(actual.source).file.absolutePath}:${actual.text}->${project.declarationOf(expected.source).file.absolutePath}:${expected.text}';
   if (!visiting.add(key)) {
     return false;
   }

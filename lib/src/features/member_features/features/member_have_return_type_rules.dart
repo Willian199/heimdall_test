@@ -1,10 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/class_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
@@ -20,7 +20,7 @@ extension MemberHaveReturnTypePredicateRules on MemberPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'not have return type $type',
-        (item, project) => item.returnTypeName != type,
+        (item, project) => item.node.returnTypeName != type,
       ),
     );
   }
@@ -62,22 +62,22 @@ extension MemberHaveReturnTypePredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for raw method return type rules.
 extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
   /// Requires members to have textual method return type [type].
-  HeimdallRule<ClassMember> haveReturnType(String type) {
+  HeimdallRule<HeimdallMember> haveReturnType(String type) {
     return satisfy(_memberShouldHaveReturnType(type));
   }
 
   /// Requires members not to satisfy `haveReturnType`.
-  HeimdallRule<ClassMember> notHaveReturnType(String type) {
+  HeimdallRule<HeimdallMember> notHaveReturnType(String type) {
     return satisfy(
       prohibitedMemberCondition(
         'have return type $type',
-        (item, project) => item.returnTypeName == type,
+        (item, project) => item.node.returnTypeName == type,
       ),
     );
   }
 
   /// Requires members to have any raw method return type in [types].
-  HeimdallRule<ClassMember> haveReturnTypeEqualToAnyOf(Iterable<String> types) {
+  HeimdallRule<HeimdallMember> haveReturnTypeEqualToAnyOf(Iterable<String> types) {
     final typeList = types.toNonEmptyList('types');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -88,7 +88,7 @@ extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to have every raw method return type in [types].
-  HeimdallRule<ClassMember> haveReturnTypeEqualToAllOf(Iterable<String> types) {
+  HeimdallRule<HeimdallMember> haveReturnTypeEqualToAllOf(Iterable<String> types) {
     final typeList = types.toNonEmptyList('types');
     return satisfy(
       HeimdallCondition.allOf(
@@ -99,7 +99,7 @@ extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to have none of the raw method return types in [types].
-  HeimdallRule<ClassMember> haveReturnTypeEqualToNoneOf(Iterable<String> types) {
+  HeimdallRule<HeimdallMember> haveReturnTypeEqualToNoneOf(Iterable<String> types) {
     final typeList = types.toNonEmptyList('types');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -110,16 +110,16 @@ extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberHasReturnType(String type) {
+HeimdallPredicate<HeimdallMember> _memberHasReturnType(String type) {
   return HeimdallPredicate(
     'have raw return type $type',
-    (item, _) => item.returnTypeName == type,
+    (item, _) => item.node.returnTypeName == type,
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldHaveReturnType(String type) {
+HeimdallCondition<HeimdallMember> _memberShouldHaveReturnType(String type) {
   return memberCondition(
     'have raw return type $type',
-    (item, _) => item.returnTypeName == type,
+    (item, _) => item.node.returnTypeName == type,
   );
 }

@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/extension_type_declaration_extension.dart';
 
 /// Predicate-side DSL for classes whose constructors must be private.
 extension ClassHaveOnlyPrivateConstructorsPredicateRules on ClassPredicateBuilder {
@@ -56,17 +55,17 @@ extension ClassHaveOnlyPrivateConstructorsPredicateRules on ClassPredicateBuilde
 /// Condition-side DSL for classes that must expose only private constructors.
 extension ClassHaveOnlyPrivateConstructorsShouldRules on ClassShouldBuilder {
   /// Requires matching classes to declare only private constructors.
-  HeimdallRule<CompilationUnitMember> haveOnlyPrivateConstructors() {
+  HeimdallRule<HeimdallDeclaration> haveOnlyPrivateConstructors() {
     return satisfy(_classShouldHaveOnlyPrivateConstructors());
   }
 
   /// Requires matching classes to have at least one non-private constructor.
-  HeimdallRule<CompilationUnitMember> notHaveOnlyPrivateConstructors() {
+  HeimdallRule<HeimdallDeclaration> notHaveOnlyPrivateConstructors() {
     return satisfy(_classShouldNotHaveOnlyPrivateConstructors());
   }
 
   /// Requires every constructor in [names] to be private.
-  HeimdallRule<CompilationUnitMember> havePrivateConstructorsNamedAllOf(
+  HeimdallRule<HeimdallDeclaration> havePrivateConstructorsNamedAllOf(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -79,7 +78,7 @@ extension ClassHaveOnlyPrivateConstructorsShouldRules on ClassShouldBuilder {
   }
 
   /// Requires at least one constructor in [names] to be private.
-  HeimdallRule<CompilationUnitMember> havePrivateConstructorNamedAnyOf(
+  HeimdallRule<HeimdallDeclaration> havePrivateConstructorNamedAnyOf(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -92,7 +91,7 @@ extension ClassHaveOnlyPrivateConstructorsShouldRules on ClassShouldBuilder {
   }
 
   /// Requires none of [names] to be a private constructor.
-  HeimdallRule<CompilationUnitMember> haveNoPrivateConstructorsNamed(
+  HeimdallRule<HeimdallDeclaration> haveNoPrivateConstructorsNamed(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -105,11 +104,11 @@ extension ClassHaveOnlyPrivateConstructorsShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldHaveOnlyPrivateConstructors() {
-  return HeimdallCondition('have only private constructors', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveOnlyPrivateConstructors() {
+  return HeimdallCondition('have only private constructors', (item, project) {
     final constructors = item.constructors;
 
-    final findings = constructors.isEmpty && item is! ExtensionTypeDeclaration
+    final findings = constructors.isEmpty && item.node is! ExtensionTypeDeclaration
         ? [
             HeimdallValidationInfo(
               filePath: item.sourcePath,
@@ -127,7 +126,8 @@ HeimdallCondition<CompilationUnitMember> _classShouldHaveOnlyPrivateConstructors
                 ),
               )
               .toList();
-    if (item is ExtensionTypeDeclaration && !(item.extensionTypePrimaryConstructor.constructorName?.name.lexeme.startsWith('_') ?? false)) {
+    if (item.node is ExtensionTypeDeclaration &&
+        !((item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.constructorName?.name.lexeme.startsWith('_') ?? false)) {
       findings.add(HeimdallValidationInfo.forSubject(item, '${item.name} declares a public primary constructor'));
     }
 
@@ -139,8 +139,8 @@ HeimdallCondition<CompilationUnitMember> _classShouldHaveOnlyPrivateConstructors
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotHaveOnlyPrivateConstructors() {
-  return HeimdallCondition('not have only private constructors', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveOnlyPrivateConstructors() {
+  return HeimdallCondition('not have only private constructors', (item, project) {
     final findings = !_hasOnlyPrivateConstructors(item)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -158,10 +158,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotHaveOnlyPrivateConstruct
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldHavePrivateConstructor(
+HeimdallCondition<HeimdallDeclaration> _classShouldHavePrivateConstructor(
   String name,
 ) {
-  return HeimdallCondition('have private constructor $name', (item, _) {
+  return HeimdallCondition('have private constructor $name', (item, project) {
     final findings = _hasPrivateConstructor(item, name)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -179,31 +179,33 @@ HeimdallCondition<CompilationUnitMember> _classShouldHavePrivateConstructor(
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _classHasOnlyPrivateConstructors() {
+HeimdallPredicate<HeimdallDeclaration> _classHasOnlyPrivateConstructors() {
   return HeimdallPredicate(
     'have only private constructors',
-    (item, _) => _hasOnlyPrivateConstructors(item),
+    (item, project) => _hasOnlyPrivateConstructors(item),
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotHaveOnlyPrivateConstructors() {
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveOnlyPrivateConstructors() {
   return HeimdallPredicate(
     'not have only private constructors',
-    (item, _) => !_hasOnlyPrivateConstructors(item),
+    (item, project) => !_hasOnlyPrivateConstructors(item),
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classHasPrivateConstructor(
+HeimdallPredicate<HeimdallDeclaration> _classHasPrivateConstructor(
   String name,
 ) {
   return HeimdallPredicate(
     'have private constructor $name',
-    (item, _) => _hasPrivateConstructor(item, name),
+    (item, project) => _hasPrivateConstructor(item, name),
   );
 }
 
-bool _hasPrivateConstructor(CompilationUnitMember item, String name) {
-  if (item is ExtensionTypeDeclaration && item.extensionTypePrimaryConstructor.constructorName?.name.lexeme == name && name.startsWith('_')) {
+bool _hasPrivateConstructor(HeimdallDeclaration item, String name) {
+  if (item.node is ExtensionTypeDeclaration &&
+      (item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.constructorName?.name.lexeme == name &&
+      name.startsWith('_')) {
     return true;
   }
   return item.constructors.cast<ClassMember>().any(
@@ -211,10 +213,10 @@ bool _hasPrivateConstructor(CompilationUnitMember item, String name) {
   );
 }
 
-bool _hasOnlyPrivateConstructors(CompilationUnitMember item) {
+bool _hasOnlyPrivateConstructors(HeimdallDeclaration item) {
   final constructors = item.constructors;
-  if (item is ExtensionTypeDeclaration) {
-    return (item.extensionTypePrimaryConstructor.constructorName?.name.lexeme.startsWith('_') ?? false) &&
+  if (item.node is ExtensionTypeDeclaration) {
+    return ((item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.constructorName?.name.lexeme.startsWith('_') ?? false) &&
         constructors.every((member) => member.isPrivate);
   }
   return constructors.isNotEmpty && constructors.every((member) => member.isPrivate);

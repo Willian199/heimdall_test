@@ -14,7 +14,7 @@ void main() {
           String name,
           bool negative,
           MemberPredicateBuilder Function(MemberPredicateBuilder) select,
-          HeimdallRule<ClassMember> Function(MemberShouldBuilder) require,
+          HeimdallRule<HeimdallMember> Function(MemberShouldBuilder) require,
         })
       >[
         (

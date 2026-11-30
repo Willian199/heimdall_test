@@ -1,7 +1,5 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/extension/class_body_extension.dart';
-import 'package:heimdall_test/src/util/extension/extension_type_declaration_extension.dart';
 
 abstract final class _RegexPatterns {
   static final whitespace = RegExp(r'\s+');

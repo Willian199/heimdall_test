@@ -4,7 +4,7 @@ import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
@@ -62,12 +62,12 @@ extension MemberHaveRequiredParameterPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for executable parameter rules.
 extension MemberHaveRequiredParameterShouldRules on MemberShouldBuilder {
   /// Requires executable members to have required parameter [parameterName].
-  HeimdallRule<ClassMember> haveRequiredParameter(String parameterName) {
+  HeimdallRule<HeimdallMember> haveRequiredParameter(String parameterName) {
     return satisfy(_hasRequiredParameterCondition(parameterName));
   }
 
   /// Requires members not to satisfy `haveRequiredParameter`.
-  HeimdallRule<ClassMember> haveNoRequiredParameter(String parameterName) {
+  HeimdallRule<HeimdallMember> haveNoRequiredParameter(String parameterName) {
     return satisfy(
       prohibitedMemberCondition(
         'have required parameter $parameterName',
@@ -77,7 +77,7 @@ extension MemberHaveRequiredParameterShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to have required parameter every value in [parameterNames].
-  HeimdallRule<ClassMember> haveRequiredParameterAllOf(Iterable<String> parameterNames) {
+  HeimdallRule<HeimdallMember> haveRequiredParameterAllOf(Iterable<String> parameterNames) {
     final valueList = parameterNames.toNonEmptyList('parameterNames');
     return satisfy(
       HeimdallCondition.allOf(
@@ -88,7 +88,7 @@ extension MemberHaveRequiredParameterShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to have required parameter at least one value in [parameterNames].
-  HeimdallRule<ClassMember> haveRequiredParameterAnyOf(Iterable<String> parameterNames) {
+  HeimdallRule<HeimdallMember> haveRequiredParameterAnyOf(Iterable<String> parameterNames) {
     final valueList = parameterNames.toNonEmptyList('parameterNames');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -99,7 +99,7 @@ extension MemberHaveRequiredParameterShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to have required parameter none of [parameterNames].
-  HeimdallRule<ClassMember> haveRequiredParameterNoneOf(Iterable<String> parameterNames) {
+  HeimdallRule<HeimdallMember> haveRequiredParameterNoneOf(Iterable<String> parameterNames) {
     final valueList = parameterNames.toNonEmptyList('parameterNames');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -110,14 +110,14 @@ extension MemberHaveRequiredParameterShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<ClassMember> _hasRequiredParameterCondition(String value) {
+HeimdallCondition<HeimdallMember> _hasRequiredParameterCondition(String value) {
   return memberCondition(
     'have required parameter $value',
     (item, _) => _memberHasRequiredParameter(item, value),
   );
 }
 
-HeimdallPredicate<ClassMember> _hasRequiredParameterPredicate(String value) {
+HeimdallPredicate<HeimdallMember> _hasRequiredParameterPredicate(String value) {
   return HeimdallPredicate(
     'have required parameter $value',
     (item, project) => _memberHasRequiredParameter(item, value),
@@ -125,7 +125,7 @@ HeimdallPredicate<ClassMember> _hasRequiredParameterPredicate(String value) {
 }
 
 /// Returns `true` when [member] declares a required positional or required named parameter.
-bool _memberHasRequiredParameter(ClassMember member, String parameterName) {
+bool _memberHasRequiredParameter(HeimdallMember member, String parameterName) {
   return member.parameters.any(
     (parameter) => _isRequiredParameter(parameter, parameterName),
   );

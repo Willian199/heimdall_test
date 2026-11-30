@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/field_relationship_queries.dart';
-import 'package:heimdall_test/src/util/extension/relationships/class_member_extension.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/field_relationship_queries.dart';
+import 'package:heimdall_test/src/util/extension/relationships/heimdall_member_extension.dart';
 
 /// Predicate-side have a matching parameter in rules.
 extension MemberHaveMatchingParameterInPredicateRules on MemberPredicateBuilder {
@@ -32,41 +32,43 @@ extension MemberHaveMatchingParameterInPredicateRules on MemberPredicateBuilder 
 /// Should-side have a matching parameter in rules.
 extension MemberHaveMatchingParameterInShouldRules on MemberShouldBuilder {
   /// Matches the relation in the same owner.
-  HeimdallRule<ClassMember> haveMatchingParameterIn(String methodName) => satisfy(_requires(methodName));
+  HeimdallRule<HeimdallMember> haveMatchingParameterIn(String methodName) => satisfy(_requires(methodName));
 
   /// Rejects the relation in the same owner.
-  HeimdallRule<ClassMember> notHaveMatchingParameterIn(String methodName) => satisfy(_requires(methodName, prohibited: true));
+  HeimdallRule<HeimdallMember> notHaveMatchingParameterIn(String methodName) => satisfy(_requires(methodName, prohibited: true));
 
   /// Matches all of [methodNames].
-  HeimdallRule<ClassMember> haveMatchingParameterInAllMethods(Iterable<String> methodNames) {
+  HeimdallRule<HeimdallMember> haveMatchingParameterInAllMethods(Iterable<String> methodNames) {
     final values = methodNames.toNonEmptyList('methodNames');
     return satisfy(HeimdallCondition.allOf(values.map(_requires)));
   }
 
   /// Matches any of [methodNames].
-  HeimdallRule<ClassMember> haveMatchingParameterInAnyMethod(Iterable<String> methodNames) {
+  HeimdallRule<HeimdallMember> haveMatchingParameterInAnyMethod(Iterable<String> methodNames) {
     final values = methodNames.toNonEmptyList('methodNames');
     return satisfy(HeimdallCondition.anyOf(values.map(_requires)));
   }
 
   /// Matches none of [methodNames].
-  HeimdallRule<ClassMember> haveMatchingParameterInNoMethods(Iterable<String> methodNames) {
+  HeimdallRule<HeimdallMember> haveMatchingParameterInNoMethods(Iterable<String> methodNames) {
     final values = methodNames.toNonEmptyList('methodNames');
     return satisfy(HeimdallCondition.noneOf(values.map(_requires)));
   }
 }
 
-HeimdallPredicate<ClassMember> _matches(
+HeimdallPredicate<HeimdallMember> _matches(
   String methodName, {
   bool prohibited = false,
 }) {
   return HeimdallPredicate(
     '${prohibited ? 'not ' : ''}have a matching parameter in $methodName',
-    (item, _) => prohibited ? !item.fieldMatchesMethod(methodName, returnedList: false) : item.fieldMatchesMethod(methodName, returnedList: false),
+    (item, project) => prohibited
+        ? !item.fieldMatchesMethod(project, methodName, returnedList: false)
+        : item.fieldMatchesMethod(project, methodName, returnedList: false),
   );
 }
 
-HeimdallCondition<ClassMember> _requires(
+HeimdallCondition<HeimdallMember> _requires(
   String methodName, {
   bool prohibited = false,
 }) {

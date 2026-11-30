@@ -2,7 +2,6 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/extension/expression_extension.dart';
 import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
-import 'package:heimdall_test/src/util/extension/scope/ast_node_extension.dart';
 import 'package:heimdall_test/src/util/extension/sdk/compilation_unit_member_extension.dart';
 
 /// Calls queries for [AstNode] nodes.

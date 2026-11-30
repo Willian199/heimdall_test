@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/util/extension/assignability/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for exact class mixin rules.
@@ -12,7 +12,7 @@ extension ClassMixinPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'not contain mixin $typeName',
-        (item, project) => !item.instantiatedTypeHasRelationship(typeName, project, relationship: 'mixins'),
+        (item, project) => !item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'mixins'),
       ),
     );
   }
@@ -54,17 +54,17 @@ extension ClassMixinPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for exact class mixin rules.
 extension ClassMixinShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in [typeName].
-  HeimdallRule<CompilationUnitMember> applyMixin(String typeName) {
+  HeimdallRule<HeimdallDeclaration> applyMixin(String typeName) {
     return satisfy(_classShouldMixin(typeName));
   }
 
   /// Requires matching classes to not mix in [typeName].
-  HeimdallRule<CompilationUnitMember> notApplyMixin(String typeName) {
+  HeimdallRule<HeimdallDeclaration> notApplyMixin(String typeName) {
     return satisfy(_classShouldNotMixin(typeName));
   }
 
   /// Requires matching classes to mix in at least one type in [typeNames].
-  HeimdallRule<CompilationUnitMember> applyMixinAnyOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallDeclaration> applyMixinAnyOf(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -75,7 +75,7 @@ extension ClassMixinShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to mix in every type in [typeNames].
-  HeimdallRule<CompilationUnitMember> applyMixinAllOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallDeclaration> applyMixinAllOf(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
@@ -86,7 +86,7 @@ extension ClassMixinShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to mix in none of [typeNames].
-  HeimdallRule<CompilationUnitMember> applyMixinNoneOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallDeclaration> applyMixinNoneOf(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -97,9 +97,9 @@ extension ClassMixinShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldMixin(String typeName) {
+HeimdallCondition<HeimdallDeclaration> _classShouldMixin(String typeName) {
   return HeimdallCondition('contain mixin $typeName', (item, project) {
-    final findings = item.instantiatedTypeHasRelationship(typeName, project, relationship: 'mixins')
+    final findings = item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'mixins')
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -116,9 +116,9 @@ HeimdallCondition<CompilationUnitMember> _classShouldMixin(String typeName) {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotMixin(String typeName) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotMixin(String typeName) {
   return HeimdallCondition('not contain mixin $typeName', (item, project) {
-    final findings = !item.instantiatedTypeHasRelationship(typeName, project, relationship: 'mixins')
+    final findings = !item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'mixins')
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

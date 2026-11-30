@@ -1,10 +1,9 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
@@ -62,12 +61,12 @@ extension MemberAnnotatedWithPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for member annotation rules.
 extension MemberAnnotatedWithShouldRules on MemberShouldBuilder {
   /// Requires members to be annotated with [annotation].
-  HeimdallRule<ClassMember> beAnnotatedWith(String annotation) {
+  HeimdallRule<HeimdallMember> beAnnotatedWith(String annotation) {
     return satisfy(_memberShouldBeAnnotatedWith(annotation));
   }
 
   /// Requires members not to satisfy `beAnnotatedWith`.
-  HeimdallRule<ClassMember> notBeAnnotatedWith(String annotation) {
+  HeimdallRule<HeimdallMember> notBeAnnotatedWith(String annotation) {
     return satisfy(
       prohibitedMemberCondition(
         'be annotated with $annotation',
@@ -77,7 +76,7 @@ extension MemberAnnotatedWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be annotated with every annotation in [annotations].
-  HeimdallRule<ClassMember> beAnnotatedWithAllOf(Iterable<String> annotations) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithAllOf(Iterable<String> annotations) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallCondition.allOf(
@@ -88,7 +87,7 @@ extension MemberAnnotatedWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be annotated with at least one annotation in [annotations].
-  HeimdallRule<ClassMember> beAnnotatedWithAnyOf(Iterable<String> annotations) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithAnyOf(Iterable<String> annotations) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -99,7 +98,7 @@ extension MemberAnnotatedWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be annotated with none of [annotations].
-  HeimdallRule<ClassMember> beAnnotatedWithNoneOf(Iterable<String> annotations) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithNoneOf(Iterable<String> annotations) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -110,14 +109,14 @@ extension MemberAnnotatedWithShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberAnnotatedWith(String annotation) {
+HeimdallPredicate<HeimdallMember> _memberAnnotatedWith(String annotation) {
   return HeimdallPredicate(
     'are annotated with $annotation',
     (item, _) => item.annotations.contains(annotation),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldBeAnnotatedWith(
+HeimdallCondition<HeimdallMember> _memberShouldBeAnnotatedWith(
   String annotation,
 ) {
   return memberCondition(

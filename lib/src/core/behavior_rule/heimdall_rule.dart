@@ -97,10 +97,9 @@ final class HeimdallRule<T> {
     return HeimdallReport(
       description: description,
       checkedCount: selectedCount,
-      findings: visibleFindings,
-      // An ignored empty-selection finding must not reappear at assertion time.
-      failOnEmptySelection: failOnEmptySelection && (selectedCount != 0 || visibleFindings.isNotEmpty),
-    );
+      findings: findings,
+      failOnEmptySelection: failOnEmptySelection,
+    ).withFindings(visibleFindings);
   }
 
   /// Returns a copy with [reason] appended to its generated description.

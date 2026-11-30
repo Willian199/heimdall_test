@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for class superclass suffix rules.
@@ -51,17 +51,17 @@ extension ClassExtendTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for class superclass suffix rules.
 extension ClassExtendTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to extend a type whose name ends with [suffix].
-  HeimdallRule<CompilationUnitMember> extendTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallDeclaration> extendTypeNameEndingWith(String suffix) {
     return satisfy(_classShouldExtendTypeNameEndingWith(suffix));
   }
 
   /// Requires matching classes to not extend a type whose name ends with [suffix].
-  HeimdallRule<CompilationUnitMember> notExtendTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallDeclaration> notExtendTypeNameEndingWith(String suffix) {
     return satisfy(_classShouldNotExtendTypeNameEndingWith(suffix));
   }
 
   /// Requires matching classes to extend a type name ending with at least one suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> extendTypeNameEndingWithAnyOf(
+  HeimdallRule<HeimdallDeclaration> extendTypeNameEndingWithAnyOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -74,7 +74,7 @@ extension ClassExtendTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to extend type names ending with every suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> extendTypeNameEndingWithAllOf(
+  HeimdallRule<HeimdallDeclaration> extendTypeNameEndingWithAllOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -87,7 +87,7 @@ extension ClassExtendTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to extend no type name ending with [suffixes].
-  HeimdallRule<CompilationUnitMember> extendTypeNameEndingWithNoneOf(
+  HeimdallRule<HeimdallDeclaration> extendTypeNameEndingWithNoneOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -100,20 +100,20 @@ extension ClassExtendTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotExtendTypeNameEndingWith(
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotExtendTypeNameEndingWith(
   String suffix,
 ) {
   return HeimdallPredicate(
     'not extend type name ending with $suffix',
-    (item, project) => !item.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
+    (item, project) => !item.node.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldExtendTypeNameEndingWith(
+HeimdallCondition<HeimdallDeclaration> _classShouldExtendTypeNameEndingWith(
   String suffix,
 ) {
   return HeimdallCondition('extend type name ending with $suffix', (item, project) {
-    final findings = item.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
+    final findings = item.node.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -130,11 +130,11 @@ HeimdallCondition<CompilationUnitMember> _classShouldExtendTypeNameEndingWith(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotExtendTypeNameEndingWith(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotExtendTypeNameEndingWith(
   String suffix,
 ) {
   return HeimdallCondition('not extend type name ending with $suffix', (item, project) {
-    final findings = !item.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
+    final findings = !item.node.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

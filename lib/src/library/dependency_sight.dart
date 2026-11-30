@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/yaml_map_extension.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
@@ -87,11 +86,11 @@ final class HeimdallDependencySight {
       ) {
         final findings = <HeimdallValidationInfo>[];
         String featurePath(HeimdallSourceFile file) =>
-            featurePattern == null ? p.relative(file.absolutePath, from: project.packageRootPath) : file.relativePath;
+            featurePattern == null ? p.relative(file.absolutePath, from: project.packageOf(file).rootPath) : file.relativePath;
         final ownFeature = _captureFeature(featurePath(item), featurePatterns);
         if (ownFeature != null) {
-          for (final dependency in item.resolvedDependencies) {
-            for (final targetFile in dependency.targetFiles) {
+          for (final dependency in item.resolvedDependencies(project)) {
+            for (final targetFile in project.dependencyOf(dependency).targetFiles) {
               final targetFeature = _captureFeature(
                 featurePath(targetFile),
                 featurePatterns,

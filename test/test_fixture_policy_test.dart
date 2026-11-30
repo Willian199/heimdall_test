@@ -70,6 +70,7 @@ Iterable<AstNode> _nodes(AstNode root, String relativePath) sync* {
       'freezes known findings and ignore patterns hide matches',
       'reports findings missing from the freeze store',
       'freeze creates an empty baseline before later violations',
+      'freeze respects known empty-selection findings',
     },
     'publication_regression_test.dart': {
       'freeze survives relocation and import-root changes while reporting new findings',

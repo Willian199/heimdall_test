@@ -1,10 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_declared_type_name_rule_helpers.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for field declared type-name suffix rules.
@@ -81,7 +81,7 @@ extension MemberHaveDeclaredTypeNameEndingWithPredicateRules on MemberPredicateB
 /// Condition-side DSL for field declared type-name suffix rules.
 extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name ending with [suffix].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWith(String suffix) {
     return satisfy(
       memberDeclaredTypeNameCondition(
         'have declared type name ending with $suffix',
@@ -91,7 +91,7 @@ extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder
   }
 
   /// Requires members not to satisfy `haveDeclaredFieldTypeNameEndingWith`.
-  HeimdallRule<ClassMember> notHaveDeclaredFieldTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameEndingWith(String suffix) {
     return satisfy(
       memberMustNotHaveDeclaredTypeNameCondition(
         'have declared type name ending with $suffix',
@@ -101,7 +101,7 @@ extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder
   }
 
   /// Requires fields to have a declared type name ending with any value in [suffixes].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameEndingWithAnyOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithAnyOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -117,7 +117,7 @@ extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder
   }
 
   /// Requires fields to have a declared type name ending with every value in [suffixes].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameEndingWithAllOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithAllOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -133,7 +133,7 @@ extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder
   }
 
   /// Requires fields to have a declared type name ending with none of [suffixes].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeNameEndingWithNoneOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithNoneOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.noneOf(

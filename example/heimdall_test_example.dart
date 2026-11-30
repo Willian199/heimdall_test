@@ -61,8 +61,8 @@ void main() {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _havePascalCaseName() {
-  return HeimdallCondition('have PascalCase names', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _havePascalCaseName() {
+  return HeimdallCondition('have PascalCase names', (item, project) {
     if (_RegexPatterns.pascalCase.hasMatch(item.name)) {
       return HeimdallFindings(
         subject: item,

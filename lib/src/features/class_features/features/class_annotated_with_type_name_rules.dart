@@ -12,7 +12,7 @@ extension ClassAnnotatedWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'are not annotated with $annotation',
-        (item, _) => !item.annotations.contains(annotation),
+        (item, project) => !item.annotations.contains(annotation),
       ),
     );
   }
@@ -54,17 +54,17 @@ extension ClassAnnotatedWithPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for exact class annotation rules.
 extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with [annotation].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWith(String annotation) {
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWith(String annotation) {
     return satisfy(_classShouldBeAnnotatedWith(annotation));
   }
 
   /// Requires matching classes to not be annotated with [annotation].
-  HeimdallRule<CompilationUnitMember> notBeAnnotatedWith(String annotation) {
+  HeimdallRule<HeimdallDeclaration> notBeAnnotatedWith(String annotation) {
     return satisfy(_classShouldNotBeAnnotatedWith(annotation));
   }
 
   /// Requires matching classes to be annotated with at least one annotation in [annotations].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithAnyOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithAnyOf(
     Iterable<String> annotations,
   ) {
     final annotationList = annotations.toNonEmptyList('annotations');
@@ -77,7 +77,7 @@ extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be annotated with every annotation in [annotations].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithAllOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithAllOf(
     Iterable<String> annotations,
   ) {
     final annotationList = annotations.toNonEmptyList('annotations');
@@ -90,7 +90,7 @@ extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be annotated with none of [annotations].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithNoneOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithNoneOf(
     Iterable<String> annotations,
   ) {
     final annotationList = annotations.toNonEmptyList('annotations');
@@ -103,19 +103,19 @@ extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classAnnotatedWith(
+HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWith(
   String annotation,
 ) {
   return HeimdallPredicate(
     'are annotated with $annotation',
-    (item, _) => item.annotations.contains(annotation),
+    (item, project) => item.annotations.contains(annotation),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldBeAnnotatedWith(
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWith(
   String annotation,
 ) {
-  return HeimdallCondition('be annotated with $annotation', (item, _) {
+  return HeimdallCondition('be annotated with $annotation', (item, project) {
     final findings = item.annotations.contains(annotation)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -134,10 +134,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldBeAnnotatedWith(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotBeAnnotatedWith(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWith(
   String annotation,
 ) {
-  return HeimdallCondition('not be annotated with $annotation', (item, _) {
+  return HeimdallCondition('not be annotated with $annotation', (item, project) {
     final findings = _matchingAnnotations(item, (name) => name == annotation).map(
       (match) {
         final location = item.sourceLocationAt(match.offset);
@@ -159,7 +159,7 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotBeAnnotatedWith(
 }
 
 Iterable<Annotation> _matchingAnnotations(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   bool Function(String name) test,
 ) {
   return item.annotationNodes.where((annotation) => test(annotation.name.name));

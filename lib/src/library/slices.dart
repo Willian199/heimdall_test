@@ -1,7 +1,7 @@
 import 'dart:collection';
 
 import 'package:heimdall_test/src/core.dart';
-import 'package:heimdall_test/src/features/queries/declaration_dependency_queries.dart';
+import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
 
 /// Builder for slice-based dependency rules.
 ///
@@ -66,6 +66,10 @@ final class HeimdallSlices {
     Set<String> sharedSliceSet = const {},
   }) {
     final graph = <String, Set<String>>{};
+    final declarationsByFile = <HeimdallSourceFile, List<HeimdallDeclaration>>{};
+    for (final declaration in project.declarations) {
+      (declarationsByFile[declaration.file] ??= []).add(declaration);
+    }
     for (final file in project.files) {
       final sourceSlice = _sliceId(file.relativePath);
       if (sourceSlice == null) {
@@ -73,12 +77,12 @@ final class HeimdallSlices {
       }
       graph.putIfAbsent(sourceSlice, LinkedHashSet.new);
       final targetPaths = <String>{};
-      for (final dependency in file.resolvedDependencies) {
+      for (final dependency in file.resolvedDependencies(project)) {
         // A part-of directive describes ownership, not a reverse dependency.
         if (dependency is PartOfDirective) {
           continue;
         }
-        for (final targetFile in dependency.targetFiles) {
+        for (final targetFile in project.dependencyOf(dependency).targetFiles) {
           targetPaths.add(targetFile.relativePath);
           // Imports expose a namespace; only references create dependencies on
           // declarations behind that namespace. Exports still expose their API
@@ -90,7 +94,7 @@ final class HeimdallSlices {
           }
         }
       }
-      for (final declaration in file.declarations) {
+      for (final declaration in declarationsByFile[file] ?? const <HeimdallDeclaration>[]) {
         targetPaths.addAll(
           allDeclarationDependenciesFrom(declaration, project).map((dependency) => dependency.target.relativePath),
         );

@@ -3,47 +3,47 @@ import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_findings.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/heimdall_validation_info.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_project.dart';
 import 'package:heimdall_test/src/util/extension/assignability/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/class_member_extension.dart';
 
 /// Creates a predicate that applies [test] to a member's declared field type name.
-HeimdallPredicate<ClassMember> memberDeclaredTypeNamePredicate(
+HeimdallPredicate<HeimdallMember> memberDeclaredTypeNamePredicate(
   String description,
   bool Function(String typeName) test,
 ) {
   return HeimdallPredicate(
     description,
     (item, _) {
-      final typeName = item.declaredFieldTypeName;
+      final typeName = item.node.declaredFieldTypeName;
       return typeName != null && test(typeName);
     },
   );
 }
 
 /// Creates a predicate that rejects matching declared field type names.
-HeimdallPredicate<ClassMember> memberDoesNotHaveDeclaredTypeNamePredicate(
+HeimdallPredicate<HeimdallMember> memberDoesNotHaveDeclaredTypeNamePredicate(
   String description,
   bool Function(String typeName) test,
 ) {
   return HeimdallPredicate(
     'not $description',
     (item, _) {
-      final typeName = item.declaredFieldTypeName;
+      final typeName = item.node.declaredFieldTypeName;
       return typeName == null || !test(typeName);
     },
   );
 }
 
 /// Creates a condition that applies [test] to a member's declared field type name.
-HeimdallCondition<ClassMember> memberDeclaredTypeNameCondition(
+HeimdallCondition<HeimdallMember> memberDeclaredTypeNameCondition(
   String description,
   bool Function(String typeName) test,
 ) {
   return HeimdallCondition(description, (item, _) {
-    final typeName = item.declaredFieldTypeName;
+    final typeName = item.node.declaredFieldTypeName;
     if (typeName != null && test(typeName)) {
       return HeimdallFindings(
         subject: item,
@@ -66,14 +66,14 @@ HeimdallCondition<ClassMember> memberDeclaredTypeNameCondition(
 }
 
 /// Creates a condition that fails when a declared field type name matches [test].
-HeimdallCondition<ClassMember> memberMustNotHaveDeclaredTypeNameCondition(
+HeimdallCondition<HeimdallMember> memberMustNotHaveDeclaredTypeNameCondition(
   String description,
   bool Function(String typeName) test,
 ) {
   return prohibitedMemberCondition(
     description,
     (item, _) {
-      final typeName = item.declaredFieldTypeName;
+      final typeName = item.node.declaredFieldTypeName;
       return typeName != null && test(typeName);
     },
   );
@@ -81,11 +81,11 @@ HeimdallCondition<ClassMember> memberMustNotHaveDeclaredTypeNameCondition(
 
 /// Returns whether a field's declared type is assignable to [typeName].
 bool memberDeclaredTypeIsAssignableTo(
-  ClassMember member,
+  HeimdallMember member,
   String typeName,
   HeimdallProject project,
 ) {
-  final declaredTypeName = member is FieldDeclaration ? member.fields.type?.toSource() : null;
+  final declaredTypeName = member.node is FieldDeclaration ? (member.node as FieldDeclaration).fields.type?.toSource() : null;
   if (declaredTypeName == null) {
     return false;
   }

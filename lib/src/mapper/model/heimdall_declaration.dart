@@ -1,15 +1,114 @@
 import 'package:analyzer/source/line_info.dart';
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/compilation_unit_member_extension.dart';
-import 'package:heimdall_test/src/util/extension/extension_type_declaration_extension.dart';
 
-final _contexts = Expando<_DeclarationContext>('heimdall.declarationContext');
+/// One imported declaration and the source file that owns its analyzer node.
+///
+/// The project creates and reuses these objects. Declarations from the same
+/// file share its source text, line information and indexes without copying.
+final class HeimdallDeclaration {
+  /// Associates the original analyzer [node] with its imported [file].
+  /// [node] must be a top-level declaration from [file]. The project creates
+  /// canonical instances, so callers normally obtain these through selections.
+  const HeimdallDeclaration(this.node, this.file);
+
+  /// Original analyzer node, used for visitors and specific declaration types.
+  final CompilationUnitMember node;
+
+  /// Source file shared with every other declaration in the same file.
+  final HeimdallSourceFile file;
+
+  /// Human-readable declaration name.
+  String get name => node.name;
+
+  /// Absolute path of the source file.
+  String get sourcePath => file.absolutePath;
+
+  /// Source path relative to the imported root.
+  String get relativePath => file.relativePath;
+
+  /// One-based line where the declaration starts.
+  int get line => location.lineNumber;
+
+  /// Source location where the declaration starts.
+  CharacterLocation get location => file.lineInfo.getLocation(node.offset);
+
+  /// Source location for [sourceOffset] inside this declaration's file.
+  /// [sourceOffset] is zero-based within the complete file; returned line and
+  /// column numbers are one-based.
+  ({int line, int column}) sourceLocationAt(int sourceOffset) {
+    final location = file.lineInfo.getLocation(sourceOffset);
+    return (line: location.lineNumber, column: location.columnNumber);
+  }
+
+  /// Annotation type names declared on this node.
+  List<String> get annotations => node.annotations;
+
+  /// Annotation nodes declared on this node.
+  List<Annotation> get annotationNodes => node.annotationNodes;
+
+  /// Members declared in this declaration's body.
+  List<ClassMember> get members => node.members;
+
+  /// Constructor declarations owned by this declaration.
+  List<ConstructorDeclaration> get constructors => node.constructors;
+
+  /// Number of constructors, including an extension type's primary constructor.
+  int get constructorCount => node.constructorCount;
+
+  /// Total parameter count across declared constructors.
+  int get constructorParameterCount => node.constructorParameterCount;
+
+  /// Method declarations owned by this declaration.
+  List<MethodDeclaration> get methods => node.methods;
+
+  /// Field declarations owned by this declaration.
+  List<FieldDeclaration> get fields => node.fields;
+
+  /// Individual field variables owned by this declaration.
+  List<VariableDeclaration> get fieldVariables => node.fieldVariables;
+
+  /// Whether the declaration is private or an unnamed extension.
+  bool get isPrivate => node.isPrivate;
+
+  /// Whether the declaration is public.
+  bool get isPublic => node.isPublic;
+
+  /// Whether the node declares an enum.
+  bool get isEnum => node.isEnum;
+
+  /// Whether the node declares a mixin.
+  bool get isMixin => node.isMixin;
+
+  /// Whether the node declares an extension.
+  bool get isExtension => node.isExtension;
+
+  /// Whether the node declares an extension type.
+  bool get isExtensionType => node.isExtensionType;
+
+  /// Whether class rules treat the declaration as a type.
+  bool get isTypeDeclaration => node.isTypeDeclaration;
+
+  /// Whether the declaration has the abstract modifier.
+  bool get isAbstract => node.isAbstract;
+
+  /// Whether the declaration has the sealed modifier.
+  bool get isSealed => node.isSealed;
+
+  /// Whether the declaration has the base modifier.
+  bool get isBase => node.isBase;
+
+  /// Whether the declaration has the interface modifier.
+  bool get isInterface => node.isInterface;
+
+  /// Whether the declaration has the final modifier.
+  bool get isFinal => node.isFinal;
+}
 
 /// Adds Heimdall convenience metadata to [CompilationUnitMember].
 ///
 /// The declaration remains the real analyzer node. This extension only exposes
-/// common rule helpers such as name, source path, line, annotations, members,
-/// and Dart modifiers.
+/// common syntax helpers such as name, line, annotations, members, and Dart
+/// modifiers. Imported source paths are exposed by [HeimdallDeclaration].
 ///
 /// Example:
 /// ```dart
@@ -17,46 +116,40 @@ final _contexts = Expando<_DeclarationContext>('heimdall.declarationContext');
 ///   (declaration) => declaration.name.endsWith('Service'),
 /// );
 /// ```
-extension HeimdallDeclaration on CompilationUnitMember {
+extension HeimdallDeclarationSyntax on CompilationUnitMember {
   /// Human-readable declaration name.
   ///
   /// For classes, mixins, enums, aliases, and functions this returns the
   /// declared name. For declarations not handled explicitly, it returns a short
   /// source-based representation.
-  String get name => _context.name;
-
-  /// Absolute path of the source file.
-  String get sourcePath => _context.sourcePath;
-
-  /// Path relative to the imported root.
-  String get relativePath => _context.relativePath;
+  String get name => syntaxName;
 
   /// One-based line where the declaration starts.
   int get line => location.lineNumber;
 
   /// Analyzer source location where the declaration starts.
-  CharacterLocation get location => _context.location;
+  CharacterLocation get location => (root as CompilationUnit).lineInfo.getLocation(offset);
 
   /// Source location for [sourceOffset] inside the declaration file.
   ({int line, int column}) sourceLocationAt(int sourceOffset) {
-    final location = _context.lineInfo.getLocation(sourceOffset);
+    final location = (root as CompilationUnit).lineInfo.getLocation(sourceOffset);
     return (line: location.lineNumber, column: location.columnNumber);
   }
 
   /// Annotation type names declared on this node.
-  List<String> get annotations => _context.annotations;
+  List<String> get annotations => List.unmodifiable(metadata.map((annotation) => annotation.name.name));
 
   /// Annotation nodes declared on this node.
-  List<Annotation> get annotationNodes => _context.annotationNodes;
+  List<Annotation> get annotationNodes => List.unmodifiable(metadata);
 
   /// Members declared in the declaration body, when it has one.
   ///
   /// Returns an empty list for nodes without members, such as top-level
   /// functions.
-  List<ClassMember> get members => _context.members;
+  List<ClassMember> get members => List.unmodifiable(syntaxMembers);
 
   /// Constructor declarations owned by this declaration.
-  List<ConstructorDeclaration> get constructors => _context.constructors;
+  List<ConstructorDeclaration> get constructors => List.unmodifiable(syntaxMembers.whereType<ConstructorDeclaration>());
 
   /// Number of declared constructors, including an extension type's primary constructor.
   int get constructorCount => constructors.length + (this is ExtensionTypeDeclaration ? 1 : 0);
@@ -67,139 +160,71 @@ extension HeimdallDeclaration on CompilationUnitMember {
       (this is ExtensionTypeDeclaration ? (this as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.formalParameters.parameters.length : 0);
 
   /// Method declarations owned by this declaration.
-  List<MethodDeclaration> get methods => _context.methods;
+  List<MethodDeclaration> get methods => List.unmodifiable(syntaxMembers.whereType<MethodDeclaration>());
 
   /// Field declarations owned by this declaration.
-  List<FieldDeclaration> get fields => _context.fields;
+  List<FieldDeclaration> get fields => List.unmodifiable(syntaxMembers.whereType<FieldDeclaration>());
 
   /// Individual field variables owned by this declaration.
-  List<VariableDeclaration> get fieldVariables => _context.fieldVariables;
+  List<VariableDeclaration> get fieldVariables => List.unmodifiable(fields.expand((field) => field.fields.variables));
 
   /// `true` when the name starts with `_` or an extension has no name.
-  bool get isPrivate => _context.isPrivate;
+  bool get isPrivate => name.startsWith('_') || this is ExtensionDeclaration && (this as ExtensionDeclaration).name == null;
 
   /// `true` when the name does not start with `_`.
   bool get isPublic => !isPrivate;
 
-  /// `true` para [EnumDeclaration].
+  /// `true` for [EnumDeclaration].
   bool get isEnum => this is EnumDeclaration;
 
-  /// `true` para [MixinDeclaration].
+  /// `true` for [MixinDeclaration].
   bool get isMixin => this is MixinDeclaration;
 
-  /// `true` para [ExtensionDeclaration].
+  /// `true` for [ExtensionDeclaration].
   bool get isExtension => this is ExtensionDeclaration;
 
-  /// `true` para [ExtensionTypeDeclaration].
+  /// `true` for [ExtensionTypeDeclaration].
   bool get isExtensionType => this is ExtensionTypeDeclaration;
 
   /// `true` for declarations that `Heimdall.classes()` treats as types.
   ///
   /// In Dart, this includes classes, mixins, enums, extensions, and extension
   /// types, including named mixin applications (class aliases).
-  bool get isTypeDeclaration => _context.isTypeDeclaration;
+  bool get isTypeDeclaration =>
+      this is ClassDeclaration ||
+      this is ClassTypeAlias ||
+      this is MixinDeclaration ||
+      this is EnumDeclaration ||
+      this is ExtensionDeclaration ||
+      this is ExtensionTypeDeclaration;
 
   /// `true` for classes with the `abstract` modifier.
-  bool get isAbstract => _context.isAbstract;
+  bool get isAbstract => switch (this) {
+    ClassDeclaration(:final abstractKeyword) || ClassTypeAlias(:final abstractKeyword) => abstractKeyword != null,
+    _ => false,
+  };
 
   /// `true` for classes with the `sealed` modifier.
-  bool get isSealed => _context.isSealed;
+  bool get isSealed => switch (this) {
+    ClassDeclaration(:final sealedKeyword) || ClassTypeAlias(:final sealedKeyword) => sealedKeyword != null,
+    _ => false,
+  };
 
   /// `true` for classes or mixins with the `base` modifier.
-  bool get isBase => _context.isBase;
+  bool get isBase => switch (this) {
+    ClassDeclaration(:final baseKeyword) || ClassTypeAlias(:final baseKeyword) || MixinDeclaration(:final baseKeyword) => baseKeyword != null,
+    _ => false,
+  };
 
   /// `true` for classes with the `interface` modifier.
-  bool get isInterface => _context.isInterface;
+  bool get isInterface => switch (this) {
+    ClassDeclaration(:final interfaceKeyword) || ClassTypeAlias(:final interfaceKeyword) => interfaceKeyword != null,
+    _ => false,
+  };
 
   /// `true` for classes with the `final` modifier.
-  bool get isFinal => _context.isFinal;
-
-  _DeclarationContext get _context {
-    final context = _contexts[this];
-    if (context == null) {
-      throw StateError(
-        'CompilationUnitMember has no Heimdall source context attached.',
-      );
-    }
-    return context;
-  }
-}
-
-/// Attaches source-file context to an analyzer declaration.
-///
-/// Used by [HeimdallFileImporter]. Library consumers normally do not need to
-/// call this function directly.
-void attachDeclarationContext({
-  required CompilationUnitMember node,
-  required String sourcePath,
-  required String relativePath,
-  required LineInfo lineInfo,
-}) {
-  if (_contexts[node] != null) {
-    throw StateError('CompilationUnitMember already has Heimdall source context attached.');
-  }
-  _contexts[node] = _DeclarationContext(
-    node: node,
-    sourcePath: sourcePath,
-    relativePath: relativePath,
-    lineInfo: lineInfo,
-  );
-}
-
-final class _DeclarationContext {
-  _DeclarationContext({
-    required CompilationUnitMember node,
-    required this.sourcePath,
-    required this.relativePath,
-    required this.lineInfo,
-  }) : name = node.syntaxName,
-       location = lineInfo.getLocation(node.offset),
-       annotationNodes = List.unmodifiable(node.metadata),
-       members = List.unmodifiable(node.syntaxMembers),
-       isTypeDeclaration =
-           node is ClassDeclaration ||
-           node is ClassTypeAlias ||
-           node is MixinDeclaration ||
-           node is EnumDeclaration ||
-           node is ExtensionDeclaration ||
-           node is ExtensionTypeDeclaration,
-       isAbstract = node is ClassDeclaration && node.abstractKeyword != null || node is ClassTypeAlias && node.abstractKeyword != null,
-       isSealed = node is ClassDeclaration && node.sealedKeyword != null || node is ClassTypeAlias && node.sealedKeyword != null,
-       isBase =
-           node is ClassDeclaration && node.baseKeyword != null ||
-           node is ClassTypeAlias && node.baseKeyword != null ||
-           node is MixinDeclaration && node.baseKeyword != null,
-       isInterface = node is ClassDeclaration && node.interfaceKeyword != null || node is ClassTypeAlias && node.interfaceKeyword != null,
-       isFinal = node is ClassDeclaration && node.finalKeyword != null || node is ClassTypeAlias && node.finalKeyword != null {
-    annotations = List.unmodifiable(
-      annotationNodes.map((annotation) => annotation.name.name),
-    );
-    constructors = List.unmodifiable(members.whereType<ConstructorDeclaration>());
-    methods = List.unmodifiable(members.whereType<MethodDeclaration>());
-    fields = List.unmodifiable(members.whereType<FieldDeclaration>());
-    fieldVariables = List.unmodifiable(
-      fields.expand((field) => field.fields.variables),
-    );
-    isPrivate = name.startsWith('_') || node is ExtensionDeclaration && node.name == null;
-  }
-
-  final String sourcePath;
-  final String relativePath;
-  final LineInfo lineInfo;
-  final String name;
-  final CharacterLocation location;
-  late final List<String> annotations;
-  final List<Annotation> annotationNodes;
-  final List<ClassMember> members;
-  late final List<ConstructorDeclaration> constructors;
-  late final List<MethodDeclaration> methods;
-  late final List<FieldDeclaration> fields;
-  late final List<VariableDeclaration> fieldVariables;
-  late final bool isPrivate;
-  final bool isTypeDeclaration;
-  final bool isAbstract;
-  final bool isSealed;
-  final bool isBase;
-  final bool isInterface;
-  final bool isFinal;
+  bool get isFinal => switch (this) {
+    ClassDeclaration(:final finalKeyword) || ClassTypeAlias(:final finalKeyword) => finalKeyword != null,
+    _ => false,
+  };
 }

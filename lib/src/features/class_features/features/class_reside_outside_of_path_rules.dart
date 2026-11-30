@@ -33,12 +33,12 @@ extension ClassResideOutsideOfPathPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for declaration path exclusion rules.
 extension ClassResideOutsideOfPathShouldRules on ClassShouldBuilder {
   /// Requires matching classes to reside outside paths matching [pattern].
-  HeimdallRule<CompilationUnitMember> resideOutsideOfPath(String pattern) {
+  HeimdallRule<HeimdallDeclaration> resideOutsideOfPath(String pattern) {
     return satisfy(_classShouldResideOutsideOfPath(pattern));
   }
 
   /// Requires matching classes to reside outside at least one path matching [patterns].
-  HeimdallRule<CompilationUnitMember> resideOutsideOfAtLeastOnePath(
+  HeimdallRule<HeimdallDeclaration> resideOutsideOfAtLeastOnePath(
     Iterable<String> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -51,7 +51,7 @@ extension ClassResideOutsideOfPathShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to reside outside every path matching [patterns].
-  HeimdallRule<CompilationUnitMember> resideOutsideOfAllPaths(
+  HeimdallRule<HeimdallDeclaration> resideOutsideOfAllPaths(
     Iterable<String> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -64,17 +64,17 @@ extension ClassResideOutsideOfPathShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classResideOutsideOfPath(String pattern) {
+HeimdallPredicate<HeimdallDeclaration> _classResideOutsideOfPath(String pattern) {
   return HeimdallPredicate(
     'reside outside of path $pattern',
-    (item, _) => !pathMatches(item.relativePath, pattern),
+    (item, project) => !pathMatches(item.relativePath, pattern),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldResideOutsideOfPath(
+HeimdallCondition<HeimdallDeclaration> _classShouldResideOutsideOfPath(
   String pattern,
 ) {
-  return HeimdallCondition('reside outside of path $pattern', (item, _) {
+  return HeimdallCondition('reside outside of path $pattern', (item, project) {
     final findings = !pathMatches(item.relativePath, pattern)
         ? const <HeimdallValidationInfo>[]
         : [

@@ -285,7 +285,7 @@ void main() {
     final source = project.files.singleWhere((file) => file.relativePath.endsWith('sample.dart'));
     expect(identical(source.expressions, source.expressions), isTrue);
     expect(() => source.expressions.clear(), throwsUnsupportedError);
-    final member = source.classMembers.whereType<MethodDeclaration>().firstWhere((member) => member.name.lexeme == 'props');
+    final member = project.memberOf(source.classMembers.whereType<MethodDeclaration>().firstWhere((member) => member.name.lexeme == 'props'));
     expect(identical(member.executableExpressions, member.executableExpressions), isTrue);
     expect(identical(member.returnedListFieldNames, member.returnedListFieldNames), isTrue);
     expect(() => member.executableExpressions.clear(), throwsUnsupportedError);

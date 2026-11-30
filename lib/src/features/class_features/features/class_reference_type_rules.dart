@@ -28,7 +28,7 @@ extension ClassReferenceTypePredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for raw type reference rules.
 extension ClassReferenceTypeShouldRules on ClassShouldBuilder {
   /// Requires classes to reference a type named [typeName].
-  HeimdallRule<CompilationUnitMember> referenceType(String typeName) {
+  HeimdallRule<HeimdallDeclaration> referenceType(String typeName) {
     return satisfy(
       declarationCondition(
         'reference type $typeName',
@@ -38,7 +38,7 @@ extension ClassReferenceTypeShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes not to reference a type named [typeName].
-  HeimdallRule<CompilationUnitMember> notReferenceType(String typeName) {
+  HeimdallRule<HeimdallDeclaration> notReferenceType(String typeName) {
     return satisfy(
       declarationCondition(
         'not reference type $typeName',
@@ -48,9 +48,9 @@ extension ClassReferenceTypeShouldRules on ClassShouldBuilder {
   }
 }
 
-bool _referencesType(CompilationUnitMember item, String typeName) {
+bool _referencesType(HeimdallDeclaration item, String typeName) {
   final finder = _NamedTypeFinder(typeName);
-  item.accept(finder);
+  item.node.accept(finder);
   return finder.found;
 }
 

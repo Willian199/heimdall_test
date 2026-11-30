@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_dependency.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_project.dart';
 import 'package:heimdall_test/src/util/enum/source_uri_kind.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
@@ -21,8 +22,10 @@ extension UriBasedDirectiveExtension on UriBasedDirective {
   bool get hasSameDirectoryRelativeUri => targetUris.any((uri) => uri.isSameDirectoryRelativeUri);
 
   /// Whether a local dependency branch lacks a resolved target.
-  bool get isUnresolvedLocalDirective => targetUris.any(
-    (uri) => (uri.uriKind == SourceUriKind.relative || uri.uriKind == SourceUriKind.package) && !resolvedTargets.any((target) => target.uri == uri),
+  bool isUnresolvedLocalDirective(HeimdallProject project) => targetUris.any(
+    (uri) =>
+        (uri.uriKind == SourceUriKind.relative || uri.uriKind == SourceUriKind.package) &&
+        !project.dependencyOf(this).resolvedTargets.any((target) => target.uri == uri),
   );
 
   /// URI literals matching a rule, including every conditional branch.

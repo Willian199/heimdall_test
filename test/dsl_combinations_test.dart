@@ -48,7 +48,7 @@ void main() {
             .satisfy(
               HeimdallPredicate(
                 'are concrete user classes',
-                (item, _) => item.name.contains('User'),
+                (item, project) => item.name.contains('User'),
               ),
             )
             .should()
@@ -101,7 +101,7 @@ void main() {
           .satisfy(
             HeimdallPredicate(
               'items should stay public',
-              (item, _) => item.name == 'UserRepository',
+              (item, project) => item.name == 'UserRepository',
             ),
           )
           .should()
@@ -263,7 +263,7 @@ void main() {
           .areDeclaredInClassesThat(
             HeimdallPredicate(
               'are domain services',
-              (item, _) => item.name == 'DomainService',
+              (item, project) => item.name == 'DomainService',
             ),
           )
           .and()
@@ -366,7 +366,7 @@ void main() {
             .notDependOnClassesThat(
               HeimdallPredicate(
                 'reside in domain',
-                (item, _) => item.relativePath.contains('/domain/'),
+                (item, project) => item.relativePath.contains('/domain/'),
               ),
             )
             .check(project);
@@ -377,7 +377,7 @@ void main() {
             .notDependOnClassesThat(
               HeimdallPredicate(
                 'are DomainService',
-                (item, _) => item.name == 'DomainService',
+                (item, project) => item.name == 'DomainService',
               ),
             )
             .check(project);
@@ -396,7 +396,7 @@ void main() {
             .notDependOnClassesThat(
               HeimdallPredicate(
                 'are HiddenByCombinator',
-                (item, _) => item.name == 'HiddenByCombinator',
+                (item, project) => item.name == 'HiddenByCombinator',
               ),
             )
             .check(project);
@@ -407,7 +407,7 @@ void main() {
             .notDependOnClassesThat(
               HeimdallPredicate(
                 'are HiddenByCombinator',
-                (item, _) => item.name == 'HiddenByCombinator',
+                (item, project) => item.name == 'HiddenByCombinator',
               ),
             )
             .check(project);
@@ -416,7 +416,7 @@ void main() {
             .haveTypeName('SimpleIdentifierRepository')
             .should()
             .notDependOnClassesThat(
-              HeimdallPredicate('are User', (item, _) => item.name == 'User'),
+              HeimdallPredicate('are User', (item, project) => item.name == 'User'),
             )
             .check(project);
         final staticMethodCall = Heimdall.classes()
@@ -424,7 +424,7 @@ void main() {
             .haveTypeName('StaticRepository')
             .should()
             .notDependOnClassesThat(
-              HeimdallPredicate('are User', (item, _) => item.name == 'User'),
+              HeimdallPredicate('are User', (item, project) => item.name == 'User'),
             )
             .check(project);
         final repeatedExportShows = Heimdall.classes()
@@ -434,7 +434,7 @@ void main() {
             .notDependOnClassesThat(
               HeimdallPredicate(
                 'are HiddenByCombinator',
-                (item, _) => item.name == 'HiddenByCombinator',
+                (item, project) => item.name == 'HiddenByCombinator',
               ),
             )
             .check(project);
@@ -445,7 +445,7 @@ void main() {
             .notDependOnClassesThat(
               HeimdallPredicate(
                 'are VisibleThroughCombinator',
-                (item, _) => item.name == 'VisibleThroughCombinator',
+                (item, project) => item.name == 'VisibleThroughCombinator',
               ),
             )
             .check(project);
@@ -454,7 +454,7 @@ void main() {
             .haveTypeName('TypeParameterHolder')
             .should()
             .notDependOnClassesThat(
-              HeimdallPredicate('are User', (item, _) => item.name == 'User'),
+              HeimdallPredicate('are User', (item, project) => item.name == 'User'),
             )
             .check(project);
 

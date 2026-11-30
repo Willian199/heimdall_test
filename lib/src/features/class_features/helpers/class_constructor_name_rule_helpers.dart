@@ -1,28 +1,27 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/constructor_declaration_extension.dart';
 
 /// Creates a predicate that accepts classes declaring a matching constructor.
-HeimdallPredicate<CompilationUnitMember> classHasConstructorName(String description, bool Function(String name) test) {
+HeimdallPredicate<HeimdallDeclaration> classHasConstructorName(String description, bool Function(String name) test) {
   return HeimdallPredicate(
     'have constructor name that $description',
-    (item, _) => item.constructors.any(
+    (item, project) => item.constructors.any(
       (constructor) => test((constructor as ClassMember).name),
     ),
   );
 }
 
 /// Creates a predicate that accepts classes with no matching constructor.
-HeimdallPredicate<CompilationUnitMember> classDoesNotHaveConstructorName(String description, bool Function(String name) test) {
+HeimdallPredicate<HeimdallDeclaration> classDoesNotHaveConstructorName(String description, bool Function(String name) test) {
   return HeimdallPredicate(
     'not have constructor name that $description',
-    (item, _) => _matchingConstructors(item, test).isEmpty,
+    (item, project) => _matchingConstructors(item, test).isEmpty,
   );
 }
 
 /// Creates a condition requiring classes to declare a matching constructor.
-HeimdallCondition<CompilationUnitMember> classShouldHaveConstructorName(String nameDescription, bool Function(String name) test) {
+HeimdallCondition<HeimdallDeclaration> classShouldHaveConstructorName(String nameDescription, bool Function(String name) test) {
   final description = 'have constructor name that $nameDescription';
-  return HeimdallCondition(description, (item, _) {
+  return HeimdallCondition(description, (item, project) {
     final matchingConstructor = _matchingConstructors(item, test).firstOrNull;
     final findings = matchingConstructor != null
         ? [
@@ -49,10 +48,10 @@ HeimdallCondition<CompilationUnitMember> classShouldHaveConstructorName(String n
 }
 
 /// Creates a condition prohibiting classes from declaring a matching constructor.
-HeimdallCondition<CompilationUnitMember> classShouldNotHaveConstructorName(String nameDescription, bool Function(String name) test) {
+HeimdallCondition<HeimdallDeclaration> classShouldNotHaveConstructorName(String nameDescription, bool Function(String name) test) {
   final description = 'not have constructor name that $nameDescription';
 
-  return HeimdallCondition(description, (item, _) {
+  return HeimdallCondition(description, (item, project) {
     final findings = _matchingConstructors(item, test).map((constructor) {
       final location = constructor.nameLocation;
 
@@ -73,7 +72,7 @@ HeimdallCondition<CompilationUnitMember> classShouldNotHaveConstructorName(Strin
 }
 
 Iterable<ConstructorDeclaration> _matchingConstructors(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   bool Function(String name) test,
 ) {
   return item.constructors.where(

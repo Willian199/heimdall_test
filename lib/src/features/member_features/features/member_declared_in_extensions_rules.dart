@@ -4,7 +4,7 @@ import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
@@ -68,12 +68,12 @@ extension MemberDeclaredInExtensionsPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for extension owner rules.
 extension MemberDeclaredInExtensionsShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in extensions on [extendedType].
-  HeimdallRule<ClassMember> beDeclaredInExtensions(String extendedType) {
+  HeimdallRule<HeimdallMember> beDeclaredInExtensions(String extendedType) {
     return satisfy(_memberShouldBeDeclaredInExtensions(extendedType));
   }
 
   /// Requires members not to satisfy `beDeclaredInExtensions`.
-  HeimdallRule<ClassMember> notBeDeclaredInExtensions(String extendedType) {
+  HeimdallRule<HeimdallMember> notBeDeclaredInExtensions(String extendedType) {
     return satisfy(
       prohibitedMemberCondition(
         'be declared in extensions on $extendedType',
@@ -83,7 +83,7 @@ extension MemberDeclaredInExtensionsShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be declared in extensions on every type in [extendedTypes].
-  HeimdallRule<ClassMember> beDeclaredInAllExtensions(
+  HeimdallRule<HeimdallMember> beDeclaredInAllExtensions(
     Iterable<String> extendedTypes,
   ) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
@@ -96,7 +96,7 @@ extension MemberDeclaredInExtensionsShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be declared in extensions on at least one type in [extendedTypes].
-  HeimdallRule<ClassMember> beDeclaredInAnyExtensions(
+  HeimdallRule<HeimdallMember> beDeclaredInAnyExtensions(
     Iterable<String> extendedTypes,
   ) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
@@ -109,7 +109,7 @@ extension MemberDeclaredInExtensionsShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be declared in extensions on none of [extendedTypes].
-  HeimdallRule<ClassMember> beDeclaredInNoExtensions(
+  HeimdallRule<HeimdallMember> beDeclaredInNoExtensions(
     Iterable<String> extendedTypes,
   ) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
@@ -122,7 +122,7 @@ extension MemberDeclaredInExtensionsShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldBeDeclaredInExtensions(
+HeimdallCondition<HeimdallMember> _memberShouldBeDeclaredInExtensions(
   String extendedType,
 ) {
   return memberCondition(
@@ -131,12 +131,12 @@ HeimdallCondition<ClassMember> _memberShouldBeDeclaredInExtensions(
   );
 }
 
-bool _isDeclaredInExtension(ClassMember item, String extendedType) {
+bool _isDeclaredInExtension(HeimdallMember item, String extendedType) {
   final owner = item.owner;
   return owner is ExtensionDeclaration && owner.onClause?.extendedType.toSource() == extendedType;
 }
 
-HeimdallPredicate<ClassMember> _memberMatchesBeDeclaredInExtensions(
+HeimdallPredicate<HeimdallMember> _memberMatchesBeDeclaredInExtensions(
   String extendedType,
 ) {
   return HeimdallPredicate(

@@ -17,7 +17,7 @@ extension CompilationUnitMemberRelationshipsExtension on CompilationUnitMember {
       if (item.typeNameMatchesWhere(item.name, project, test)) {
         return true;
       }
-      if (!visited.add('${item.sourcePath}:${item.name}:assignableWhere')) {
+      if (!visited.add('${project.declarationOf(item).file.absolutePath}:${item.name}:assignableWhere')) {
         return false;
       }
 
@@ -49,7 +49,7 @@ extension CompilationUnitMemberRelationshipsExtension on CompilationUnitMember {
       if (item is! ClassDeclaration && item is! ClassTypeAlias) {
         return false;
       }
-      if (!visited.add('${item.sourcePath}:${item.name}:extendsWhere')) {
+      if (!visited.add('${project.declarationOf(item).file.absolutePath}:${item.name}:extendsWhere')) {
         return false;
       }
 
@@ -76,7 +76,7 @@ extension CompilationUnitMemberRelationshipsExtension on CompilationUnitMember {
   ) {
     final visited = <String>{};
     bool visit(CompilationUnitMember item) {
-      if (!visited.add('${item.sourcePath}:${item.name}:implementsWhere')) {
+      if (!visited.add('${project.declarationOf(item).file.absolutePath}:${item.name}:implementsWhere')) {
         return false;
       }
 
@@ -110,7 +110,7 @@ extension CompilationUnitMemberRelationshipsExtension on CompilationUnitMember {
   ) {
     final visited = <String>{};
     bool visit(CompilationUnitMember item) {
-      if (!visited.add('${item.sourcePath}:${item.name}:mixinsWhere')) {
+      if (!visited.add('${project.declarationOf(item).file.absolutePath}:${item.name}:mixinsWhere')) {
         return false;
       }
 

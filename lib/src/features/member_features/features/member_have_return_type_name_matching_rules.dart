@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/class_member_extension.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member method return type-name rules.
 extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuilder {
@@ -51,17 +50,17 @@ extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuild
 /// Condition-side DSL for member method return type-name rules.
 extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching [pattern].
-  HeimdallRule<ClassMember> haveReturnTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameMatching(RegExp pattern) {
     return satisfy(_memberShouldHaveReturnTypeName(pattern));
   }
 
   /// Requires members not to satisfy `haveReturnTypeNameMatching`.
-  HeimdallRule<ClassMember> notHaveReturnTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> notHaveReturnTypeNameMatching(RegExp pattern) {
     return satisfy(_memberShouldNotHaveReturnTypeNameMatching(pattern));
   }
 
   /// Requires members to have a method return type name matching any value in [patterns].
-  HeimdallRule<ClassMember> haveReturnTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -72,7 +71,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to have a method return type name matching every value in [patterns].
-  HeimdallRule<ClassMember> haveReturnTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
@@ -83,7 +82,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to have a method return type name matching none of [patterns].
-  HeimdallRule<ClassMember> haveReturnTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -94,16 +93,16 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberReturnTypeName(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _memberReturnTypeName(RegExp pattern) {
   return HeimdallPredicate(
     'have return type name matching ${pattern.pattern}',
-    (item, _) => item.returnTypeName != null && pattern.hasMatch(item.returnTypeName!),
+    (item, _) => item.node.returnTypeName != null && pattern.hasMatch(item.node.returnTypeName!),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldHaveReturnTypeName(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(RegExp pattern) {
   return HeimdallCondition('have return type name matching ${pattern.pattern}', (item, _) {
-    final type = item.returnTypeName;
+    final type = item.node.returnTypeName;
     final matches = type != null && pattern.hasMatch(type);
     final location = item.location;
     final findings = [
@@ -130,16 +129,16 @@ HeimdallCondition<ClassMember> _memberShouldHaveReturnTypeName(RegExp pattern) {
   });
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotHaveReturnTypeNameMatching(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameMatching(RegExp pattern) {
   return prohibitedMemberCondition(
     'have return type name matching ${pattern.pattern}',
-    (item, _) => item.returnTypeName != null && pattern.hasMatch(item.returnTypeName!),
+    (item, _) => item.node.returnTypeName != null && pattern.hasMatch(item.node.returnTypeName!),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotHaveReturnTypeNameMatching(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameMatching(RegExp pattern) {
   return HeimdallPredicate(
     'not have return type name matching ${pattern.pattern}',
-    (item, project) => item.returnTypeName == null || !pattern.hasMatch(item.returnTypeName!),
+    (item, project) => item.node.returnTypeName == null || !pattern.hasMatch(item.node.returnTypeName!),
   );
 }

@@ -80,7 +80,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'are the domain A user',
-              (item, _) => item.name == 'User' && item.relativePath.contains('/domain_a/'),
+              (item, project) => item.name == 'User' && item.relativePath.contains('/domain_a/'),
             ),
           )
           .check(project);
@@ -91,7 +91,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'are the domain B user',
-              (item, _) => item.name == 'User' && item.relativePath.contains('/domain_b/'),
+              (item, project) => item.name == 'User' && item.relativePath.contains('/domain_b/'),
             ),
           )
           .check(project);
@@ -158,7 +158,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'are the domain A marker',
-              (item, _) => item.name == 'Marker' && item.relativePath.contains('/domain_a/'),
+              (item, project) => item.name == 'Marker' && item.relativePath.contains('/domain_a/'),
             ),
           )
           .check(project);
@@ -169,7 +169,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'are the domain B marker',
-              (item, _) => item.name == 'Marker' && item.relativePath.contains('/domain_b/'),
+              (item, project) => item.name == 'Marker' && item.relativePath.contains('/domain_b/'),
             ),
           )
           .check(project);
@@ -193,7 +193,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'reside in feature B',
-              (item, _) => item.relativePath.contains('/features/b/'),
+              (item, project) => item.relativePath.contains('/features/b/'),
             ),
           )
           .check(project);
@@ -215,14 +215,16 @@ void main() {
       expect(conditionalImport.targetUri, 'service_stub.dart');
       expect(conditionalImport.conditionalTargetUris, ['../b/service_io.dart']);
       expect(
-        conditionalImport.targetFiles.map((file) => file.relativePath),
+        project.dependencyOf(conditionalImport).targetFiles.map((file) => file.relativePath),
         containsAll([
           'lib/src/features/a/service_stub.dart',
           'lib/src/features/b/service_io.dart',
         ]),
       );
       expect(
-        conditionalImport.resolvedTargets
+        project
+            .dependencyOf(conditionalImport)
+            .resolvedTargets
             .singleWhere(
               (target) => target.file.relativePath.endsWith('service_io.dart'),
             )

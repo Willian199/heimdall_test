@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
@@ -52,17 +52,17 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingPredicateRules on MemberPr
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that mixin type name matching [pattern].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameMatching(RegExp pattern) {
     return beDeclaredInClassesThat(_classMixesInTypeNameMatching(pattern));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatApplyMixinTypeNameMatching`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesThatApplyMixinTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatApplyMixinTypeNameMatching(RegExp pattern) {
     return satisfy(_memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameMatching(pattern));
   }
 
   /// Requires members to be declared in classes that mixin type name matching any value in [patterns].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -73,7 +73,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
   }
 
   /// Requires members to be declared in classes that mixin type name matching every value in [patterns].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
@@ -84,7 +84,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
   }
 
   /// Requires members to be declared in classes that mixin type name matching none of [patterns].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -95,25 +95,25 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classMixesInTypeNameMatching(RegExp pattern) {
+HeimdallPredicate<HeimdallDeclaration> _classMixesInTypeNameMatching(RegExp pattern) {
   return HeimdallPredicate(
     'mixin type name matching ${pattern.pattern}',
-    (item, project) => item.mixesInTypeNamedWhere(project, pattern.hasMatch),
+    (item, project) => item.node.mixesInTypeNamedWhere(project, pattern.hasMatch),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameMatching(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameMatching(RegExp pattern) {
   final classPredicate = _classMixesInTypeNameMatching(pattern);
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameMatching(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameMatching(RegExp pattern) {
   final classPredicate = _classMixesInTypeNameMatching(pattern);
   return HeimdallPredicate(
     'not be declared in classes that have mixin type name matching ${pattern.pattern}',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

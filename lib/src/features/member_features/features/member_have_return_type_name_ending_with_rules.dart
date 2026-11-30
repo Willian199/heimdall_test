@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/class_member_extension.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member method return type-name rules.
 extension MemberHaveReturnTypeNameEndingWithPredicateRules on MemberPredicateBuilder {
@@ -51,17 +50,17 @@ extension MemberHaveReturnTypeNameEndingWithPredicateRules on MemberPredicateBui
 /// Condition-side DSL for member method return type-name rules.
 extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching [suffix].
-  HeimdallRule<ClassMember> haveReturnTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameEndingWith(String suffix) {
     return satisfy(_memberShouldHaveReturnTypeName(suffix));
   }
 
   /// Requires members not to satisfy `haveReturnTypeNameEndingWith`.
-  HeimdallRule<ClassMember> notHaveReturnTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> notHaveReturnTypeNameEndingWith(String suffix) {
     return satisfy(_memberShouldNotHaveReturnTypeNameEndingWith(suffix));
   }
 
   /// Requires members to have a method return type name matching any value in [suffixes].
-  HeimdallRule<ClassMember> haveReturnTypeNameEndingWithAnyOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameEndingWithAnyOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -72,7 +71,7 @@ extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to have a method return type name matching every value in [suffixes].
-  HeimdallRule<ClassMember> haveReturnTypeNameEndingWithAllOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameEndingWithAllOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -83,7 +82,7 @@ extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to have a method return type name matching none of [suffixes].
-  HeimdallRule<ClassMember> haveReturnTypeNameEndingWithNoneOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameEndingWithNoneOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -94,16 +93,16 @@ extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberReturnTypeName(String suffix) {
+HeimdallPredicate<HeimdallMember> _memberReturnTypeName(String suffix) {
   return HeimdallPredicate(
     'have return type name ending with $suffix',
-    (item, _) => item.returnTypeName != null && item.returnTypeName!.endsWith(suffix),
+    (item, _) => item.node.returnTypeName != null && item.node.returnTypeName!.endsWith(suffix),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldHaveReturnTypeName(String suffix) {
+HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(String suffix) {
   return HeimdallCondition('have return type name ending with $suffix', (item, _) {
-    final type = item.returnTypeName;
+    final type = item.node.returnTypeName;
     final findings = type != null && type.endsWith(suffix)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -121,16 +120,16 @@ HeimdallCondition<ClassMember> _memberShouldHaveReturnTypeName(String suffix) {
   });
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotHaveReturnTypeNameEndingWith(String suffix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameEndingWith(String suffix) {
   return prohibitedMemberCondition(
     'have return type name ending with $suffix',
-    (item, _) => item.returnTypeName != null && item.returnTypeName!.endsWith(suffix),
+    (item, _) => item.node.returnTypeName != null && item.node.returnTypeName!.endsWith(suffix),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotHaveReturnTypeNameEndingWith(String suffix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameEndingWith(String suffix) {
   return HeimdallPredicate(
     'not have return type name ending with $suffix',
-    (item, project) => item.returnTypeName == null || !item.returnTypeName!.endsWith(suffix),
+    (item, project) => item.node.returnTypeName == null || !item.node.returnTypeName!.endsWith(suffix),
   );
 }

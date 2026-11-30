@@ -40,11 +40,9 @@ final class FreezingHeimdallRule<T> {
       _writeKnownFindings(nextKnown);
     }
 
-    return HeimdallReport(
+    return report.withFindings(
+      newFindings,
       description: '${report.description} (frozen)',
-      checkedCount: report.checkedCount,
-      findings: newFindings,
-      failOnEmptySelection: report.failOnEmptySelection,
     );
   }
 

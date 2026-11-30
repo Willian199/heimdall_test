@@ -1,0 +1,7 @@
+﻿{
+  "configVersion": 2,
+  "packages": [
+    {"name": "review_app", "rootUri": "../", "packageUri": "lib/", "languageVersion": "3.11"},
+    {"name": "review_reference", "rootUri": "../../reference/", "packageUri": "lib/", "languageVersion": "3.11"}
+  ]
+}

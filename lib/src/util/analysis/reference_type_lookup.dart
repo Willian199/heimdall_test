@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:meta/meta.dart';
 
@@ -10,8 +12,8 @@ typedef ReferenceTypeDeclaration = ({CompilationUnitMember declaration, Referenc
 
 /// Looks up a name through project namespaces and allowlisted reference sources.
 ///
-/// Conditional branches are kept as separate candidates. Only completed root
-/// traversals are cached, so export cycles cannot cache incomplete namespaces.
+/// Conditional branches retain their declaration identities. Export namespaces
+/// are cached only after propagation through the graph has stabilized.
 @internal
 final class ReferenceTypeLookup {
   /// Creates lazy visibility queries over [project] and its reference allowlist.
@@ -20,11 +22,12 @@ final class ReferenceTypeLookup {
 
   final HeimdallProject _project;
   final _visible = <(HeimdallSourceFile, String?, String), List<ReferenceTypeDeclaration>>{};
-  final _exported = <(ReferenceLibrary, String), List<ReferenceTypeDeclaration>>{};
+  final _namespaces = <ReferenceLibrary, Map<String, List<ReferenceTypeDeclaration>>>{};
   final _referenceVisible = <(ReferenceLibrary, String?, String), List<ReferenceTypeDeclaration>>{};
   // A name only selects candidates inside one library. Each candidate retains
   // its AST identity and library; homonyms from other libraries stay distinct.
   final _libraryTypes = <ReferenceLibrary, Map<String, List<ReferenceTypeDeclaration>>>{};
+  final _libraryValues = <(ReferenceLibrary, bool), Set<String>>{};
 
   /// Returns all visible type candidates named [name] at [origin].
   ///
@@ -87,6 +90,17 @@ final class ReferenceTypeLookup {
       if (source == library) {
         return true;
       }
+      if (source is ReferenceLibrary && (_declaredTypes(source, name).isNotEmpty || _declaresValue(source, name, includeSetters: false))) {
+        return false;
+      }
+      if (source is HeimdallSourceFile &&
+          _project.libraryScopes
+              .scopeOf(source)
+              .files
+              .expand(_project.declarationNamespace.declaredSymbols)
+              .any((symbol) => symbol.name == name && symbol.kind != DeclarationSymbolKind.setter)) {
+        return false;
+      }
       final directives = switch (source) {
         HeimdallSourceFile() => source.exportDirectives,
         ReferenceLibrary() => source.units.expand((unit) => unit.directives).whereType<ExportDirective>(),
@@ -142,12 +156,15 @@ final class ReferenceTypeLookup {
       if (own.isNotEmpty) {
         return own;
       }
+      if (_declaresValue(library, name)) {
+        return const [];
+      }
     }
     final imports = library.units.expand((unit) => unit.directives).whereType<ImportDirective>();
     final imported = {
       for (final directive in imports)
         if (directive.prefix?.name == prefix && _allows(directive.combinators, name))
-          for (final uri in directive.targetUris) ..._referenceUri(uri, library, name, {}),
+          for (final uri in directive.targetUris) ..._referenceUri(uri, library, name),
     };
     if (imported.isNotEmpty || prefix != null) {
       return List.unmodifiable(imported);
@@ -161,7 +178,75 @@ final class ReferenceTypeLookup {
   }
 
   List<ReferenceTypeDeclaration> _exportedTypes(ReferenceLibrary library, String name) {
-    return _exported.putIfAbsent((library, name), () => List.unmodifiable(_collect(library, name, {})));
+    return name.startsWith('_') ? const [] : _exportNamespace(library)[name] ?? const [];
+  }
+
+  Map<String, List<ReferenceTypeDeclaration>> _exportNamespace(ReferenceLibrary root) {
+    if (_namespaces[root] case final cached?) {
+      return cached;
+    }
+    final namespaces = <ReferenceLibrary, Map<String, Set<ReferenceTypeDeclaration>>>{};
+    final localNames = <ReferenceLibrary, Set<String>>{};
+    final dependents = <ReferenceLibrary, List<({ReferenceLibrary library, ExportDirective directive})>>{};
+    final pending = ListQueue<ReferenceLibrary>()..add(root);
+    while (pending.isNotEmpty) {
+      final library = pending.removeFirst();
+      if (namespaces.containsKey(library)) {
+        continue;
+      }
+      if (_namespaces[library] case final cached?) {
+        namespaces[library] = {for (final entry in cached.entries) entry.key: entry.value.toSet()};
+        continue;
+      }
+      final own = _libraryTypes.putIfAbsent(library, () => _indexLibraryTypes(library));
+      localNames[library] = {...own.keys, ..._valueNames(library, includeSetters: false)};
+      namespaces[library] = {
+        for (final entry in own.entries)
+          if (!entry.key.startsWith('_')) entry.key: entry.value.toSet(),
+      };
+      for (final directive in library.units.expand((unit) => unit.directives).whereType<ExportDirective>()) {
+        for (final uri in directive.targetUris) {
+          final target = library.importer.library(Uri.parse(library.uri).resolve(uri).toString());
+          if (target != null) {
+            (dependents[target] ??= []).add((library: library, directive: directive));
+            pending.add(target);
+          }
+        }
+      }
+    }
+
+    // Propagate complete candidate sets until no export can add a declaration.
+    // Local declarations and edge combinators remain barriers on every pass.
+    final changed = ListQueue<ReferenceLibrary>()..addAll(namespaces.keys);
+    final queued = namespaces.keys.toSet();
+    while (changed.isNotEmpty) {
+      final target = changed.removeFirst();
+      queued.remove(target);
+      for (final edge in dependents[target] ?? const []) {
+        var added = false;
+        for (final entry in namespaces[target]!.entries) {
+          if (localNames[edge.library]!.contains(entry.key) || !_allows(edge.directive.combinators, entry.key)) {
+            continue;
+          }
+          final candidates = namespaces[edge.library]!.putIfAbsent(entry.key, () => {});
+          final previous = candidates.length;
+          candidates.addAll(entry.value);
+          added |= candidates.length != previous;
+        }
+        if (added && queued.add(edge.library)) {
+          changed.add(edge.library);
+        }
+      }
+    }
+    for (final entry in namespaces.entries) {
+      _namespaces.putIfAbsent(
+        entry.key,
+        () => Map.unmodifiable({
+          for (final symbol in entry.value.entries) symbol.key: List<ReferenceTypeDeclaration>.unmodifiable(symbol.value),
+        }),
+      );
+    }
+    return _namespaces[root]!;
   }
 
   List<ReferenceTypeDeclaration> _collect(Object source, String name, Set<Object> visiting) {
@@ -187,15 +272,7 @@ final class ReferenceTypeLookup {
       ];
     }
     if (source is ReferenceLibrary) {
-      final local = _declaredTypes(source, name);
-      if (local.isNotEmpty) {
-        return local;
-      }
-      return [
-        for (final directive in source.units.expand((unit) => unit.directives).whereType<ExportDirective>())
-          if (_allows(directive.combinators, name))
-            for (final uri in directive.targetUris) ..._referenceUri(uri, source, name, next),
-      ];
+      return _exportedTypes(source, name);
     }
     return const [];
   }
@@ -216,6 +293,23 @@ final class ReferenceTypeLookup {
   List<ReferenceTypeDeclaration> _declaredTypes(ReferenceLibrary library, String name) =>
       _libraryTypes.putIfAbsent(library, () => _indexLibraryTypes(library))[name] ?? const [];
 
+  // A local setter shadows imports, but its exported setter entry does not
+  // replace a reexported type in the getter namespace.
+  bool _declaresValue(ReferenceLibrary library, String name, {bool includeSetters = true}) =>
+      _valueNames(library, includeSetters: includeSetters).contains(name);
+
+  Set<String> _valueNames(ReferenceLibrary library, {bool includeSetters = true}) => _libraryValues.putIfAbsent(
+    (library, includeSetters),
+    () => Set.unmodifiable({
+      for (final unit in library.units)
+        for (final declaration in unit.declarations)
+          if (declaration is FunctionDeclaration && (includeSetters || !declaration.isSetter))
+            declaration.name.lexeme
+          else if (declaration is TopLevelVariableDeclaration)
+            for (final variable in declaration.variables.variables) variable.name.lexeme,
+    }),
+  );
+
   Iterable<ReferenceTypeDeclaration> _through(UriBasedDirective directive, String name, Set<Object> visiting) sync* {
     for (final uri in directive.targetUris) {
       final files = _targetsOf(directive, uri);
@@ -226,7 +320,7 @@ final class ReferenceTypeLookup {
       } else {
         final library = _project.referenceLibrariesFor(_project.dependencyOf(directive).file).library(uri);
         if (library != null) {
-          yield* _collect(library, name, visiting);
+          yield* _exportedTypes(library, name);
         }
       }
     }
@@ -235,10 +329,10 @@ final class ReferenceTypeLookup {
   Iterable<HeimdallSourceFile> _targetsOf(UriBasedDirective directive, String uri) =>
       _project.dependencyOf(directive).resolvedTargets.where((target) => target.uri == uri).map((target) => target.file);
 
-  Iterable<ReferenceTypeDeclaration> _referenceUri(String uri, ReferenceLibrary source, String name, Set<Object> visiting) {
+  Iterable<ReferenceTypeDeclaration> _referenceUri(String uri, ReferenceLibrary source, String name) {
     final resolved = Uri.parse(source.uri).resolve(uri).toString();
     final library = source.importer.library(resolved);
-    return library == null ? const [] : _collect(library, name, visiting);
+    return library == null ? const [] : _exportedTypes(library, name);
   }
 }
 

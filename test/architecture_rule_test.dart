@@ -14,9 +14,9 @@ void main() {
 
       final result = Heimdall.layers()
           .layer('Data')
-          .definedBy(['data'])
+          .definedBy(['**/data/**'])
           .layer('Domain')
-          .definedBy(['domain'])
+          .definedBy(['**/domain/**'])
           .whereLayer('Data')
           .mayOnlyAccessLayers(['Domain'])
           .consideringOnlyDependenciesInLayers()
@@ -33,9 +33,9 @@ void main() {
 
       final result = Heimdall.layers()
           .layer('Data')
-          .definedBy(['data'])
+          .definedBy(['**/data/**'])
           .layer('Domain')
-          .definedBy(['domain'])
+          .definedBy(['**/domain/**'])
           .whereLayer('Data')
           .mayOnlyAccessLayers(['Domain'])
           .consideringAllDependencies()
@@ -57,9 +57,9 @@ void main() {
 
         final result = Heimdall.layers()
             .layer('Data')
-            .definedBy(['data'])
+            .definedBy(['**/data/**'])
             .layer('Domain')
-            .definedBy(['domain'])
+            .definedBy(['**/domain/**'])
             .whereLayer('Data')
             .mayNotAccessAnyLayer()
             .asRule()
@@ -203,9 +203,9 @@ void main() {
       final uriRule = Heimdall.files().that().haveName('consumer.dart').should().notImportUri('../b/service_io.dart').check(project);
       final layers = Heimdall.layers()
           .layer('A')
-          .definedBy(['features/a'])
+          .definedBy(['**/features/a/**'])
           .layer('B')
-          .definedBy(['features/b'])
+          .definedBy(['**/features/b/**'])
           .whereLayer('A')
           .mayOnlyAccessLayers(['A'])
           .consideringOnlyDependenciesInLayers()
@@ -256,9 +256,9 @@ void main() {
           .layer('UseCase')
           .definedBy(const ['..use_case..'])
           .layer('Repository')
-          .definedBy(const ['data/repository'])
+          .definedBy(const ['**/data/repository/**'])
           .layer('Service')
-          .definedBy(const ['data/service'])
+          .definedBy(const ['**/data/service/**'])
           .layer('DTO')
           .definedBy(const ['..dto..'])
           .consideringOnlyDependenciesInLayers()
@@ -406,13 +406,13 @@ void main() {
           .layer('Model')
           .definedBy([modelPath])
           .whereLayer('View')
-          .mayOnlyAccessLayers(['ViewModel'])
+          .mayOnlyAccessLayers(['View', 'ViewModel'])
           .whereLayer('ViewModel')
-          .mayOnlyAccessLayers(['Model', 'Repository'])
+          .mayOnlyAccessLayers(['ViewModel', 'Model', 'Repository'])
           .whereLayer('Repository')
-          .mayOnlyAccessLayers(['Model'])
+          .mayOnlyAccessLayers(['Repository', 'Model'])
           .whereLayer('Model')
-          .mayNotAccessAnyLayer();
+          .mayOnlyAccessItself();
     }
 
     HeimdallProject importFixture(String name) {

@@ -1,6 +1,9 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:test/test.dart';
 
+// Run from the package root:
+// dart test example/heimdall_test_example.dart
+
 abstract final class _RegexPatterns {
   static final pascalCase = RegExp(r'^[A-Z][A-Za-z0-9]*$');
 }
@@ -11,6 +14,8 @@ void main() {
 
     setUpAll(() {
       project = const HeimdallFileImporter().importPath();
+      expect(project.files, isNotEmpty);
+      expect(project.fileByRelativePath('heimdall_test.dart'), isNotNull);
     });
 
     test('keeps source files parseable', () {
@@ -21,10 +26,32 @@ void main() {
       Heimdall.code().shouldNotImportDartMirrors().check(project).assertNoFindings();
     });
 
+    test('uses package URIs for imports', () {
+      Heimdall.code().preferPackageImports().check(project).assertNoFindings();
+    });
+
+    test('keeps public library signatures free of dynamic', () {
+      Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'src/library/**').check(project).assertNoFindings();
+    });
+
+    test('public entrypoint exports only package API entrypoints', () {
+      Heimdall.code()
+          .barrelFilesShouldOnlyExport(
+            barrelPattern: 'heimdall_test.dart',
+            allowedExportPatterns: ['src/*.dart', 'src/features/*_features/export.dart'],
+          )
+          .check(project)
+          .assertNoFindings();
+    });
+
+    test('does not traverse parent directories in import URIs', () {
+      Heimdall.dependencies().noFilesShouldDependOnUpperDirectories().check(project).assertNoFindings();
+    });
+
     test('uses PascalCase for public types under src', () {
       Heimdall.classes()
           .that()
-          .resideInPath('src')
+          .resideInPath('src/**')
           .and()
           .arePublic()
           .should()
@@ -37,22 +64,33 @@ void main() {
     test('keeps source layers depending in the expected direction', () {
       Heimdall.layers()
           .layer('Public')
-          .definedBy(['heimdall_test.dart'])
+          .definedBy(['*.dart'])
           .layer('Core')
-          .definedBy(['src/core.dart', 'src/core/(**)', 'src/mapper/(**)'])
+          .definedBy(['src/core.dart', 'src/core/**', 'src/mapper/**'])
+          .layer('Features')
+          .definedBy(['src/features/**'])
+          .layer('Util')
+          .definedBy(['src/util/**'])
+          .layer('Dsl')
+          .definedBy(['src/dsl.dart', 'src/heimdall.dart', 'src/dsl/**'])
           .layer('Library')
-          .definedBy(['src/library_rules.dart', 'src/library/(**)'])
+          .definedBy(['src/library_rules.dart', 'src/library/**'])
           .layer('Plugins')
           .definedBy(['src/plugins.dart'])
           .whereLayer('Public')
-          .mayOnlyAccessLayers(['Core', 'Library', 'Plugins'])
+          .mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Plugins', 'Features'])
           .whereLayer('Core')
-          .mayOnlyAccessLayers(['Core'])
+          .mayOnlyAccessLayers(['Core', 'Dsl', 'Features', 'Util'])
+          .whereLayer('Features')
+          .mayOnlyAccessLayers(['Core', 'Dsl', 'Features', 'Util'])
+          .whereLayer('Util')
+          .mayOnlyAccessLayers(['Core', 'Util'])
+          .whereLayer('Dsl')
+          .mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Features', 'Util'])
           .whereLayer('Library')
-          .mayOnlyAccessLayers(['Core', 'Library'])
+          .mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Features', 'Util'])
           .whereLayer('Plugins')
           .mayOnlyAccessLayers(['Core'])
-          .consideringOnlyDependenciesInLayers()
           .asRule()
           .as('package source layers')
           .check(project)

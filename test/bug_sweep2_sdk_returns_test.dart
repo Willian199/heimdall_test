@@ -8,12 +8,12 @@ void main() {
 
   for (final file in ['shadowed_sdk.dart', 'prefixed_shadowed_sdk.dart']) {
     test('$file does not apply SDK inference to project declarations', () {
-      expect(Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: file).check(project).findings, isEmpty);
+      expect(Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/$file').check(project).findings, isEmpty);
     });
   }
 
   test('SDK callbacks and explicit arguments can produce concrete returns from dynamic receivers', () {
-    final findings = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'sdk_concrete_returns.dart').check(project).findings;
+    final findings = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/sdk_concrete_returns.dart').check(project).findings;
     expect(
       findings.map((finding) => finding.message),
       unorderedEquals([
@@ -24,7 +24,7 @@ void main() {
   });
 
   final messages = Heimdall.code()
-      .publicSignaturesShouldNotUseDynamic(pathPattern: 'sdk_generic_returns.dart')
+      .publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/sdk_generic_returns.dart')
       .check(project)
       .findings
       .map((finding) => finding.message)

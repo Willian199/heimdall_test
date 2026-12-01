@@ -5,15 +5,51 @@ import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.d
 
 /// Builder for slice-based dependency rules.
 ///
-/// Slices are inferred from a path pattern containing `(*)`, such as
-/// `lib/src/features/(*)`.
+/// Paths are relative to the imported root. With the default `lib/` import,
+/// `features/(*)` groups `lib/features/login/...` into the `login` slice and
+/// `lib/features/account/...` into `account`. Files outside the pattern do not
+/// become slices; dependencies within the same slice are ignored.
+///
+/// Direct imports, exports and parts create edges to matching target files,
+/// including unused direct imports. Used types and top-level values also create
+/// edges through barrel imports to their declaring slices. An unused declaration
+/// merely reexported by an imported barrel does not create that additional edge.
+/// `part of` identifies ownership and does not create a reverse edge.
+///
+/// Each rule checks the project once, so its report's `checkedCount` is one,
+/// rather than the number of slices. No matching slices produces an empty graph
+/// and no findings; `allowEmpty()` does not validate whether the pattern matched.
 final class HeimdallSlices {
   /// Creates a slice builder using [pattern].
+  ///
+  /// The first `(*)` captures the slice name. If the pattern has no `(*)`, each
+  /// matching file's full relative path is its own slice identifier.
+  ///
+  /// `*` matches within one segment; `**` can match across directories. `(*)`
+  /// both matches and captures a nonempty segment. A trailing capture is a slice
+  /// root, so `features/(*)` includes files at every depth within each feature.
+  /// With a suffix, the whole pattern must match: `features/(*)/domain/*.dart`
+  /// selects files directly in `domain/`, whereas
+  /// `features/(*)/domain/**/*.dart` also includes nested files.
   const HeimdallSlices.matching(String pattern) : _pattern = pattern;
 
   final String _pattern;
 
   /// Builds a rule that reports dependency cycles between slices.
+  ///
+  /// A one-way dependency such as `login -> account` passes. A path returning to
+  /// its source, such as `login -> account -> login`, produces a finding containing
+  /// those slice names. Findings describe the cycle without an import location.
+  /// At most 100 cycles are reported; this is not an enumeration of every possible
+  /// cycle in the graph. To reject one-way edges too, use
+  /// [shouldNotDependOnEachOther].
+  ///
+  /// ```dart
+  /// Heimdall.slices('features/(*)')
+  ///     .shouldBeFreeOfCycles()
+  ///     .check(project)
+  ///     .assertNoFindings();
+  /// ```
   HeimdallRule<HeimdallProject> shouldBeFreeOfCycles() {
     return HeimdallRule(
       descriptionPrefix: 'Heimdall slices matching $_pattern',
@@ -37,7 +73,23 @@ final class HeimdallSlices {
     );
   }
 
-  /// Builds a rule that reports any dependency from one slice to another.
+  /// Rejects dependencies between different slices, except shared destinations.
+  ///
+  /// [sharedSlices] contains captured slice names, such as `shared`, rather than
+  /// source paths. A target in that list is permitted: `login -> shared` passes.
+  /// The exception applies only to destinations; `shared -> login` is still
+  /// rejected. Internal dependencies such as `login -> login` always pass.
+  ///
+  /// Each distinct forbidden source/target pair produces one finding, even when
+  /// several files introduce that edge. Findings name the two slices without
+  /// an import location. This method rejects even acyclic cross-slice access.
+  ///
+  /// ```dart
+  /// Heimdall.slices('features/(*)')
+  ///     .shouldNotDependOnEachOther(sharedSlices: ['shared'])
+  ///     .check(project)
+  ///     .assertNoFindings();
+  /// ```
   HeimdallRule<HeimdallProject> shouldNotDependOnEachOther({
     Iterable<String> sharedSlices = const [],
   }) {

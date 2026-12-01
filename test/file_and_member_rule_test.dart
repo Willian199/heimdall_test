@@ -701,7 +701,7 @@ void main() {
           .check(project);
       final files = Heimdall.files()
           .that()
-          .resideInPath('service.dart')
+          .resideInPath('**/service.dart')
           .should()
           .declareClass('UserService')
           .and()

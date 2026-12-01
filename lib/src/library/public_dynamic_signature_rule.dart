@@ -4,43 +4,80 @@ abstract final class _RegexPatterns {
   static final whitespace = RegExp(r'\s+');
 }
 
-/// Public signature hygiene checks for [HeimdallCodeSight].
+/// Checks public API signatures through `Heimdall.code()`.
+///
+/// Public signatures include written types and types inferred for public
+/// declarations. This check uses the imported AST and visible reference sources;
+/// it does not require a successful build or a resolved analyzer session.
 extension HeimdallPublicDynamicSignatureRule on HeimdallCodeSight {
-  /// Ensures public declarations in [pathPattern] do not expose `dynamic`.
+  /// Reports public signatures that expose explicit or inferred `dynamic`.
   ///
-  /// Raw generics are resolved from visible declarations, including allowlisted
-  /// SDK/package consultation sources, respecting prefixes, import/export
-  /// combinators and reexports. Omitted arguments use the declaration's bounds.
-  /// Mixin applications first infer arguments from their `on` constraints,
-  /// using the superclass and preceding mixins with hierarchy substitutions.
-  /// [externalGenericTypeNames] adds names such as `Bloc` or `Response` whose
-  /// omitted arguments should count as dynamic. Unqualified names also match
-  /// prefixed uses; use `http.Response` to restrict a name to that prefix.
-  /// Reference sources are read lazily and never become validation subjects.
-  /// Local declarations and lexical type parameters take precedence.
-  /// Wildcard parameters are always ignored, including explicit annotations.
+  /// **Selection.** [pathPattern] selects files relative to the imported root,
+  /// defaulting to all imported files. Checks public top-level functions,
+  /// variables, type aliases and type declarations. For selected types, checks
+  /// public fields, method/getter returns and method/constructor parameters,
+  /// together with type annotations in their declaration headers. Private
+  /// top-level declarations and private members are excluded. Wildcard parameters
+  /// named `_` are ignored even when explicitly annotated `dynamic`.
+  ///
+  /// **What fails.** Includes signatures such as `dynamic load()`,
+  /// `void save(value)` and `List<dynamic> get values`. A raw `List` can also
+  /// expose `dynamic` through an omitted type argument; explicit `List<String>`
+  /// does not fail for that reason. A type parameter or a bound can change the
+  /// result, so omitted arguments are not automatically classified as `dynamic`.
   /// Unannotated top-level functions and non-overriding methods/getters expose
-  /// dynamic returns; Dart does not infer their signatures from their bodies.
-  /// Body inference applies to closures and local functions instead.
-  /// Local inference is conservative: unknown types do not produce findings.
-  /// It follows visible local imports and exports, class members, collection
-  /// elements, common SDK collection/Future/Stream returns, indexing,
-  /// await/yield, and direct generic argument inference. It does not
-  /// perform full analyzer type resolution or flow-sensitive promotion.
+  /// dynamic returns even when their bodies return typed literals. Overridden
+  /// signatures can inherit types from visible parent declarations.
   ///
-  /// Use [ignoredPathPatterns] to skip generated, legacy, or intentionally
-  /// dynamic files. Patterns use the same semantics as [pathMatches]; a pattern
-  /// without `.dart` also matches the same path with `.dart` appended.
+  /// **Declaration exclusions.** [ignoredPathPatterns] excludes matching files.
+  /// Uses [pathMatches]; a pattern without `.dart` is also tried with `.dart`
+  /// appended. [ignoredDeclarationNames] excludes exact public top-level names,
+  /// and [ignoredDeclarationNamePatterns] excludes names matched by `hasMatch`.
+  /// For a declaration such as `var first = ..., second = ...`, variable names
+  /// are considered separately. These name exclusions do not select individual
+  /// members inside a retained class; excluding the class excludes its members.
   ///
-  /// Use [ignoredDeclarationNames] and [ignoredDeclarationNamePatterns] to skip
-  /// specific public declarations inside otherwise validated files.
+  /// **Type exclusions.** [ignoredTypes] exempts written type signatures,
+  /// including nested occurrences. `{'Map<String, dynamic>'}` exempts that
+  /// signature, including its nullable form. A bare name such as `Map` exempts
+  /// all its type arguments. Whitespace and outer nullability are ignored, but
+  /// import prefixes and supplied arguments must match: `core.Map` differs from
+  /// `Map`. These entries are signatures, not regular expressions or semantic
+  /// type-equivalence queries.
   ///
-  /// [ignoredTypes] exempts written type signatures, including nested
-  /// occurrences, for example `{'Map<String, dynamic>'}`. Whitespace and outer
-  /// nullability are ignored. A name alone, such as `Map` or `List`, exempts all
-  /// its type arguments. Import prefixes still must match (`core.Map` differs
-  /// from `Map`), as must type arguments when supplied. This is not a wildcard
-  /// or semantic type-equivalence match.
+  /// **Reference libraries.** Omitted generic arguments are resolved from visible
+  /// declarations and their bounds, respecting prefixes, import/export
+  /// combinators, reexports and lexical type parameters. Mixin arguments can be
+  /// inferred from `on` constraints using the superclass and preceding mixins.
+  /// SDK and package sources are consulted only when permitted by the importer's
+  /// [ReferenceImportOptions]. Consultation is lazy and does not add those sources
+  /// as validation subjects.
+  ///
+  /// [externalGenericTypeNames] is a fallback for unresolved generic types: an
+  /// omitted argument list on a listed type counts as `dynamic`. `Response`
+  /// matches both `Response` and `http.Response`; `http.Response` restricts the
+  /// fallback to that prefix. This does not load that library or override a
+  /// visible local declaration or type parameter.
+  ///
+  /// **Limits.** Local inference follows supported variable initializers,
+  /// closures, imported values, members and common SDK collection/Future/Stream
+  /// operations. Unknown types produce no finding; a passing report therefore
+  /// does not prove that every public type was resolved. This is a signature
+  /// check, not a ban on `dynamic` in private implementation code or a replacement
+  /// for full analyzer type checking. `checkedCount` counts selected top-level
+  /// declarations, not each checked member or exposed type.
+  ///
+  /// ```dart
+  /// Heimdall.code()
+  ///     .publicSignaturesShouldNotUseDynamic(
+  ///       pathPattern: 'api/**',
+  ///       ignoredPathPatterns: ['api/legacy/**'],
+  ///       ignoredTypes: {'Map<String, dynamic>'},
+  ///       externalGenericTypeNames: ['Response'],
+  ///     )
+  ///     .check(project)
+  ///     .assertNoFindings();
+  /// ```
   HeimdallRule<HeimdallDeclaration> publicSignaturesShouldNotUseDynamic({
     String pathPattern = '**',
     List<String> ignoredPathPatterns = const [],

@@ -69,7 +69,7 @@ void main() {
         basicFixture,
       );
 
-      final result = Heimdall.classes().that().resideInPath('data').should().haveTypeNameEndingWith('Repository').check(project);
+      final result = Heimdall.classes().that().resideInPath('**/data/**').should().haveTypeNameEndingWith('Repository').check(project);
 
       expect(result.checkedCount, 1);
       expect(result.findings, isEmpty);
@@ -120,7 +120,7 @@ void main() {
 
       final result = Heimdall.classes()
           .that()
-          .resideInPath('repository')
+          .resideInPath('**/repository/**')
           .and()
           .not()
           .haveTypeNameEndingWith('RepositoryImpl')

@@ -1,0 +1,3 @@
+name: layer_self_access
+environment:
+  sdk: ^3.11.0

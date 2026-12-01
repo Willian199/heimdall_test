@@ -14,7 +14,7 @@ import 'package:path/path.dart' as p;
 /// ```dart
 /// final project = const HeimdallFileImporter().importPath();
 ///
-/// for (final declaration in project.declarationsInPath('feature')) {
+/// for (final declaration in project.declarationsInPath('feature/**')) {
 ///   print('${declaration.name} in ${declaration.relativePath}');
 /// }
 /// ```

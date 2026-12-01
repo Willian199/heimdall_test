@@ -3,6 +3,10 @@ import 'package:heimdall_test/src/library/layers/layer_configuration.dart';
 import 'package:meta/meta.dart';
 
 /// Fluent step used to assign path patterns to a layer.
+///
+/// Obtained from `Heimdall.layers().layer(name)`. Calling [definedBy] registers
+/// the layer and returns the same builder so definitions and access restrictions
+/// can be chained. Naming a layer alone does not assign files to it.
 final class HeimdallLayerDefinition {
   /// Creates a definition step sharing its originating builder's configuration.
   @internal
@@ -12,9 +16,48 @@ final class HeimdallLayerDefinition {
   final LayerConfiguration _configuration;
   final String _name;
 
-  /// Defines the layer by source path patterns.
+  /// Assigns declarations to this layer when their file matches any pattern.
   ///
-  /// Redefining a layer replaces its patterns without changing matching order.
+  /// Paths are relative to the imported root. With the default `lib/` import,
+  /// `domain/**` includes `lib/domain/user.dart`. Multiple patterns form a union:
+  /// `['domain/**', 'shared/contracts/**']` assigns both paths to this layer.
+  /// Every declaration in a matched file receives the same layer assignment.
+  /// A literal pattern uses equality: `domain/user.dart` selects that file,
+  /// while `domain` does not select files below `domain/`; use `domain/**`.
+  ///
+  /// `*` stays within one path segment; `**` can include subdirectories. `**/`
+  /// also allows zero directory levels, so `data/**/*.dart` includes both
+  /// `data/user.dart` and `data/models/user.dart`.
+  ///
+  /// | Pattern | Files selected with the default `lib/` import |
+  /// | --- | --- |
+  /// | `*.dart` | Only Dart files directly in `lib/` |
+  /// | `**/*.dart` | Dart files in `lib/` and all its subdirectories |
+  /// | `data/*.dart` | Dart files directly in `lib/data/` |
+  /// | `data/**/*.dart` | Dart files in `lib/data/` and all its subdirectories |
+  /// | `data/repositories/**` | All imported files below `lib/data/repositories/` |
+  ///
+  /// Thus `.layer('Public').definedBy(['*.dart'])` does not capture files under
+  /// `domain/`, `data/` or `features/`. Defining it first with `['**/*.dart']`
+  /// would capture every imported Dart file before later layers could match it.
+  /// The complete pattern syntax
+  /// is documented on `pathMatches` in `mapper/importer/path_matcher.dart`.
+  ///
+  /// If several layers match, the first declared matching layer wins. Redefining
+  /// this layer replaces its patterns without changing its original position.
+  /// An empty list assigns no files. Patterns select already imported files;
+  /// they do not import excluded files or verify that the layer is nonempty.
+  ///
+  /// ```dart
+  /// Heimdall.layers()
+  ///     .layer('Domain')
+  ///     .definedBy(['domain/**', 'shared/contracts/**'])
+  ///     .whereLayer('Domain')
+  ///     .mayOnlyAccessItself()
+  ///     .asRule()
+  ///     .check(project)
+  ///     .assertNoFindings();
+  /// ```
   HeimdallLayers definedBy(List<String> pathPatterns) {
     _configuration.pathsByLayer[_name] = pathPatterns;
     return _builder;

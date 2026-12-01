@@ -27,7 +27,7 @@ void main() {
 
         final domainServices = Heimdall.classes()
             .that()
-            .resideInPath('domain')
+            .resideInPath('**/domain/**')
             .and()
             .haveTypeNameEndingWith('Service')
             .should()
@@ -35,15 +35,15 @@ void main() {
             .check(project);
         final domainOrPresentation = Heimdall.classes()
             .that()
-            .resideInPath('domain')
+            .resideInPath('**/domain/**')
             .or()
-            .resideInPath('presentation')
+            .resideInPath('**/presentation/**')
             .should()
             .bePublic()
             .check(project);
         final outsideData = Heimdall.classes()
             .that()
-            .resideOutsideOfPath('data')
+            .resideOutsideOfPath('**/data/**')
             .and()
             .satisfy(
               HeimdallPredicate(
@@ -52,9 +52,14 @@ void main() {
               ),
             )
             .should()
-            .resideOutsideOfPath('data')
+            .resideOutsideOfPath('**/data/**')
             .check(project);
-        final noRepositoriesInData = Heimdall.noClasses().that().haveTypeNameEndingWith('Repository').should().resideInPath('data').check(project);
+        final noRepositoriesInData = Heimdall.noClasses()
+            .that()
+            .haveTypeNameEndingWith('Repository')
+            .should()
+            .resideInPath('**/data/**')
+            .check(project);
 
         expect(domainServices.checkedCount, 1);
         expect(domainServices.findings, isEmpty);
@@ -69,11 +74,11 @@ void main() {
         expect(noRepositoriesInData.findings, hasLength(10));
         expect(
           noRepositoriesInData.findings.map((finding) => finding.message),
-          everyElement(contains('must not reside in path data')),
+          everyElement(contains('must not reside in path **/data/**')),
         );
         expect(
           noRepositoriesInData.description,
-          'no classes that have type name ending with Repository should reside in path data',
+          'no classes that have type name ending with Repository should reside in path **/data/**',
         );
       },
     );
@@ -121,7 +126,7 @@ void main() {
       final noRepositoryFiles = Heimdall.noFiles().should().haveNameEndingWith('repository.dart').check(project);
       final publicUseCases = Heimdall.classes()
           .that()
-          .resideInPath('use_case')
+          .resideInPath('**/use_case/**')
           .and()
           .arePublic()
           .should()
@@ -134,7 +139,7 @@ void main() {
       );
       expect(
         publicUseCases.description,
-        'classes that (reside in path use_case and are public) should have type name ending with UseCase',
+        'classes that (reside in path **/use_case/** and are public) should have type name ending with UseCase',
       );
       expect(
         noRepositoryFiles.findings,
@@ -164,15 +169,15 @@ void main() {
 
         final sourceCombination = Heimdall.files()
             .that()
-            .resideInPath('user_repository.dart')
+            .resideInPath('**/user_repository.dart')
             .or()
-            .resideInPath('user_controller.dart')
+            .resideInPath('**/user_controller.dart')
             .should()
             .containAnySource(['repository.find()', 'service.normalize'])
             .check(project);
         final chainedFileConditions = Heimdall.files()
             .that()
-            .resideInPath('user_repository.dart')
+            .resideInPath('**/user_repository.dart')
             .should()
             .containSource('service.normalize')
             .or()
@@ -180,7 +185,7 @@ void main() {
             .check(project);
         final negatedFileCondition = Heimdall.files()
             .that()
-            .resideInPath('user_repository.dart')
+            .resideInPath('**/user_repository.dart')
             .should()
             .containSource('missing snippet')
             .or()
@@ -189,20 +194,20 @@ void main() {
             .check(project);
         final externalExport = Heimdall.files()
             .that()
-            .resideInPath('barrel.dart')
+            .resideInPath('**/barrel.dart')
             .should()
             .exportUri('package:external/external.dart')
             .check(project);
         final forbiddenImport = Heimdall.files()
             .that()
-            .resideInPath('barrel.dart')
+            .resideInPath('**/barrel.dart')
             .should()
             .not()
             .importUriMatching(_RegexPatterns.packageExternal)
             .check(project);
         final missingFile = Heimdall.noFiles().that().resideInPath('missing.dart').should().allowEmpty().exist().check(project);
         final absentLegacyFolder = Heimdall.files().that().resideInPath('..usecase..').shouldNotExist().allowEmpty().check(project);
-        final existingFileShouldNotExist = Heimdall.files().that().resideInPath('barrel.dart').shouldNotExist().check(project);
+        final existingFileShouldNotExist = Heimdall.files().that().resideInPath('**/barrel.dart').shouldNotExist().check(project);
         final parse = Heimdall.code().shouldParse().check(project);
 
         expect(sourceCombination.checkedCount, 2);
@@ -229,13 +234,13 @@ void main() {
       () {
         final project = importProject();
         final reports = [
-          Heimdall.noFiles().that().resideInPath('lib').should().callMethodWithArguments('print', receiver: '').check(project),
-          Heimdall.noFiles().that().resideInPath('lib').should().callConstructorWithArguments('Container', exactArguments: true).check(project),
-          Heimdall.noFiles().that().resideInPath('lib').should().containSourceMatching(_RegexPatterns.objectExtension).check(project),
-          Heimdall.noFiles().that().resideInPath('lib').should().containSourceMatching(_RegexPatterns.privateWidgetFunction).check(project),
+          Heimdall.noFiles().that().resideInPath('lib/**').should().callMethodWithArguments('print', receiver: '').check(project),
+          Heimdall.noFiles().that().resideInPath('lib/**').should().callConstructorWithArguments('Container', exactArguments: true).check(project),
+          Heimdall.noFiles().that().resideInPath('lib/**').should().containSourceMatching(_RegexPatterns.objectExtension).check(project),
+          Heimdall.noFiles().that().resideInPath('lib/**').should().containSourceMatching(_RegexPatterns.privateWidgetFunction).check(project),
           Heimdall.noFiles()
               .that()
-              .resideInPath('lib')
+              .resideInPath('lib/**')
               .should()
               .containSourceMatching(
                 _RegexPatterns.platformNameComparison,
@@ -243,7 +248,7 @@ void main() {
               .check(project),
           Heimdall.noFiles()
               .that()
-              .resideInPath('lib')
+              .resideInPath('lib/**')
               .should()
               .containSourceMatching(
                 _RegexPatterns.platformCheck,
@@ -361,7 +366,7 @@ void main() {
 
         final dataMustNotDependOnDomain = Heimdall.classes()
             .that()
-            .resideInPath('data')
+            .resideInPath('**/data/**')
             .should()
             .notDependOnClassesThat(
               HeimdallPredicate(
@@ -506,7 +511,7 @@ void main() {
 
         final result = Heimdall.code()
             .publicSignaturesShouldNotUseDynamic(
-              pathPattern: 'dynamic_signature.dart',
+              pathPattern: '**/dynamic_signature.dart',
             )
             .check(project);
 
@@ -597,14 +602,14 @@ void main() {
 
       final ignoredByPath = Heimdall.code()
           .publicSignaturesShouldNotUseDynamic(
-            pathPattern: 'dynamic_signature.dart',
-            ignoredPathPatterns: [r'domain\dynamic_signature'],
+            pathPattern: '**/dynamic_signature.dart',
+            ignoredPathPatterns: [r'**/domain\dynamic_signature'],
           )
           .allowEmpty()
           .check(project);
       final ignoredByDeclaration = Heimdall.code()
           .publicSignaturesShouldNotUseDynamic(
-            pathPattern: 'dynamic_signature.dart',
+            pathPattern: '**/dynamic_signature.dart',
             ignoredDeclarationNames: {'DynamicAlias'},
             ignoredDeclarationNamePatterns: [_RegexPatterns.startsWithLegacy],
           )

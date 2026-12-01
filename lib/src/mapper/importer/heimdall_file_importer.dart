@@ -13,7 +13,7 @@ import 'package:path/path.dart' as p;
 ///   importOptions: [ExcludeTestsImportOption()],
 /// ).importPath();
 ///
-/// final report = Heimdall.classes().should().resideInPath('lib').check(project);
+/// Heimdall.code().shouldParse().check(project).assertNoFindings();
 /// ```
 final class HeimdallFileImporter {
   /// Creates a Dart source importer.

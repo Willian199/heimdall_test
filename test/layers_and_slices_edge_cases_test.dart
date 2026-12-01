@@ -36,7 +36,7 @@ void main() {
           .asRule()
           .check(project);
 
-      expect(report.checkedCount, greaterThan(0));
+      expect(report.checkedCount, 1);
       expect(
         report.findings,
         unorderedMatches([

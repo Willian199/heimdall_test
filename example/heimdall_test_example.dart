@@ -62,6 +62,10 @@ void main() {
     });
 
     test('keeps source layers depending in the expected direction', () {
+      // Every defined layer must match imported files. A missing path produces
+      // a finding alongside dependency violations. For an optional layer, use
+      // .layer('Optional').allowEmpty().definedBy(['optional/**']).
+      // Register each name once, combining its patterns in one definedBy call.
       Heimdall.layers()
           .layer('Public')
           .definedBy(['*.dart'])
@@ -72,7 +76,7 @@ void main() {
           .layer('Util')
           .definedBy(['src/util/**'])
           .layer('Dsl')
-          .definedBy(['src/dsl.dart', 'src/heimdall.dart', 'src/dsl/**'])
+          .definedBy(['src/heimdall.dart'])
           .layer('Library')
           .definedBy(['src/library_rules.dart', 'src/library/**'])
           .layer('Plugins')

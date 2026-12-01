@@ -353,6 +353,21 @@ Heimdall.layers()
     .assertNoFindings();
 ```
 
+Every defined layer must match at least one imported file. An unmatched layer produces a finding naming the layer, its patterns and the imported root, even if other layers match. `check(project)` returns these findings alongside dependency violations; `assertNoFindings()` fails the test.
+
+For an explicitly optional layer, call `allowEmpty()` before `definedBy`:
+
+```dart
+Heimdall.layers()
+    .layer('Domain').definedBy(['domain/**'])
+    .layer('Infrastructure').allowEmpty().definedBy(['data/**'])
+    .asRule()
+    .check(project)
+    .assertNoFindings();
+```
+
+Only Infrastructure may be empty in this example. Its dependency constraints still apply when files exist. Matching uses imported files, including files with only exports or no declarations. At least one pattern must match; overlapping patterns may match the same file while declaration assignment still follows the first matching layer. Calling `allowEmpty()` after `asRule()` does not permit an individual required layer to be empty.
+
 ### Access within the same layer
 
 "Itself" means the selected layer. For example, `lib/domain/user.dart` using `UserId` imported from `lib/domain/user_id.dart` creates a `Domain -> Domain` dependency. `mayOnlyAccessItself()` permits that dependency; `mayNotAccessItself()` rejects it.

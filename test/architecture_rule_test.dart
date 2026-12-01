@@ -9,7 +9,7 @@ void main() {
       );
     }
 
-    test('layer rules only count declarations assigned to layers', () {
+    test('layer rules check the project and only evaluate dependencies from declared layers', () {
       final project = importArchitectureFixture('layer_assignment');
 
       final result = Heimdall.layers()
@@ -23,8 +23,8 @@ void main() {
           .asRule()
           .check(project);
 
-      // Includes the top-level createRepository function in the Data layer.
-      expect(result.checkedCount, 4);
+      // The project is the subject, including top-level declarations in layers.
+      expect(result.checkedCount, 1);
       expect(result.findings, isEmpty);
     });
 
@@ -42,7 +42,7 @@ void main() {
           .asRule()
           .check(project);
 
-      expect(result.checkedCount, 4);
+      expect(result.checkedCount, 1);
       expect(result.findings, hasLength(1));
       expect(
         result.findings.single.message,
@@ -301,7 +301,7 @@ void main() {
           .as('Layered architecture (View -> Cubit -> UseCase -> Repository -> Service)')
           .check(project);
 
-      expect(result.checkedCount, 8);
+      expect(result.checkedCount, 1);
       expect(result.findings, hasLength(8));
       expect(
         result.findings.map((finding) => finding.message),
@@ -440,7 +440,7 @@ void main() {
             .check(project);
 
         expect(project.files, hasLength(4));
-        expect(layers.checkedCount, 4);
+        expect(layers.checkedCount, 1);
         expect(layers.findings, isEmpty);
         expect(views.findings, isEmpty);
         expect(viewModels.findings, isEmpty);

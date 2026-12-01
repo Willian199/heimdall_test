@@ -112,16 +112,11 @@ void main() {
     });
 
     test('layer definitions accept literal fragments for directory contents', () {
-      final builder = Heimdall.layers().layer('Domain').definedBy(['domain']);
-      final rule = builder.asRule();
-
-      expect(rule.check(project).checkedCount, 2);
-      rule.check(project).assertNoFindings();
-
-      builder.layer('Domain').definedBy(['domain/**']);
-      final report = rule.check(project);
-      expect(report.checkedCount, 2);
-      report.assertNoFindings();
+      for (final pattern in ['domain', 'domain/**']) {
+        final report = Heimdall.layers().layer('Domain').definedBy([pattern]).asRule().check(project);
+        expect(report.checkedCount, 1);
+        report.assertNoFindings();
+      }
     });
 
     test('layer definitions can select individual files by path fragments', () {
@@ -135,7 +130,7 @@ void main() {
           .asRule()
           .check(project);
 
-      expect(report.checkedCount, 2);
+      expect(report.checkedCount, 1);
       report.assertNoFindings();
     });
   });

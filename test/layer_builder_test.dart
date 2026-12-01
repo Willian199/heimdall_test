@@ -25,8 +25,19 @@ void main() {
     domainGate.mayOnlyBeAccessedByLayers(['Other']);
 
     final report = builder.asRule().check(project);
-    expect(report.checkedCount, 3);
+    expect(report.checkedCount, 1);
     expect(report.findings.single.message, 'Profile in layer UI may not access Domain via ../domain/model.dart');
+  });
+
+  test('deferred definitions use pattern registration order instead of naming order', () {
+    final builder = Heimdall.layers();
+    final fallback = builder.layer('Fallback');
+    builder.layer('UI').definedBy(['ui/**']);
+    fallback.definedBy(['**']);
+    builder.whereLayer('UI').mayNotAccessAnyLayer();
+
+    final report = builder.asRule().check(project);
+    expect(report.findings.single.message, contains('Profile in layer UI may not access Fallback'));
   });
 
   test('assigns overlapping paths to the first declared matching layer', () {
@@ -44,14 +55,14 @@ void main() {
         .asRule()
         .check(project);
 
-    expect(report.checkedCount, 3);
+    expect(report.checkedCount, 1);
     expect(report.findings, isEmpty);
   });
 
-  test('redefining layer paths preserves the original matching order', () {
+  test('rejects duplicate registrations without changing the original assignments', () {
     final builder = Heimdall.layers()
         .layer('Domain')
-        .definedBy(['unused/**'])
+        .definedBy(['ui/**'])
         .layer('Fallback')
         .definedBy(['domain/**'])
         .layer('UI')
@@ -59,13 +70,17 @@ void main() {
         .whereLayer('UI')
         .mayOnlyAccessLayers(['Fallback']);
     final rule = builder.asRule();
+    // Domain initially owns UI's files; both patterns match existing files.
     expect(rule.check(project).findings, isEmpty);
 
-    builder.layer('Domain').definedBy(['domain/**']);
+    expect(
+      () => builder.layer('Domain').definedBy(['domain/**']),
+      throwsA(isA<ArgumentError>().having((error) => error.invalidValue, 'duplicate name', 'Domain')),
+    );
 
     final report = rule.check(project);
-    expect(report.checkedCount, 3);
-    expect(report.findings.single.message, contains('Profile in layer UI may not access Domain'));
+    expect(report.checkedCount, 1);
+    report.assertNoFindings();
   });
 
   test('existing rules observe layers and constraints added to their builder', () {
@@ -78,7 +93,7 @@ void main() {
     builder.whereLayer('UI').mayNotAccessAnyLayer();
 
     final report = rule.check(project);
-    expect(report.checkedCount, 3);
+    expect(report.checkedCount, 1);
     expect(report.findings.single.message, contains('Profile in layer UI may not access Domain'));
   });
 

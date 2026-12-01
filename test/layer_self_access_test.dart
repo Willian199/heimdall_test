@@ -61,7 +61,7 @@ void main() {
       scenario.configure(gate);
 
       final report = builder.asRule().check(project);
-      expect(report.checkedCount, 6);
+      expect(report.checkedCount, 1);
       expect(report.findings.map((finding) => finding.message), unorderedEquals(scenario.expected));
       for (final finding in report.findings) {
         final isIncoming = finding.message == incoming;
@@ -85,7 +85,7 @@ void main() {
         .asRule()
         .check(project);
 
-    expect(report.checkedCount, 6);
+    expect(report.checkedCount, 1);
     expect(report.findings, isEmpty);
   });
 
@@ -167,7 +167,7 @@ void main() {
       final rule = builder.asRule();
       builder.layer('Infrastructure').definedBy(['data/**']);
 
-      expect(rule.check(project).checkedCount, 6);
+      expect(rule.check(project).checkedCount, 1);
       expect(rule.check(project).findings.single.message, internal);
     });
   }

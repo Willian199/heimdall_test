@@ -15,6 +15,33 @@ final class HeimdallLayerDefinition {
   final HeimdallLayers _builder;
   final LayerConfiguration _configuration;
   final String _name;
+  List<String> _pathPatterns = const [];
+  bool _allowsEmpty = false;
+
+  /// Patterns assigned to this layer by [definedBy].
+  @internal
+  List<String> get pathPatterns => _pathPatterns;
+
+  /// Whether this layer's patterns may match no imported files.
+  @internal
+  bool get allowsEmpty => _allowsEmpty;
+
+  /// Allows this layer's patterns to match no imported files.
+  ///
+  /// Layers require at least one matching file by default. Call this before
+  /// [definedBy] to make only this layer optional. Dependency restrictions still
+  /// apply whenever its files exist.
+  ///
+  /// ```dart
+  /// Heimdall.layers()
+  ///     .layer('Infrastructure')
+  ///     .allowEmpty()
+  ///     .definedBy(['data/**']);
+  /// ```
+  HeimdallLayerDefinition allowEmpty() {
+    _allowsEmpty = true;
+    return this;
+  }
 
   /// Assigns declarations to this layer when their file matches any pattern.
   ///
@@ -48,10 +75,16 @@ final class HeimdallLayerDefinition {
   /// The complete pattern syntax
   /// is documented on `pathMatches` in `mapper/importer/path_matcher.dart`.
   ///
-  /// If several layers match, the first declared matching layer wins. Redefining
-  /// this layer replaces its patterns without changing its original position.
-  /// An empty list assigns no files. Patterns select already imported files;
-  /// they do not import excluded files or verify that the layer is nonempty.
+  /// If several layers match, the first declared matching layer wins.
+  /// Copies [pathPatterns] and registers this layer's name exactly once.
+  /// Throws [ArgumentError] if the name is already registered, including when
+  /// calling [definedBy] twice on the same definition. Supply all of a layer's
+  /// patterns in one call.
+  /// An empty list assigns no files. When checking the rule, at least one
+  /// pattern must match an imported file unless [allowEmpty] was called.
+  /// Patterns do not import excluded files. Files without declarations count
+  /// as matches, and overlapping layers can match the same file even though
+  /// declarations are assigned only to the first matching layer.
   ///
   /// ```dart
   /// Heimdall.layers()
@@ -64,7 +97,11 @@ final class HeimdallLayerDefinition {
   ///     .assertNoFindings();
   /// ```
   HeimdallLayers definedBy(List<String> pathPatterns) {
-    _configuration.pathsByLayer[_name] = pathPatterns;
+    if (_configuration.layers.containsKey(_name)) {
+      throw ArgumentError.value(_name, 'name', 'A layer with this name has already been defined.');
+    }
+    _pathPatterns = List.unmodifiable(pathPatterns);
+    _configuration.layers[_name] = this;
     return _builder;
   }
 }

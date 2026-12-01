@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **Breaking change:** Layer definitions require matching imported files by default. Use `.layer(name).allowEmpty().definedBy(...)` for an optional layer. Registering a layer name more than once throws `ArgumentError`. `HeimdallLayers.asRule()` now returns `HeimdallRule<HeimdallProject>`, reports missing layers alongside dependency findings, and counts the project once (`checkedCount == 1`).
 - Resolve [#20](https://github.com/Willian199/heimdall_test/issues/20): add `mayOnlyAccessItself()`, `mayNotAccessItself()`, `mayOnlyBeAccessedByItself()` and `mayNotBeAccessedByItself()` to layer rules, preserving existing restrictions and clarifying internal access in documentation and examples.
 - Support percent-encoded local URIs, nested package identity and language context, and directory pruning through `ExcludeDirectoriesImportOption` and test exclusions.
 - Correct dependency resolution through cyclic exports and preserve inherited generic signatures from external libraries and conditional imports, including aliases and `super` parameters.

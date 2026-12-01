@@ -241,11 +241,7 @@ void main() {
           .layer('Util')
           .definedBy(['src/util/(**)'])
           .layer('Dsl')
-          .definedBy([
-            'src/dsl.dart',
-            'src/heimdall.dart',
-            'src/dsl/(**)',
-          ])
+          .definedBy(['src/heimdall.dart'])
           .layer('Library')
           .definedBy(['src/library_rules.dart', 'src/library/(**)'])
           .layer('Plugins')

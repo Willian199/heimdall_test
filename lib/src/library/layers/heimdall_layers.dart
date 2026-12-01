@@ -35,6 +35,9 @@ final class HeimdallLayers {
   /// When path patterns overlap, the first declared matching layer wins.
   /// Complete the definition with `definedBy(...)`; [whereLayer] alone does not
   /// define paths or check that a named layer exists.
+  /// Each defined layer must match at least one imported file. Use
+  /// `.layer(name).allowEmpty().definedBy(...)` to make that layer optional.
+  /// Each name can be registered only once; `definedBy(...)` rejects duplicates.
   HeimdallLayerDefinition layer(String name) => HeimdallLayerDefinition.internal(this, _configuration, name);
 
   /// Ignores dependencies whose target is not assigned to any declared layer.
@@ -70,9 +73,15 @@ final class HeimdallLayers {
   /// Rules share this builder's configuration. Later layer definitions, access
   /// constraints and dependency-scope changes remain visible when checking them.
   ///
-  /// The report's `checkedCount` counts declarations assigned to layers. A layer
-  /// with no declarations does not fail independently; with no assigned
-  /// declarations at all, the rule follows the usual empty-selection policy.
+  /// Checks the project once, so the report's `checkedCount` is one. Reports
+  /// a finding for each required layer matching no imported files, including
+  /// its name, patterns and the imported root. Files without declarations count
+  /// as matches. A builder without any defined layers also produces a finding.
+  ///
+  /// No declarations are required when all layers are optional or matching
+  /// files contain only directives. The rule's `allowEmpty()` and the global
+  /// empty-selection setting do not bypass the required-layer validation;
+  /// use the layer definition's `allowEmpty()`.
   ///
   /// Findings identify the import introducing the dependency, including the
   /// owning library's import when a reference occurs in a `part` file. Repeated
@@ -80,18 +89,55 @@ final class HeimdallLayers {
   /// URI branch to the same destination layer produce one finding, even if
   /// several constraints reject them. Another source declaration can produce its
   /// own finding for the same import.
-  HeimdallRule<HeimdallDeclaration> asRule() {
+  HeimdallRule<HeimdallProject> asRule() {
     final evaluator = LayerRuleEvaluator(_configuration);
     return HeimdallRule(
       descriptionPrefix: 'Heimdall layer sight',
-      selector: evaluator.selectDeclarations,
+      selector: (project) => [project],
       predicate: const HeimdallPredicate(
-        'declarations in declared layers',
+        'imported project',
         _alwaysLayerCandidate,
       ),
-      condition: HeimdallCondition('satisfy layer constraints', evaluator.checkDeclaration),
+      condition: HeimdallCondition('satisfy layer constraints', (item, project) {
+        final findings = [
+          ..._emptyLayerFindings(project),
+          for (final declaration in evaluator.selectDeclarations(project)) ...evaluator.checkDeclaration(declaration, project).findings,
+        ];
+        return HeimdallFindings(
+          subject: item,
+          passed: findings.isEmpty,
+          findings: findings,
+        );
+      }),
     );
+  }
+
+  Iterable<HeimdallValidationInfo> _emptyLayerFindings(HeimdallProject project) sync* {
+    if (_configuration.layers.isEmpty) {
+      yield const HeimdallValidationInfo(
+        message: 'No layers have been defined. Use layer(name).definedBy(...) before checking a layer rule.',
+      );
+      return;
+    }
+
+    for (final entry in _configuration.layers.entries) {
+      if (entry.value.allowsEmpty) {
+        continue;
+      }
+      final matchesFile = project.files.any(
+        (file) => entry.value.pathPatterns.any((pattern) => pathMatches(file.relativePath, pattern)),
+      );
+      if (!matchesFile) {
+        yield HeimdallValidationInfo(
+          message:
+              'Layer "${entry.key}" matched no imported files. '
+              'Patterns: ${entry.value.pathPatterns}. Imported root: "${project.rootPath}". '
+              'Check the patterns and importer exclusions, '
+              'or use layer(name).allowEmpty().definedBy(...) for an optional layer.',
+        );
+      }
+    }
   }
 }
 
-bool _alwaysLayerCandidate(HeimdallDeclaration item, HeimdallProject _) => true;
+bool _alwaysLayerCandidate(HeimdallProject item, HeimdallProject _) => true;

@@ -636,7 +636,7 @@ void main() {
       expect(neverParameterMethods.findings, isEmpty);
       expect(nullableParameterMethods.findings, isEmpty);
       expect(externalParameterMethods.findings, isEmpty);
-      expect(cubitFields.checkedCount, 3);
+      expect(cubitFields.checkedCount, 4);
       expect(cubitFields.findings, isEmpty);
       expect(assignableCubitFields.checkedCount, 4);
       expect(assignableCubitFields.findings, isEmpty);

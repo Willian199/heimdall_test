@@ -6,8 +6,9 @@ import 'package:heimdall_test/src/core/heimdall_validation_info.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_project.dart';
-import 'package:heimdall_test/src/util/extension/assignability/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/class_member_extension.dart';
+import 'package:heimdall_test/src/util/type_assignability.dart';
+import 'package:heimdall_test/src/util/type_use.dart';
 
 /// Creates a predicate that applies [test] to a member's declared field type name.
 HeimdallPredicate<HeimdallMember> memberDeclaredTypeNamePredicate(
@@ -85,10 +86,14 @@ bool memberDeclaredTypeIsAssignableTo(
   String typeName,
   HeimdallProject project,
 ) {
-  final declaredTypeName = member.node is FieldDeclaration ? (member.node as FieldDeclaration).fields.type?.toSource() : null;
-  if (declaredTypeName == null) {
+  final declaredType = member.node is FieldDeclaration ? (member.node as FieldDeclaration).fields.type : null;
+  if (declaredType == null) {
     return false;
   }
 
-  return member.owner.instantiatedTypeIsAssignableTo(declaredTypeName, typeName, project);
+  return TypeAssignability.isAssignableTypeUse(
+    TypeUse.fromAnnotation(declaredType, member.owner),
+    TypeUse.parse(typeName, member.owner),
+    project,
+  );
 }

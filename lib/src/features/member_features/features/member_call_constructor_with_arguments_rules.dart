@@ -11,6 +11,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) => satisfy(
     _matches(
       typeName,
@@ -18,6 +19,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
+      strictNullability: strictNullability,
     ),
   );
 
@@ -28,6 +30,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) => satisfy(
     _matches(
       typeName,
@@ -35,6 +38,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
+      strictNullability: strictNullability,
       prohibited: true,
     ),
   );
@@ -46,6 +50,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -57,6 +62,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -70,6 +76,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -81,6 +88,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -94,6 +102,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -105,6 +114,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -121,6 +131,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) => satisfy(
     _requires(
       typeName,
@@ -128,6 +139,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
+      strictNullability: strictNullability,
     ),
   );
 
@@ -138,6 +150,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) => satisfy(
     _requires(
       typeName,
@@ -145,6 +158,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
+      strictNullability: strictNullability,
       prohibited: true,
     ),
   );
@@ -156,6 +170,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -167,6 +182,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -180,6 +196,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -191,6 +208,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -204,6 +222,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -215,6 +234,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -228,6 +248,7 @@ HeimdallPredicate<HeimdallMember> _matches(
   Map<String, String> namedArguments = const {},
   List<String>? positionalArguments,
   bool exactArguments = false,
+  bool strictNullability = false,
   bool prohibited = false,
 }) {
   final match = invocationMatcher(
@@ -237,6 +258,7 @@ HeimdallPredicate<HeimdallMember> _matches(
     namedArguments: namedArguments,
     positionalArguments: positionalArguments,
     exactArguments: exactArguments,
+    strictNullability: strictNullability,
   );
   return HeimdallPredicate(
     '${prohibited ? 'not ' : ''}call constructor $typeName.$constructorName with arguments $positionalArguments $namedArguments (exact: $exactArguments)',
@@ -250,6 +272,7 @@ HeimdallCondition<HeimdallMember> _requires(
   Map<String, String> namedArguments = const {},
   List<String>? positionalArguments,
   bool exactArguments = false,
+  bool strictNullability = false,
   bool prohibited = false,
 }) {
   final match = invocationMatcher(
@@ -259,6 +282,7 @@ HeimdallCondition<HeimdallMember> _requires(
     namedArguments: namedArguments,
     positionalArguments: positionalArguments,
     exactArguments: exactArguments,
+    strictNullability: strictNullability,
   );
   return syntaxCondition(
     '${prohibited ? 'not ' : ''}call constructor $typeName.$constructorName with arguments $positionalArguments $namedArguments (exact: $exactArguments)',

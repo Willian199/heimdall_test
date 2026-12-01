@@ -20,7 +20,7 @@ final class LibraryScope {
   Map<String, List<CompilationUnitMember>> _indexTypes() {
     final types = <String, List<CompilationUnitMember>>{};
     for (final file in files) {
-      for (final declaration in [...file.typeDeclarations, ...file.typeAliases]) {
+      for (final declaration in {...file.typeDeclarations, ...file.typeAliases}) {
         (types[declaration.name] ??= []).add(declaration);
       }
     }

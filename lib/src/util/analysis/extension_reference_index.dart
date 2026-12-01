@@ -3,9 +3,10 @@ import 'package:heimdall_test/src/core.dart';
 import 'package:heimdall_test/src/util/extension/extension_declaration_extension.dart';
 import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/named_type_extension.dart';
-import 'package:heimdall_test/src/util/extension/sdk/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/simple_identifier_extension.dart';
 import 'package:heimdall_test/src/util/extension_applicability.dart';
+import 'package:heimdall_test/src/util/type_assignability.dart';
+import 'package:heimdall_test/src/util/type_use.dart';
 
 abstract final class _RegexPatterns {
   static final nullableSuffix = RegExp(r'\?$');
@@ -104,12 +105,7 @@ final class ExtensionReferenceIndex {
     if (access.nullAware && receiver.name.endsWith('?')) {
       receiver = (name: receiver.name.substring(0, receiver.name.length - 1), source: receiver.source);
     }
-    final declaration = receiver.source.declarationNamed(_project, receiver.name.split('<').first.replaceAll('?', ''));
-    if (declaration != null && _instanceMember(declaration, access.name, {}) != null) {
-      return {};
-    }
-    final sdkType = receiver.source.sdkTypeName(receiver.name.split('<').first.replaceAll('?', ''), _project);
-    if (sdkType != null && _project.referenceLibrariesFor(_project.declarationOf(receiver.source).file).hasSdkInstanceMember(sdkType, access.name)) {
+    if (TypeAssignability.hasInstanceMember(TypeUse.parse(receiver.name, receiver.source), access.name, _project)) {
       return {};
     }
     final applicable = <ExtensionApplicability>[];

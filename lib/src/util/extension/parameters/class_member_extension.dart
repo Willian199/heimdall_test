@@ -2,28 +2,31 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_declaration.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_project.dart';
-import 'package:heimdall_test/src/util/extension/assignability/compilation_unit_member_extension.dart';
-import 'package:heimdall_test/src/util/extension/formal_parameter_extension.dart';
+import 'package:heimdall_test/src/util/extension/expression_extension.dart';
 import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/named_type_extension.dart';
-
-abstract final class _RegexPatterns {
-  static final typeParameterReference = RegExp(r'[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*\??');
-}
+import 'package:heimdall_test/src/util/extension/scope/ast_node_extension.dart';
+import 'package:heimdall_test/src/util/type_assignability.dart';
+import 'package:heimdall_test/src/util/type_use.dart';
 
 /// Parameters queries for [ClassMember] nodes.
 extension ClassMemberParametersExtension on ClassMember {
+  /// Resolves an explicit, field-formal or super-formal parameter type name.
+  String? resolvedParameterTypeName(FormalParameter parameter, HeimdallProject project) {
+    final type = _resolvedParameterType(parameter, member: this, project: project);
+    if (type == null) {
+      return null;
+    }
+    return type.annotation is GenericFunctionType ? 'Function${type.nullable ? '?' : ''}' : type.text;
+  }
+
   /// Returns whether this node receives a parameter whose resolved type name satisfies [test].
   bool receivesResolvedParameterTypeNameWhere(
     HeimdallProject project,
     bool Function(String typeName) test,
   ) {
     return parameters.any((parameter) {
-      final typeName = _resolvedParameterTypeName(
-        parameter,
-        member: this,
-        project: project,
-      );
+      final typeName = resolvedParameterTypeName(parameter, project);
       return typeName != null && test(typeName);
     });
   }
@@ -34,76 +37,128 @@ extension ClassMemberParametersExtension on ClassMember {
     String typeName,
   ) {
     return parameters.any((parameter) {
-      var parameterTypeName = _resolvedParameterTypeName(
+      final actual = _resolvedParameterType(
         parameter,
         member: this,
         project: project,
       );
 
-      if (parameterTypeName == null) {
+      if (actual == null) {
         return false;
       }
 
-      if (this case MethodDeclaration(:final typeParameters)) {
-        for (final formal in typeParameters?.typeParameters ?? <TypeParameter>[]) {
-          if (parameterTypeName == formal.name.lexeme) {
-            parameterTypeName = formal.bound?.toSource() ?? 'Object?';
-          }
-        }
-      }
-
-      CompilationUnitMember? actualSource;
-      if (parameter is SuperFormalParameter && parameter.type == null && owner is ClassDeclaration) {
-        final owner = this.owner as ClassDeclaration;
-        final parent = owner.extendsClause?.superclass;
-
-        if (parent != null && parameterTypeName!.contains('.')) {
-          actualSource = owner.declarationNamed(project, parent.referenceName);
-        }
-      }
-
-      return owner.instantiatedTypeIsAssignableTo(parameterTypeName!, typeName, project, actualSource: actualSource);
+      return TypeAssignability.isAssignableTypeUse(actual, TypeUse.parse(typeName, owner), project);
     });
   }
 }
 
-String? _resolvedParameterTypeName(
+TypeUse? _resolvedParameterType(
   FormalParameter parameter, {
   required ClassMember member,
   required HeimdallProject project,
-  Set<String>? visited,
+  Set<(CompilationUnitMember, String, String)>? visited,
+  Map<String, TypeUse> substitutions = const {},
 }) {
-  final explicitType = parameter.declaredTypeName;
-  if (explicitType != null) {
-    return explicitType;
+  final source = member.owner;
+  final suffix = parameter.functionTypedSuffix;
+  if (suffix != null) {
+    return TypeUse('Function', const [], suffix.question != null, source);
+  }
+  final type = parameter.type;
+  if (type != null) {
+    final bindings = {...substitutions};
+    if (member is MethodDeclaration) {
+      for (final formal in member.typeParameters?.typeParameters ?? <TypeParameter>[]) {
+        bindings[formal.name.lexeme] = TypeUse.forParameter(formal, source, bindings);
+      }
+    }
+    return TypeUse.fromAnnotation(type, source).substitute(bindings);
   }
 
   return switch (parameter) {
-    FieldFormalParameter(:final name) => _fieldTypeName(member.owner, name.lexeme),
-    SuperFormalParameter(:final name) => _superParameterTypeName(
+    FieldFormalParameter(:final name) => _fieldType(member.owner, name.lexeme, project, substitutions),
+    SuperFormalParameter(:final name) => _superParameterType(
       member,
       project,
       name.lexeme,
-      visited ?? <String>{},
+      visited ?? {},
+      substitutions,
     ),
     _ => null,
   };
 }
 
-String? _fieldTypeName(CompilationUnitMember owner, String fieldName) {
+TypeUse? _fieldType(CompilationUnitMember owner, String fieldName, HeimdallProject project, Map<String, TypeUse> substitutions) {
   for (final member in owner.fields) {
-    if (member.fields.variables.any((variable) => variable.name.lexeme == fieldName)) {
-      return member.type;
+    for (final variable in member.fields.variables) {
+      if (variable.name.lexeme == fieldName) {
+        final type = member.fields.type;
+        if (type != null) {
+          return TypeUse.fromAnnotation(type, owner).substitute(substitutions);
+        }
+        return _initializerType(variable.initializer, owner, project, substitutions);
+      }
     }
   }
   return null;
 }
 
-String? _superParameterTypeName(
+TypeUse? _initializerType(Expression? initializer, CompilationUnitMember source, HeimdallProject project, Map<String, TypeUse> substitutions) {
+  final resolved = initializer?.staticType;
+  if (resolved != null && substitutions.isEmpty) {
+    return TypeUse.parse(resolved.getDisplayString(), source);
+  }
+  switch (initializer) {
+    case ParenthesizedExpression(:final expression):
+      return _initializerType(expression, source, project, substitutions);
+    case AsExpression(:final type):
+      return TypeUse.fromAnnotation(type, source).substitute(substitutions);
+    case InstanceCreationExpression(:final constructorName):
+      return TypeUse.fromAnnotation(constructorName.type, source).substitute(substitutions);
+    case MethodInvocation(:final target, :final methodName, :final typeArguments):
+      final targetName = target.qualifiedName;
+      if (target != null && targetName == null) {
+        return null;
+      }
+      final reference = targetName == null ? methodName.name : '$targetName.${methodName.name}';
+      final arguments = [
+        for (final type in typeArguments?.arguments ?? <TypeAnnotation>[]) TypeUse.fromAnnotation(type, source).substitute(substitutions),
+      ];
+      final declaration = source.declarationNamed(project, reference);
+      if (!initializer.hasValueReceiver(reference, project) &&
+          (declaration is ExtensionTypeDeclaration ||
+              declaration is ClassDeclaration &&
+                  (declaration.constructors.isEmpty || declaration.constructors.any((constructor) => constructor.name == null)))) {
+        return TypeUse(reference, arguments, false, source);
+      }
+      if (targetName != null && !initializer.hasValueReceiver(targetName, project)) {
+        final owner = source.declarationNamed(project, targetName);
+        if (owner != null && owner.constructors.any((constructor) => constructor.name?.lexeme == methodName.name)) {
+          return TypeUse(targetName, arguments, false, source);
+        }
+      }
+      return null;
+    case IntegerLiteral():
+      return TypeUse('int', const [], false, source);
+    case DoubleLiteral():
+      return TypeUse('double', const [], false, source);
+    case StringLiteral():
+      return TypeUse('String', const [], false, source);
+    case BooleanLiteral():
+      return TypeUse('bool', const [], false, source);
+    case NullLiteral():
+      return TypeUse('Null', const [], false, source);
+    default:
+      return null;
+  }
+}
+
+TypeUse? _superParameterType(
   ClassMember member,
   HeimdallProject project,
   String parameterName,
-  Set<String> visited,
+  Set<(CompilationUnitMember, String, String)> visited,
+  Map<String, TypeUse> substitutions,
 ) {
   final owner = member.owner;
   if (owner is! ClassDeclaration || member is! ConstructorDeclaration) {
@@ -129,13 +184,13 @@ String? _superParameterTypeName(
     return null;
   }
 
-  final key = '${project.declarationOf(superclass).file.absolutePath}:${superclass.name}:$constructorName:$parameterName';
+  final key = (superclass, constructorName, parameterName);
   if (!visited.add(key)) {
     return null;
   }
 
   final childParameter = (member as ClassMember).parameters.firstWhere((parameter) => parameter.name?.lexeme == parameterName);
-  final positional = (member as ClassMember).parameters.where((parameter) => parameter.isPositional).toList();
+  final positional = (member as ClassMember).parameters.where((parameter) => parameter is SuperFormalParameter && parameter.isPositional).toList();
   final targetPositional = (targetConstructor as ClassMember).parameters.where((parameter) => parameter.isPositional).toList();
   final position = positional.indexOf(childParameter);
   for (final parameter in (targetConstructor as ClassMember).parameters) {
@@ -144,37 +199,22 @@ String? _superParameterTypeName(
         : position < 0 || position >= targetPositional.length || !identical(parameter, targetPositional[position])) {
       continue;
     }
-    final inheritedType = _resolvedParameterTypeName(
+    final typeParameters = superclass is ClassDeclaration ? superclass.namePart.typeParameters?.typeParameters : null;
+    final typeArguments = owner.extendsClause?.superclass.typeArguments?.arguments;
+    final inheritedBindings = <String, TypeUse>{};
+    for (var i = 0; i < (typeParameters?.length ?? 0); i++) {
+      final formal = typeParameters![i];
+      final argument = typeArguments != null && i < typeArguments.length ? typeArguments[i] : null;
+      inheritedBindings[formal.name.lexeme] = argument != null
+          ? TypeUse.fromAnnotation(argument, owner).substitute(substitutions)
+          : TypeUse.fromAnnotation(formal.bound, superclass).substitute(inheritedBindings);
+    }
+    return _resolvedParameterType(
       parameter,
       member: targetConstructor,
       project: project,
       visited: visited,
-    );
-    if (inheritedType == null || superclass is! ClassDeclaration) {
-      return inheritedType;
-    }
-    final typeParameters = superclass.namePart.typeParameters?.typeParameters;
-    final typeArguments = owner.extendsClause?.superclass.typeArguments?.arguments;
-    if (typeParameters == null) {
-      return inheritedType;
-    }
-    final substitutions = <String, String>{
-      for (var i = 0; i < typeParameters.length; i++)
-        typeParameters[i].name.lexeme: typeArguments != null && i < typeArguments.length
-            ? typeArguments[i].toSource()
-            : typeParameters[i].bound?.toSource() ?? 'dynamic',
-    };
-    return inheritedType.replaceAllMapped(
-      _RegexPatterns.typeParameterReference,
-      (match) {
-        final name = match[0]!;
-        final nullable = name.endsWith('?');
-        final replacement = substitutions[nullable ? name.substring(0, name.length - 1) : name];
-        if (replacement == null) {
-          return name;
-        }
-        return nullable && !replacement.endsWith('?') ? '$replacement?' : replacement;
-      },
+      substitutions: inheritedBindings,
     );
   }
   return null;

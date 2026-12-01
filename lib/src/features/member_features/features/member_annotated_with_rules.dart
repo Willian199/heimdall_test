@@ -5,53 +5,54 @@ import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dar
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/util/extension/annotation_extension.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for member annotation rules.
 extension MemberAnnotatedWithPredicateRules on MemberPredicateBuilder {
   /// Selects members annotated with [annotation].
-  MemberPredicateBuilder areAnnotatedWith(String annotation) {
-    return satisfy(_memberAnnotatedWith(annotation));
+  MemberPredicateBuilder areAnnotatedWith(String annotation, {bool strictNullability = false}) {
+    return satisfy(_memberAnnotatedWith(annotation, strictNullability: strictNullability));
   }
 
   /// Selects members that do not satisfy `areAnnotatedWith`.
-  MemberPredicateBuilder areNotAnnotatedWith(String annotation) {
+  MemberPredicateBuilder areNotAnnotatedWith(String annotation, {bool strictNullability = false}) {
     return satisfy(
       HeimdallPredicate(
         'not be annotated with $annotation',
-        (item, project) => !item.annotations.contains(annotation),
+        (item, project) => !item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability)),
       ),
     );
   }
 
   /// Selects members annotated with every annotation in [annotations].
-  MemberPredicateBuilder areAnnotatedWithAllOf(Iterable<String> annotations) {
+  MemberPredicateBuilder areAnnotatedWithAllOf(Iterable<String> annotations, {bool strictNullability = false}) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallPredicate.allOf(
-        annotationList.map(_memberAnnotatedWith),
+        annotationList.map((value) => _memberAnnotatedWith(value, strictNullability: strictNullability)),
         description: 'are annotated with all of ${annotationList.join(', ')}',
       ),
     );
   }
 
   /// Selects members annotated with at least one annotation in [annotations].
-  MemberPredicateBuilder areAnnotatedWithAnyOf(Iterable<String> annotations) {
+  MemberPredicateBuilder areAnnotatedWithAnyOf(Iterable<String> annotations, {bool strictNullability = false}) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallPredicate.anyOf(
-        annotationList.map(_memberAnnotatedWith),
+        annotationList.map((value) => _memberAnnotatedWith(value, strictNullability: strictNullability)),
         description: 'are annotated with any of ${annotationList.join(', ')}',
       ),
     );
   }
 
   /// Selects members annotated with none of [annotations].
-  MemberPredicateBuilder areAnnotatedWithNoneOf(Iterable<String> annotations) {
+  MemberPredicateBuilder areAnnotatedWithNoneOf(Iterable<String> annotations, {bool strictNullability = false}) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallPredicate.noneOf(
-        annotationList.map(_memberAnnotatedWith),
+        annotationList.map((value) => _memberAnnotatedWith(value, strictNullability: strictNullability)),
         description: 'are annotated with none of ${annotationList.join(', ')}',
       ),
     );
@@ -61,66 +62,64 @@ extension MemberAnnotatedWithPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for member annotation rules.
 extension MemberAnnotatedWithShouldRules on MemberShouldBuilder {
   /// Requires members to be annotated with [annotation].
-  HeimdallRule<HeimdallMember> beAnnotatedWith(String annotation) {
-    return satisfy(_memberShouldBeAnnotatedWith(annotation));
+  HeimdallRule<HeimdallMember> beAnnotatedWith(String annotation, {bool strictNullability = false}) {
+    return satisfy(_memberShouldBeAnnotatedWith(annotation, strictNullability: strictNullability));
   }
 
   /// Requires members not to satisfy `beAnnotatedWith`.
-  HeimdallRule<HeimdallMember> notBeAnnotatedWith(String annotation) {
+  HeimdallRule<HeimdallMember> notBeAnnotatedWith(String annotation, {bool strictNullability = false}) {
     return satisfy(
       prohibitedMemberCondition(
         'be annotated with $annotation',
-        (item, project) => item.annotations.contains(annotation),
+        (item, project) => item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability)),
       ),
     );
   }
 
   /// Requires members to be annotated with every annotation in [annotations].
-  HeimdallRule<HeimdallMember> beAnnotatedWithAllOf(Iterable<String> annotations) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithAllOf(Iterable<String> annotations, {bool strictNullability = false}) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallCondition.allOf(
-        annotationList.map(_memberShouldBeAnnotatedWith),
+        annotationList.map((value) => _memberShouldBeAnnotatedWith(value, strictNullability: strictNullability)),
         description: 'be annotated with all of ${annotationList.join(', ')}',
       ),
     );
   }
 
   /// Requires members to be annotated with at least one annotation in [annotations].
-  HeimdallRule<HeimdallMember> beAnnotatedWithAnyOf(Iterable<String> annotations) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithAnyOf(Iterable<String> annotations, {bool strictNullability = false}) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallCondition.anyOf(
-        annotationList.map(_memberShouldBeAnnotatedWith),
+        annotationList.map((value) => _memberShouldBeAnnotatedWith(value, strictNullability: strictNullability)),
         description: 'be annotated with any of ${annotationList.join(', ')}',
       ),
     );
   }
 
   /// Requires members to be annotated with none of [annotations].
-  HeimdallRule<HeimdallMember> beAnnotatedWithNoneOf(Iterable<String> annotations) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithNoneOf(Iterable<String> annotations, {bool strictNullability = false}) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallCondition.noneOf(
-        annotationList.map(_memberShouldBeAnnotatedWith),
+        annotationList.map((value) => _memberShouldBeAnnotatedWith(value, strictNullability: strictNullability)),
         description: 'be annotated with none of ${annotationList.join(', ')}',
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallMember> _memberAnnotatedWith(String annotation) {
+HeimdallPredicate<HeimdallMember> _memberAnnotatedWith(String annotation, {bool strictNullability = false}) {
   return HeimdallPredicate(
     'are annotated with $annotation',
-    (item, _) => item.annotations.contains(annotation),
+    (item, _) => item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability)),
   );
 }
 
-HeimdallCondition<HeimdallMember> _memberShouldBeAnnotatedWith(
-  String annotation,
-) {
+HeimdallCondition<HeimdallMember> _memberShouldBeAnnotatedWith(String annotation, {bool strictNullability = false}) {
   return memberCondition(
     'be annotated with $annotation',
-    (item, _) => item.annotations.contains(annotation),
+    (item, _) => item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability)),
   );
 }

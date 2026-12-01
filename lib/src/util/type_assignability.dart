@@ -1,8 +1,5 @@
-import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:heimdall_test/src/core.dart';
-import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
-import 'package:heimdall_test/src/util/extension/named_type_extension.dart';
-import 'package:heimdall_test/src/util/extension/sdk/compilation_unit_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/type_syntax/named_type_extension.dart';
 import 'package:heimdall_test/src/util/extension_applicability.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
 
@@ -26,7 +23,7 @@ final class TypeAssignability {
       return null;
     }
     final receiver = TypeUse.parse(actual, actualSource);
-    final pattern = TypeUse.parse(annotation.toSource(), extension);
+    final pattern = TypeUse.fromAnnotation(annotation, extension);
     final formals = extension.typeParameters?.typeParameters ?? <TypeParameter>[];
     final names = formals.map((formal) => formal.name.lexeme).toSet();
     final bindings = <String, TypeUse>{};
@@ -44,28 +41,25 @@ final class TypeAssignability {
         bindings[expected.name] = value;
         return true;
       }
-      final key =
-          '${project.declarationOf(value.source).file.absolutePath}:${value.text}->${project.declarationOf(expected.source).file.absolutePath}:${expected.text}';
+      final key = '${value.comparisonKey}->${expected.comparisonKey}';
       if (!visited.add(key)) {
         return false;
       }
-      final declaration = _declaration(value, project);
-      final expectedDeclaration = _declaration(expected, project);
+      final reference = _reference(value, project);
+      final expectedReference = _reference(expected, project);
+      final declaration = reference?.declaration;
+      final expectedDeclaration = expectedReference?.declaration;
       if (declaration is GenericTypeAlias) {
-        return infer(TypeUse.parse(declaration.type.toSource(), declaration).substitute(_bindings(value, declaration)), expected, visited);
+        return infer(_annotation(declaration.type, reference!).substitute(_bindings(value, reference)), expected, visited);
       }
       if (expectedDeclaration is GenericTypeAlias) {
         return infer(
           value,
-          TypeUse.parse(expectedDeclaration.type.toSource(), expectedDeclaration).substitute(_bindings(expected, expectedDeclaration)),
+          _annotation(expectedDeclaration.type, expectedReference!).substitute(_bindings(expected, expectedReference)),
           visited,
         );
       }
-      final valueSdk = value.source.sdkTypeName(value.name, project);
-      final expectedSdk = expected.source.sdkTypeName(expected.name, project);
-      final same = declaration != null && expectedDeclaration != null
-          ? declaration == expectedDeclaration
-          : declaration == null && expectedDeclaration == null && (valueSdk ?? value.name) == (expectedSdk ?? expected.name);
+      final same = _sameType(value, expected, reference, expectedReference, project);
       if (same) {
         if (expected.arguments.isEmpty) {
           return true;
@@ -74,37 +68,15 @@ final class TypeAssignability {
             ? value.arguments
             : declaration == null
             ? <TypeUse>[]
-            : _bindings(value, declaration).values.toList();
+            : _bindings(value, reference!).values.toList();
         return arguments.length == expected.arguments.length &&
             List.generate(arguments.length, (index) => infer(arguments[index], expected.arguments[index], {...visited})).every((matches) => matches);
       }
       if (declaration != null) {
-        final arguments = _bindings(value, declaration);
-        final parents = [
-          if (declaration is ClassTypeAlias) declaration.superclass,
-          for (final child in declaration.childEntities.whereType<AstNode>())
-            if (child is ExtendsClause || child is ImplementsClause || child is WithClause || child is MixinOnClause)
-              ...child.childEntities.whereType<NamedType>(),
-        ];
-        for (final parent in parents) {
+        final arguments = _bindings(value, reference!);
+        for (final parent in project.typeSyntax.parentsOf(declaration)) {
           final saved = {...bindings};
-          if (infer(TypeUse.parse(parent.toSource(), declaration).substitute(arguments), expected, {...visited})) {
-            return true;
-          }
-          bindings
-            ..clear()
-            ..addAll(saved);
-        }
-      } else if (valueSdk != null) {
-        final arguments = value.arguments;
-        final sdkBindings = <String, TypeUse>{
-          if (arguments.isNotEmpty) 'T': arguments.first,
-          if (arguments.isNotEmpty) 'K': arguments.first,
-          if (arguments.length > 1) 'V': arguments[1],
-        };
-        for (final parent in _sdkParents[valueSdk] ?? <String>[]) {
-          final saved = {...bindings};
-          if (infer(TypeUse.parse(parent, value.source).substitute(sdkBindings), expected, {...visited})) {
+          if (infer(_annotation(parent, reference).substitute(arguments), expected, {...visited})) {
             return true;
           }
           bindings
@@ -120,7 +92,7 @@ final class TypeAssignability {
       return null;
     }
     for (final formal in formals) {
-      final bound = TypeUse.parse(formal.bound?.toSource() ?? 'Object?', extension).substitute(bindings);
+      final bound = TypeUse.fromAnnotation(formal.bound, extension, fallback: 'Object?').substitute(bindings);
       final value = bindings[formal.name.lexeme] ?? bound;
       if (!_assignable(value, bound, project, {}, allowDynamicDowncast: false)) {
         return null;
@@ -150,6 +122,111 @@ final class TypeAssignability {
     return _assignable(TypeUse.parse(actual, actualSource ?? source), TypeUse.parse(expected, source), project, {});
   }
 
+  /// Matches names through the same scoped declarations as exact type queries.
+  /// [relationship] restricts traversal to superclass or mixin edges when set.
+  static bool hasTypeNameWhere(
+    CompilationUnitMember source,
+    HeimdallProject project,
+    bool Function(String) test, {
+    String? relationship,
+  }) {
+    if (source is ExtensionDeclaration) {
+      return false;
+    }
+    final visiting = <CompilationUnitMember>{};
+    bool matches(TypeUse type, Set<CompilationUnitMember> aliases) {
+      if (test(type.text) || test(type.name.split('.').last)) {
+        return true;
+      }
+      final reference = _reference(type, project);
+      final declaration = reference?.declaration;
+      return declaration is GenericTypeAlias &&
+          aliases.add(declaration) &&
+          matches(_annotation(declaration.type, reference!).substitute(_bindings(type, reference)), aliases);
+    }
+
+    bool visit(TypeUse type, String? edgeKind, {bool includeSelf = true}) {
+      if (includeSelf && matches(type, {})) {
+        return true;
+      }
+      final reference = _reference(type, project);
+      final declaration = reference?.declaration;
+      if (declaration == null || !visiting.add(declaration)) {
+        return false;
+      }
+      try {
+        final bindings = _bindings(type, reference!);
+        if (declaration is GenericTypeAlias) {
+          return visit(_annotation(declaration.type, reference).substitute(bindings), edgeKind, includeSelf: includeSelf);
+        }
+        if (edgeKind == null) {
+          // Preserve the implicit nominal supertypes of project declarations.
+          if ((declaration is ClassDeclaration || declaration is MixinDeclaration || declaration is EnumDeclaration) && test('Object') ||
+              declaration is EnumDeclaration && test('Enum')) {
+            return true;
+          }
+          return project.typeSyntax.parentsOf(declaration).any((parent) => visit(_annotation(parent, reference).substitute(bindings), null));
+        }
+        final superclass = switch (declaration) {
+          ClassDeclaration() => declaration.extendsClause?.superclass,
+          ClassTypeAlias() => declaration.superclass,
+          _ => null,
+        };
+        if (edgeKind == 'extends') {
+          return superclass != null && visit(_annotation(superclass, reference).substitute(bindings), edgeKind);
+        }
+        for (final parent in project.typeSyntax.parentsOf(declaration)) {
+          if (parent.parent is WithClause || edgeKind == 'implements' && parent.parent is ImplementsClause) {
+            final use = _annotation(parent, reference).substitute(bindings);
+            if (edgeKind == 'implements' ? visit(use, null) : matches(use, {})) {
+              return true;
+            }
+          }
+        }
+        return superclass != null && visit(_annotation(superclass, reference).substitute(bindings), edgeKind, includeSelf: false);
+      } finally {
+        visiting.remove(declaration);
+      }
+    }
+
+    return visit(TypeUse.parse(source.name, source), relationship, includeSelf: relationship == null);
+  }
+
+  /// Checks native members through scoped aliases and allowlisted ancestors.
+  /// Native members take precedence over implicit extension members.
+  static bool hasInstanceMember(TypeUse type, String name, HeimdallProject project) {
+    final visiting = <CompilationUnitMember>{};
+    bool visit(TypeUse type) {
+      final reference = _reference(type, project);
+      final declaration = reference?.declaration;
+      if (declaration == null || !visiting.add(declaration)) {
+        return false;
+      }
+      final bindings = _bindings(type, reference!);
+      if (declaration is GenericTypeAlias) {
+        return visit(_annotation(declaration.type, reference).substitute(bindings));
+      }
+      if (declaration.methods.any((method) => !method.isStatic && method.name.lexeme == name) ||
+          declaration.fields.any((field) => !field.isStatic && field.fields.variables.any((variable) => variable.name.lexeme == name))) {
+        return true;
+      }
+      if (project.typeSyntax.memberParentsOf(declaration).any((parent) => visit(_annotation(parent, reference).substitute(bindings)))) {
+        return true;
+      }
+      if (declaration is ExtensionTypeDeclaration ||
+          declaration is ExtensionDeclaration ||
+          reference.library?.uri == 'dart:core' && declaration.name == 'Object') {
+        return false;
+      }
+      final references = reference.library?.importer ?? project.referenceLibrariesFor(project.declarationOf(declaration).file);
+      final core = references.library('dart:core');
+      final object = core == null ? null : project.referenceTypes.inLibrary(core, 'Object').singleOrNull;
+      return object != null && visit(TypeUse('Object', const [], false, object.declaration, library: object.library));
+    }
+
+    return visit(type);
+  }
+
   /// Follows a declared relationship while preserving type arguments and scopes.
   static bool hasRelationship(CompilationUnitMember source, String expected, HeimdallProject project, {required String relationship}) {
     final target = TypeUse.parse(expected, source);
@@ -158,20 +235,19 @@ final class TypeAssignability {
       var current = type;
       final seen = <CompilationUnitMember>{};
       while (true) {
-        final declaration = _declaration(current, project);
+        final reference = _reference(current, project);
+        final declaration = reference?.declaration;
         if (declaration is! GenericTypeAlias || !seen.add(declaration)) {
           return current;
         }
-        current = TypeUse.parse(declaration.type.toSource(), declaration).substitute(_bindings(current, declaration));
+        current = _annotation(declaration.type, reference!).substitute(_bindings(current, reference));
       }
     }
 
     bool matches(TypeUse type) {
       final expandedType = expand(type);
       final expandedTarget = expand(target);
-      final declaration = _declaration(expandedType, project);
-      final targetDeclaration = _declaration(expandedTarget, project);
-      if (declaration != null && targetDeclaration != null ? !identical(declaration, targetDeclaration) : expandedType.name != expandedTarget.name) {
+      if (!_sameType(expandedType, expandedTarget, _reference(expandedType, project), _reference(expandedTarget, project), project)) {
         return false;
       }
       return expandedTarget.arguments.isEmpty ||
@@ -181,13 +257,14 @@ final class TypeAssignability {
 
     bool visit(TypeUse type) {
       final expandedType = expand(type);
-      final declaration = _declaration(expandedType, project);
+      final reference = _reference(expandedType, project);
+      final declaration = reference?.declaration;
       if (declaration == null || !visiting.add(declaration)) {
         return false;
       }
       try {
-        final bindings = _bindings(expandedType, declaration);
-        TypeUse use(NamedType parent) => TypeUse.parse(parent.toSource(), declaration).substitute(bindings);
+        final bindings = _bindings(expandedType, reference!);
+        TypeUse use(NamedType parent) => _annotation(parent, reference).substitute(bindings);
         final superclass = switch (declaration) {
           ClassDeclaration() => declaration.extendsClause?.superclass,
           ClassTypeAlias() => declaration.superclass,
@@ -216,35 +293,127 @@ final class TypeAssignability {
   }
 }
 
-CompilationUnitMember? _declaration(TypeUse type, HeimdallProject project) {
+List<ReferenceTypeDeclaration> _candidates(TypeUse type, HeimdallProject project) {
+  if (_parameter(type, project) != null) {
+    return const [];
+  }
   final dot = type.name.indexOf('.');
   final prefix = dot < 0 ? null : type.name.substring(0, dot);
   final name = dot < 0 ? type.name : type.name.substring(dot + 1);
-  return type.source.visibleTypeReferenceDeclarations(project, importPrefix: prefix).where((declaration) => declaration.name == name).firstOrNull;
+  return type.library == null
+      ? project.referenceTypes.visible(type.source, name, prefix: prefix)
+      : project.referenceTypes.inLibrary(type.library!, name, prefix: prefix);
 }
 
-Map<String, TypeUse> _bindings(TypeUse type, CompilationUnitMember declaration) {
-  final parameters = switch (declaration) {
-    ClassDeclaration() => declaration.namePart.typeParameters,
-    EnumDeclaration() => declaration.namePart.typeParameters,
-    ExtensionTypeDeclaration() => declaration.extensionTypePrimaryConstructor.typeParameters,
-    _ => declaration.childEntities.whereType<TypeParameterList>().firstOrNull,
-  };
-  final formals = parameters?.typeParameters ?? <TypeParameter>[];
-  final bindings = <String, TypeUse>{};
-  for (var i = 0; i < formals.length; i++) {
-    bindings[formals[i].name.lexeme] = i < type.arguments.length
-        ? type.arguments[i]
-        : TypeUse.parse(formals[i].bound?.toSource() ?? 'dynamic', declaration).substitute(bindings);
+ReferenceTypeDeclaration? _reference(TypeUse type, HeimdallProject project) {
+  final candidates = _candidates(type, project);
+  return candidates.length == 1 ? candidates.single : null;
+}
+
+TypeParameter? _parameter(TypeUse type, HeimdallProject project) =>
+    type.parameter ??
+    (type.annotation is NamedType ? project.typeSyntax.parameterOf(type.annotation! as NamedType) : null) ??
+    type.source.declaredTypeParameterNamed(type.name);
+
+TypeUse _annotation(TypeAnnotation? annotation, ReferenceTypeDeclaration reference, {String fallback = 'dynamic'}) =>
+    TypeUse.fromAnnotation(annotation, reference.declaration, library: reference.library, fallback: fallback);
+
+String? _sdkName(TypeUse type, ReferenceTypeDeclaration? reference, HeimdallProject project) {
+  if (_parameter(type, project) != null) {
+    return null;
   }
-  return bindings;
+  if (reference?.library?.uri.startsWith('dart:') ?? false) {
+    return reference!.declaration.name;
+  }
+  final pieces = type.name.split('.');
+  if (pieces.last != 'Never' || pieces.length > 2) {
+    return null;
+  }
+  final prefix = pieces.length == 2 ? pieces.first : null;
+  final visible = type.library == null
+      ? project.referenceTypes.isIntrinsicVisible(type.source, 'Never', 'dart:core', prefix: prefix)
+      : project.referenceTypes.isIntrinsicVisibleInLibrary(type.library!, 'Never', 'dart:core', prefix: prefix);
+  return visible ? 'Never' : null;
+}
+
+bool _sameType(TypeUse actual, TypeUse expected, ReferenceTypeDeclaration? reference, ReferenceTypeDeclaration? target, HeimdallProject project) {
+  final parameter = _parameter(actual, project);
+  final expectedParameter = _parameter(expected, project);
+  if (parameter != null || expectedParameter != null) {
+    return parameter != null && identical(parameter, expectedParameter);
+  }
+  if (reference != null && target != null) {
+    return identical(reference.declaration, target.declaration);
+  }
+  if (_candidates(actual, project).length > 1 || _candidates(expected, project).length > 1) {
+    return false;
+  }
+  if (reference != null || target != null) {
+    // A bare name can select a project declaration from another source scope.
+    // Consultation types require a resolved identity on both sides.
+    return reference != null &&
+        reference.library == null &&
+        target == null &&
+        !expected.name.contains('.') &&
+        reference.declaration.name == expected.name;
+  }
+  final sdk = _sdkName(actual, reference, project);
+  final expectedSdk = _sdkName(expected, target, project);
+  return sdk != null || expectedSdk != null ? sdk != null && sdk == expectedSdk : actual.name == expected.name;
+}
+
+Map<String, TypeUse> _bindings(TypeUse type, ReferenceTypeDeclaration reference) {
+  final formals = reference.declaration.declaredTypeParameters;
+  final bindings = <String, TypeUse>{};
+  final evaluating = <String>{};
+  for (var i = 0; i < formals.length; i++) {
+    if (i < type.arguments.length) {
+      bindings[formals[i].name.lexeme] = type.arguments[i];
+    }
+  }
+  TypeUse binding(String name) {
+    if (bindings[name] case final value?) {
+      return value;
+    }
+    if (!evaluating.add(name)) {
+      return _annotation(null, reference);
+    }
+    final formal = formals.firstWhere((formal) => formal.name.lexeme == name);
+    final bound = _annotation(formal.bound, reference);
+    // Evaluate only referenced parameters, including forward and recursive bounds.
+    final used = _referencedParameters(formal.bound).toSet();
+    final result = bound.substitute({
+      for (final parameter in formals)
+        if (used.contains(parameter)) parameter.name.lexeme: binding(parameter.name.lexeme),
+    });
+    evaluating.remove(name);
+    return bindings[name] = result;
+  }
+
+  return {for (final formal in formals) formal.name.lexeme: binding(formal.name.lexeme)};
+}
+
+Iterable<TypeParameter> _referencedParameters(AstNode? node) sync* {
+  if (node == null) {
+    return;
+  }
+  if (node is NamedType) {
+    final parameter = node.lexicalTypeParameter;
+    if (parameter != null) {
+      yield parameter;
+    }
+  }
+  for (final child in node.childEntities.whereType<AstNode>()) {
+    yield* _referencedParameters(child);
+  }
 }
 
 bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<String> visiting, {bool allowDynamicDowncast = true}) {
-  final declaration = _declaration(actual, project);
-  final expectedDeclaration = _declaration(expected, project);
-  final key =
-      '${project.declarationOf(actual.source).file.absolutePath}:${actual.text}->${project.declarationOf(expected.source).file.absolutePath}:${expected.text}';
+  final reference = _reference(actual, project);
+  final expectedReference = _reference(expected, project);
+  final declaration = reference?.declaration;
+  final expectedDeclaration = expectedReference?.declaration;
+  final key = '${actual.comparisonKey}->${expected.comparisonKey}';
   if (!visiting.add(key)) {
     return false;
   }
@@ -253,10 +422,9 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
       return false;
     }
     if (declaration is GenericTypeAlias) {
-      final target = declaration.type.toSource();
-      final expanded = TypeUse.parse(target, declaration).substitute(_bindings(actual, declaration));
+      final expanded = _annotation(declaration.type, reference!).substitute(_bindings(actual, reference));
       return _assignable(
-        TypeUse(expanded.name, expanded.arguments, actual.nullable || expanded.nullable, expanded.source),
+        expanded.withNullability(actual.nullable || expanded.nullable),
         expected,
         project,
         visiting,
@@ -264,20 +432,21 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
       );
     }
     if (expectedDeclaration is GenericTypeAlias) {
-      final target = expectedDeclaration.type.toSource();
-      final expanded = TypeUse.parse(target, expectedDeclaration).substitute(_bindings(expected, expectedDeclaration));
+      final expanded = _annotation(expectedDeclaration.type, expectedReference!).substitute(_bindings(expected, expectedReference));
       return _assignable(
         actual,
-        TypeUse(expanded.name, expanded.arguments, expected.nullable || expanded.nullable, expanded.source),
+        expanded.withNullability(expected.nullable || expanded.nullable),
         project,
         visiting,
         allowDynamicDowncast: allowDynamicDowncast,
       );
     }
-    final a = actual.source.sdkTypeName(actual.name, project) ?? actual.name;
-    final e = expected.source.sdkTypeName(expected.name, project) ?? expected.name;
-    final actualSdk = declaration == null && actual.source.sdkTypeName(actual.name, project) != null;
-    final expectedSdk = expectedDeclaration == null && expected.source.sdkTypeName(expected.name, project) != null;
+    final actualSdkName = _sdkName(actual, reference, project);
+    final expectedSdkName = _sdkName(expected, expectedReference, project);
+    final a = actualSdkName ?? actual.name;
+    final e = expectedSdkName ?? expected.name;
+    final actualSdk = actualSdkName != null;
+    final expectedSdk = expectedSdkName != null;
     if (expected.name == 'dynamic' || expected.name == 'void') {
       return true;
     }
@@ -285,19 +454,25 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
       return true;
     }
     if (expectedSdk && e == 'FutureOr' && expected.arguments.length == 1) {
-      if (_assignable(actual, expected.arguments.single, project, visiting, allowDynamicDowncast: allowDynamicDowncast)) {
+      final value = expected.arguments.single;
+      final acceptsNull = expected.nullable || _acceptsNull(value, project, {});
+      if (actual.nullable && !acceptsNull) {
+        return false;
+      }
+      final valueTarget = value.withNullability(value.nullable || expected.nullable);
+      if (_assignable(actual, valueTarget, project, visiting, allowDynamicDowncast: allowDynamicDowncast)) {
         return true;
       }
-      if (actualSdk && a == 'Future') {
-        return _assignable(
-          actual.arguments.firstOrNull ?? TypeUse.parse('dynamic', actual.source),
-          expected.arguments.single,
-          project,
-          visiting,
-          allowDynamicDowncast: false,
-        );
+      if (actualSdk && a == 'FutureOr' && actual.arguments.length == 1) {
+        return _assignable(actual.arguments.single, valueTarget, project, visiting, allowDynamicDowncast: false);
       }
-      return false;
+      return _assignable(
+        actual,
+        TypeUse('Future', expected.arguments, acceptsNull, expectedReference!.declaration, library: expectedReference.library),
+        project,
+        visiting,
+        allowDynamicDowncast: false,
+      );
     }
     if ((actual.nullable || actualSdk && a == 'Null') && !(expected.nullable || expectedSdk && e == 'Null')) {
       return false;
@@ -313,8 +488,7 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
     if (expectedSdk && e == 'Object' || actual.name == 'dynamic') {
       if (declaration is ExtensionTypeDeclaration && !expected.nullable) {
         return declaration.implementsClause?.interfaces.any(
-              (type) =>
-                  _assignable(TypeUse.parse(type.toSource(), declaration).substitute(_bindings(actual, declaration)), expected, project, visiting),
+              (type) => _assignable(_annotation(type, reference!).substitute(_bindings(actual, reference)), expected, project, visiting),
             ) ??
             false;
       }
@@ -324,20 +498,13 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
     if (structural != null) {
       return structural;
     }
-    final same = declaration != null && expectedDeclaration != null
-        ? identical(declaration, expectedDeclaration)
-        : expectedDeclaration == null &&
-              (declaration != null
-                  ? !expected.name.contains('.') && declaration.name == expected.name
-                  : (actualSdk && expectedSdk ? a == e : actual.name == expected.name));
+    final same = _sameType(actual, expected, reference, expectedReference, project);
     if (same) {
       if (expected.arguments.isEmpty) {
         return true;
       }
       final arguments = actual.arguments.isEmpty
-          ? (declaration != null
-                ? _bindings(actual, declaration).values.toList()
-                : [for (var i = 0; i < (_sdkArity[a] ?? 0); i++) TypeUse.parse('dynamic', actual.source)])
+          ? (declaration != null ? _bindings(actual, reference!).values.toList() : <TypeUse>[])
           : actual.arguments;
       return arguments.length == expected.arguments.length &&
           List.generate(
@@ -346,153 +513,76 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
           ).every((matches) => matches);
     }
     if (declaration == null) {
-      final parameters = actual.source.childEntities.whereType<TypeParameterList>().expand((item) => item.typeParameters);
-      final classParameters = switch (actual.source) {
-        ClassDeclaration(:final namePart) => namePart.typeParameters?.typeParameters ?? <TypeParameter>[],
-        ExtensionTypeDeclaration(:final extensionTypePrimaryConstructor) =>
-          extensionTypePrimaryConstructor.typeParameters?.typeParameters ?? <TypeParameter>[],
-        EnumDeclaration(:final namePart) => namePart.typeParameters?.typeParameters ?? <TypeParameter>[],
-        _ => <TypeParameter>[],
-      };
-      final bound = [...parameters, ...classParameters].where((item) => item.name.lexeme == actual.name).firstOrNull;
-      if (bound != null) {
+      final parameter = _parameter(actual, project);
+      if (parameter != null) {
+        final bound = TypeUse.fromAnnotation(
+          parameter.bound,
+          actual.source,
+          library: actual.library,
+          fallback: 'Object?',
+        ).substitute(actual.bindings);
         return _assignable(
-          TypeUse.parse(bound.bound?.toSource() ?? 'Object?', actual.source),
+          bound.withNullability(actual.nullable || bound.nullable),
           expected,
           project,
           visiting,
           allowDynamicDowncast: allowDynamicDowncast,
         );
       }
-      if (!actualSdk) {
-        return false;
-      }
-      final args = actual.arguments.isEmpty
-          ? [for (var i = 0; i < (_sdkArity[a] ?? 0); i++) TypeUse.parse('dynamic', actual.source)]
-          : actual.arguments;
-      for (final parent in _sdkParents[a] ?? <String>[]) {
-        // Keep the SDK import prefix when following an SDK hierarchy edge.
-        final prefix = actual.name.contains('.') ? '${actual.name.split('.').first}.' : '';
-        final name = parent.split('<').first;
-        if (expectedSdk && e == name) {
-          final parentArgs = parent.contains('<int>')
-              ? [TypeUse.parse('int', actual.source)]
-              : parent.contains('<double>')
-              ? [TypeUse.parse('double', actual.source)]
-              : parent.contains('<num>')
-              ? [TypeUse.parse('num', actual.source)]
-              : parent.contains('<String>')
-              ? [TypeUse.parse('String', actual.source)]
-              : parent.contains('<')
-              ? args
-              : <TypeUse>[];
-          if (expected.arguments.isEmpty ||
-              parentArgs.length == expected.arguments.length &&
-                  List.generate(
-                    parentArgs.length,
-                    (i) => _assignable(parentArgs[i], expected.arguments[i], project, {}, allowDynamicDowncast: false),
-                  ).every((value) => value)) {
-            return true;
-          }
-        }
-        if (name != a &&
-            _assignable(
-              TypeUse('$prefix$name', parent.contains('<') ? args : const [], false, actual.source),
-              expected,
-              project,
-              visiting,
-              allowDynamicDowncast: false,
-            )) {
-          return true;
-        }
-      }
       return false;
     }
-    final bindings = _bindings(actual, declaration);
-    final parents = <NamedType>[
-      if (declaration is ClassTypeAlias) declaration.superclass,
-      for (final child in declaration.childEntities.whereType<AstNode>())
-        if (child is ExtendsClause || child is ImplementsClause || child is WithClause || child is MixinOnClause)
-          ...child.childEntities.whereType<NamedType>(),
-    ];
-    for (final parent in parents) {
-      final name = parent.typeName;
-      if (name != null &&
-          _assignable(
-            TypeUse.parse(name, declaration).substitute(bindings),
-            expected,
-            project,
-            visiting,
-            allowDynamicDowncast: allowDynamicDowncast,
-          )) {
+    final bindings = _bindings(actual, reference!);
+    for (final parent in project.typeSyntax.parentsOf(declaration)) {
+      if (_assignable(
+        _annotation(parent, reference).substitute(bindings),
+        expected,
+        project,
+        visiting,
+        allowDynamicDowncast: allowDynamicDowncast,
+      )) {
         return true;
       }
     }
-    return declaration is EnumDeclaration && expected.name == 'Enum';
+    return declaration is EnumDeclaration && expectedSdk && e == 'Enum';
   } finally {
     visiting.remove(key);
   }
 }
 
-const _sdkArity = {
-  'List': 1,
-  'Set': 1,
-  'Iterable': 1,
-  'Iterator': 1,
-  'Queue': 1,
-  'HashSet': 1,
-  'LinkedHashSet': 1,
-  'Map': 2,
-  'HashMap': 2,
-  'LinkedHashMap': 2,
-  'Future': 1,
-  'FutureOr': 1,
-  'Comparable': 1,
-};
-
-const _sdkParents = {
-  'int': ['num', 'Comparable<num>'],
-  'double': ['num', 'Comparable<num>'],
-  'num': ['Comparable<num>'],
-  'String': ['Pattern', 'Comparable<String>'],
-  'List': ['Iterable<T>'],
-  'Set': ['Iterable<T>'],
-  'Queue': ['Iterable<T>'],
-  'HashSet': ['Set<T>', 'Iterable<T>'],
-  'LinkedHashSet': ['Set<T>', 'Iterable<T>'],
-  'SplayTreeSet': ['Set<T>', 'Iterable<T>'],
-  'HashMap': ['Map<K,V>'],
-  'LinkedHashMap': ['Map<K,V>'],
-  'SplayTreeMap': ['Map<K,V>'],
-  'Uint8List': ['List<int>', 'Iterable<int>'],
-  'Int8List': ['List<int>', 'Iterable<int>'],
-  'Uint16List': ['List<int>', 'Iterable<int>'],
-  'Int16List': ['List<int>', 'Iterable<int>'],
-  'Uint32List': ['List<int>', 'Iterable<int>'],
-  'Int32List': ['List<int>', 'Iterable<int>'],
-  'Uint64List': ['List<int>', 'Iterable<int>'],
-  'Int64List': ['List<int>', 'Iterable<int>'],
-  'Uint8ClampedList': ['List<int>', 'Iterable<int>'],
-  'Float32List': ['List<double>', 'Iterable<double>'],
-  'Float64List': ['List<double>', 'Iterable<double>'],
-};
+bool _acceptsNull(TypeUse type, HeimdallProject project, Set<CompilationUnitMember> visiting) {
+  if (type.nullable || type.name == 'dynamic' || type.name == 'void') {
+    return true;
+  }
+  final reference = _reference(type, project);
+  final declaration = reference?.declaration;
+  if (declaration is GenericTypeAlias && visiting.add(declaration)) {
+    return _acceptsNull(_annotation(declaration.type, reference!).substitute(_bindings(type, reference)), project, visiting);
+  }
+  final sdk = _sdkName(type, reference, project);
+  return sdk == 'Null' || sdk == 'FutureOr' && type.arguments.length == 1 && _acceptsNull(type.arguments.single, project, visiting);
+}
 
 TypeAnnotation? _structuralType(TypeUse type) {
-  if (!type.name.startsWith('(') && !type.name.contains('Function')) {
-    return null;
-  }
-  final unit = parseString(content: 'typedef _T = ${type.text};', throwIfDiagnostics: false).unit;
-  return unit.declarations.whereType<GenericTypeAlias>().firstOrNull?.type;
+  final annotation = type.annotation;
+  return annotation is RecordTypeAnnotation || annotation is GenericFunctionType ? annotation : null;
 }
 
 bool? _structuralAssignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<String> visiting, String? expectedSdk) {
   final a = _structuralType(actual);
   final e = _structuralType(expected);
-  final actualBindings = <String, TypeUse>{};
-  final expectedBindings = <String, TypeUse>{};
+  final actualBindings = {...actual.bindings};
+  final expectedBindings = {...expected.bindings};
   bool check(TypeAnnotation? left, TypeAnnotation? right, {bool reverse = false}) => _assignable(
-    TypeUse.parse(left?.toSource() ?? 'dynamic', reverse ? expected.source : actual.source).substitute(reverse ? expectedBindings : actualBindings),
-    TypeUse.parse(right?.toSource() ?? 'dynamic', reverse ? actual.source : expected.source).substitute(reverse ? actualBindings : expectedBindings),
+    TypeUse.fromAnnotation(
+      left,
+      reverse ? expected.source : actual.source,
+      library: reverse ? expected.library : actual.library,
+    ).substitute(reverse ? expectedBindings : actualBindings),
+    TypeUse.fromAnnotation(
+      right,
+      reverse ? actual.source : expected.source,
+      library: reverse ? actual.library : expected.library,
+    ).substitute(reverse ? actualBindings : expectedBindings),
     project,
     visiting,
     allowDynamicDowncast: false,
@@ -527,13 +617,23 @@ bool? _structuralAssignable(TypeUse actual, TypeUse expected, HeimdallProject pr
       return false;
     }
     for (var i = 0; i < aFormals.length; i++) {
-      final binding = TypeUse('_heimdallFunctionTypeParameter$i', const [], false, actual.source);
+      final binding = TypeUse.forParameter(aFormals[i], actual.source, actualBindings, library: actual.library);
       actualBindings[aFormals[i].name.lexeme] = binding;
       expectedBindings[eFormals[i].name.lexeme] = binding;
     }
     for (var i = 0; i < aFormals.length; i++) {
-      final aBound = TypeUse.parse(aFormals[i].bound?.toSource() ?? 'Object?', actual.source).substitute(actualBindings);
-      final eBound = TypeUse.parse(eFormals[i].bound?.toSource() ?? 'Object?', expected.source).substitute(expectedBindings);
+      final aBound = TypeUse.fromAnnotation(
+        aFormals[i].bound,
+        actual.source,
+        library: actual.library,
+        fallback: 'Object?',
+      ).substitute(actualBindings);
+      final eBound = TypeUse.fromAnnotation(
+        eFormals[i].bound,
+        expected.source,
+        library: expected.library,
+        fallback: 'Object?',
+      ).substitute(expectedBindings);
       if (!_assignable(aBound, eBound, project, visiting, allowDynamicDowncast: false) ||
           !_assignable(eBound, aBound, project, visiting, allowDynamicDowncast: false)) {
         return false;

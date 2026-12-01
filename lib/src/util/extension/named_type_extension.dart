@@ -1,5 +1,5 @@
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:heimdall_test/src/util/extension/type_annotation_extension.dart';
+import 'package:heimdall_test/src/util/extension/type_argument_list_extension.dart';
 
 /// Shared queries for [NamedType] nodes.
 extension NamedTypeExtension on NamedType {
@@ -11,20 +11,7 @@ extension NamedTypeExtension on NamedType {
 
   /// The full type name, including generic arguments and nullability.
   String? get typeName {
-    final buffer = StringBuffer()..write(referenceName);
-    final arguments = typeArguments?.arguments.map((type) => type.typeName).toList();
-    if (arguments != null) {
-      if (arguments.any((argument) => argument == null)) {
-        return null;
-      }
-      buffer
-        ..write('<')
-        ..write(arguments.whereType<String>().join(', '))
-        ..write('>');
-    }
-    if (question != null) {
-      buffer.write('?');
-    }
-    return buffer.toString();
+    final arguments = typeArguments.signatureTypeArguments;
+    return arguments == null ? null : '$referenceName$arguments${question == null ? '' : '?'}';
   }
 }

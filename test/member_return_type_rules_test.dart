@@ -160,8 +160,11 @@ void main() {
     expect(methods.should().haveDeclaredFieldTypeNameMatching(_RegexPatterns.string).check(project).hasFindings, isTrue);
     expect(methods.should().haveDeclaredFieldTypeNameEqualToAnyOf(['String']).check(project).hasFindings, isTrue);
   });
-  test('return types retain generic arguments and nullability', () {
+  test('bare return type names match generics while explicit arguments are checked', () {
     Heimdall.methods().that().haveName('values').should().haveReturnType('List<String>?').check(project).assertNoFindings();
-    expect(Heimdall.methods().that().haveName('values').should().haveReturnType('List').check(project).hasFindings, isTrue);
+    Heimdall.methods().that().haveName('values').should().haveReturnType('List').check(project).assertNoFindings();
+    expect(Heimdall.methods().that().haveName('values').should().haveReturnType('List<int>').check(project).hasFindings, isTrue);
+    expect(Heimdall.methods().that().haveName('values').should().haveReturnType('List', strictNullability: true).check(project).hasFindings, isTrue);
+    Heimdall.methods().that().haveName('values').should().haveReturnType('List?', strictNullability: true).check(project).assertNoFindings();
   });
 }

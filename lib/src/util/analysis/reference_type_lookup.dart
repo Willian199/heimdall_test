@@ -83,59 +83,85 @@ final class ReferenceTypeLookup {
     if (library == null || library.units.isEmpty) {
       return false;
     }
-    bool exports(Object source, Set<Object> visiting) {
-      if (!visiting.add(source)) {
-        return false;
-      }
-      if (source == library) {
-        return true;
-      }
-      if (source is ReferenceLibrary && (_declaredTypes(source, name).isNotEmpty || _declaresValue(source, name, includeSetters: false))) {
-        return false;
-      }
-      if (source is HeimdallSourceFile &&
-          _project.libraryScopes
-              .scopeOf(source)
-              .files
-              .expand(_project.declarationNamespace.declaredSymbols)
-              .any((symbol) => symbol.name == name && symbol.kind != DeclarationSymbolKind.setter)) {
-        return false;
-      }
-      final directives = switch (source) {
-        HeimdallSourceFile() => source.exportDirectives,
-        ReferenceLibrary() => source.units.expand((unit) => unit.directives).whereType<ExportDirective>(),
-        _ => const <ExportDirective>[],
-      };
-      for (final directive in directives.where((directive) => _allows(directive.combinators, name))) {
-        for (final uri in directive.targetUris) {
-          if (source is HeimdallSourceFile && _targetsOf(directive, uri).any((file) => exports(file, {...visiting}))) {
-            return true;
-          }
-          final resolved = source is ReferenceLibrary ? Uri.parse(source.uri).resolve(uri).toString() : uri;
-          final reader = source is ReferenceLibrary ? source.importer : _project.referenceLibrariesFor(source as HeimdallSourceFile);
-          final reference = reader.library(resolved);
-          if (reference != null && exports(reference, {...visiting})) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-
     final imports = scope.dependencies.whereType<ImportDirective>();
     for (final directive in imports.where((directive) => directive.prefix?.name == prefix && _allows(directive.combinators, name))) {
       for (final uri in directive.targetUris) {
         final files = _targetsOf(directive, uri);
-        if (files.any((file) => exports(file, {}))) {
+        if (files.any((file) => _exportsIntrinsic(file, name, library, {}))) {
           return true;
         }
         final reference = references.library(uri);
-        if (reference != null && exports(reference, {})) {
+        if (reference != null && _exportsIntrinsic(reference, name, library, {})) {
           return true;
         }
       }
     }
     return prefix == null && _configuredSdkLibraries(imports, references).contains(library);
+  }
+
+  /// Checks a compiler-provided name in a consultation library's own namespace.
+  /// The same allowlist, shadows and export combinators apply as in [inLibrary].
+  bool isIntrinsicVisibleInLibrary(ReferenceLibrary origin, String name, String libraryUri, {String? prefix}) {
+    if (prefix == null && (_declaredTypes(origin, name).isNotEmpty || _declaresValue(origin, name)) ||
+        inLibrary(origin, name, prefix: prefix).isNotEmpty) {
+      return false;
+    }
+    final library = origin.importer.library(libraryUri);
+    if (library == null || library.units.isEmpty) {
+      return false;
+    }
+    if (prefix == null && origin == library) {
+      return true;
+    }
+    final imports = origin.units.expand((unit) => unit.directives).whereType<ImportDirective>();
+    for (final directive in imports.where((directive) => directive.prefix?.name == prefix && _allows(directive.combinators, name))) {
+      for (final uri in directive.targetUris) {
+        final reference = origin.importer.library(Uri.parse(origin.uri).resolve(uri).toString());
+        if (reference != null && _exportsIntrinsic(reference, name, library, {})) {
+          return true;
+        }
+      }
+    }
+    return prefix == null && _configuredSdkLibraries(imports, origin.importer).contains(library);
+  }
+
+  bool _exportsIntrinsic(Object source, String name, ReferenceLibrary library, Set<Object> visiting) {
+    if (!visiting.add(source)) {
+      return false;
+    }
+    if (source == library) {
+      return true;
+    }
+    if (source is ReferenceLibrary && (_declaredTypes(source, name).isNotEmpty || _declaresValue(source, name, includeSetters: false))) {
+      return false;
+    }
+    if (source is HeimdallSourceFile &&
+        _project.libraryScopes
+            .scopeOf(source)
+            .files
+            .expand(_project.declarationNamespace.declaredSymbols)
+            .any((symbol) => symbol.name == name && symbol.kind != DeclarationSymbolKind.setter)) {
+      return false;
+    }
+    final directives = switch (source) {
+      HeimdallSourceFile() => source.exportDirectives,
+      ReferenceLibrary() => source.units.expand((unit) => unit.directives).whereType<ExportDirective>(),
+      _ => const <ExportDirective>[],
+    };
+    for (final directive in directives.where((directive) => _allows(directive.combinators, name))) {
+      for (final uri in directive.targetUris) {
+        if (source is HeimdallSourceFile && _targetsOf(directive, uri).any((file) => _exportsIntrinsic(file, name, library, {...visiting}))) {
+          return true;
+        }
+        final resolved = source is ReferenceLibrary ? Uri.parse(source.uri).resolve(uri).toString() : uri;
+        final reader = source is ReferenceLibrary ? source.importer : _project.referenceLibrariesFor(source as HeimdallSourceFile);
+        final reference = reader.library(resolved);
+        if (reference != null && _exportsIntrinsic(reference, name, library, {...visiting})) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /// Resolves names in a consultation AST without attaching validation context.

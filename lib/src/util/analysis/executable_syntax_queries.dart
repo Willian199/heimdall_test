@@ -1,9 +1,11 @@
 import 'dart:convert';
 
-import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/analysis/dart_fragment_parser.dart';
 import 'package:heimdall_test/src/util/extension/expression_extension.dart';
 import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
+import 'package:heimdall_test/src/util/extension/type_argument_list_extension.dart';
 
 /// Internal syntax matcher shared by file and member DSL features.
 typedef SyntaxMatch = bool Function(Expression expression, HeimdallProject project);
@@ -39,6 +41,7 @@ SyntaxMatch invocationMatcher(
   Map<String, String> namedArguments = const {},
   List<String>? positionalArguments,
   bool exactArguments = false,
+  bool strictNullability = false,
 }) {
   if (name.trim().isEmpty) {
     throw ArgumentError.value(name, 'name', 'Must not be empty');
@@ -46,6 +49,8 @@ SyntaxMatch invocationMatcher(
 
   final named = namedArguments.map((name, source) => MapEntry(name, _expressionKey(source)));
   final positional = positionalArguments?.map(_expressionKey).toList();
+  final genericStart = name.indexOf('<');
+  final constructorTypeName = (genericStart < 0 ? name : name.substring(0, genericStart)).trim();
 
   return (expression, project) {
     ArgumentList? arguments;
@@ -54,17 +59,36 @@ SyntaxMatch invocationMatcher(
         final call = expression.constructorName;
         final type = call.type;
         final prefix = type.importPrefix?.name.lexeme;
-        final typeName = prefix == null ? type.name.lexeme : '$prefix.${type.name.lexeme}';
+        final typeArguments = type.typeArguments.signatureTypeArguments;
+        if (typeArguments == null) {
+          return false;
+        }
+        final unqualified = '${type.name.lexeme}$typeArguments';
+        final typeName = prefix == null ? unqualified : '$prefix.$unqualified';
         final actualName = call.name?.name ?? '';
-        final matches = (typeName == name || type.name.lexeme == name) && actualName == constructorName;
+        final matches =
+            (typeName.matchesTypeName(name, strictNullability: strictNullability) ||
+                unqualified.matchesTypeName(name, strictNullability: strictNullability)) &&
+            actualName == constructorName;
         // The parser can represent `new Type.named()` as a prefixed type.
-        final splitNamed = actualName.isEmpty && prefix == name && type.name.lexeme == constructorName;
+        final splitNamed =
+            actualName.isEmpty &&
+            prefix == constructorTypeName &&
+            type.name.lexeme == constructorName &&
+            '$prefix$typeArguments'.matchesTypeName(name, strictNullability: strictNullability);
         if (!matches && !splitNamed) {
           return false;
         }
         arguments = expression.argumentList;
       } else if (expression is MethodInvocation) {
-        if (!_matchesConstructorReference(expression, name, constructorName, project)) {
+        if (!_matchesConstructorReference(
+          expression,
+          constructorTypeName,
+          constructorName,
+          project,
+          expectedType: name,
+          strictNullability: strictNullability,
+        )) {
           return false;
         }
         arguments = expression.argumentList;
@@ -107,7 +131,14 @@ SyntaxMatch invocationMatcher(
   };
 }
 
-bool _matchesConstructorReference(MethodInvocation invocation, String typeName, String constructorName, HeimdallProject project) {
+bool _matchesConstructorReference(
+  MethodInvocation invocation,
+  String typeName,
+  String constructorName,
+  HeimdallProject project, {
+  required String expectedType,
+  required bool strictNullability,
+}) {
   if (invocation.isCascaded) {
     return false;
   }
@@ -133,6 +164,14 @@ bool _matchesConstructorReference(MethodInvocation invocation, String typeName, 
     effectiveType = '$prefix.$typeName';
   }
 
+  final typeArguments = invocation.typeArguments.signatureTypeArguments;
+  if (typeArguments == null) {
+    return false;
+  }
+  if (!'$effectiveType$typeArguments'.matchesTypeName(expectedType, strictNullability: strictNullability) &&
+      !'$typeName$typeArguments'.matchesTypeName(expectedType, strictNullability: strictNullability)) {
+    return false;
+  }
   if (invocation.hasValueReceiver(effectiveType, project)) {
     return false;
   }
@@ -165,17 +204,9 @@ bool _hasImportPrefix(MethodInvocation invocation, String prefix) {
 }
 
 String _expressionKey(String source) {
-  final result = parseString(content: 'final _heimdallExpression = $source;', throwIfDiagnostics: false);
-  if (result.errors.isNotEmpty || result.unit.declarations.length != 1) {
-    throw ArgumentError.value(source, 'expression', 'Expected a single Dart expression');
-  }
-  final declaration = result.unit.declarations.single;
-  if (declaration is! TopLevelVariableDeclaration || declaration.variables.variables.length != 1) {
-    throw ArgumentError.value(source, 'expression', 'Expected a single Dart expression');
-  }
-  final expression = declaration.variables.variables.single.initializer;
+  final expression = DartFragmentParser.expression(source);
   if (expression == null) {
-    throw ArgumentError.value(source, 'expression', 'Expected a Dart expression');
+    throw ArgumentError.value(source, 'expression', 'Expected a single Dart expression');
   }
   return _tokenKey(expression);
 }

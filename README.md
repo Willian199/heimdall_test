@@ -122,6 +122,7 @@ Use `data/**` for all files below `lib/data/` with the default import. Layers us
 
 | Pattern | Meaning |
 | --- | --- |
+| `data` | A complete segment named `data` at any depth, equivalent to `..data..` |
 | `data/**` | Everything below the root's `data/` folder |
 | `**/data/**` | A `data/` folder at any depth and its descendants |
 | `*` | Characters within one path segment |
@@ -131,14 +132,33 @@ Use `data/**` for all files below `lib/data/` with the default import. Layers us
 | `/data/**/*impl.dart` | A `data/` folder at any depth, followed by a file ending in `impl.dart` |
 | `features/(*)` | Feature names captured by slice rules |
 
-Plain paths require equality after normalization and are relative to the imported root. `data` matches only the literal path `data`; it does not select files in that directory. Use `data/**` for its descendants, `**/data/**` for a `data/` directory at any depth, and `**/user.dart` to select that file name at any depth.
+Matching first normalizes both arguments and then follows the pattern's syntax:
+
+- A simple pattern without `/`, `.` or `*` uses `contains` on the list of path segments. `data` matches a complete segment named `data` at any depth, like `..data..`: it accepts `data/user.dart`, `features/login/data/user.dart`, `features/login/data` and `data`. It excludes `database/user.dart` and `metadata.dart`, because neither has a segment equal to `data`. For files below a `data/` directory at any depth, `**/data/**` expresses that directory selection explicitly.
+- A plain pattern containing `/` or `.` requires equality with the entire normalized path. `data/repository` matches only `data/repository`, and `user.dart` matches only `user.dart`; neither selects nested files. Sharing the first path segment does not change this rule.
+- Wildcards, ArchUnit-style `..` patterns and captures use their own rules, taking precedence over plain matching. Use `data/**` for descendants of the root's `data/` directory, `**/data/repository/**` for descendants of that directory sequence at any depth, `..data..` for a complete segment named `data` anywhere, and `**/user.dart` for that complete file name at any depth.
+
+Wildcard patterns match the entire normalized path. `*` stays within one segment, while `**` can cross `/`; `**/` permits zero or more directory levels. For example, `data/*.dart` accepts `data/user.dart` but excludes `data/models/user.dart`, while `data/**/*.dart` accepts both. A leading `/` on a wildcard pattern allows matching from any segment: `/data/**/*.dart` also accepts `features/login/data/user.dart`. Patterns are case-sensitive, separators and lexical `.`/`..` segments are normalized, and matching does not read the filesystem. These are custom patterns; `?`, bracket classes and brace alternatives have no special meaning.
+
+For `pathMatches`, `(*)` requires one nonempty segment and `(**)` requires a nonempty sequence that may cross `/`. Slice capture uses a separate convention: a trailing `(*)` also selects that slice's descendants, so `features/(*)` works as a slice root even though it does not match `features/login/user.dart` in `pathMatches`.
 
 ```dart
+expect(pathMatches('features/login/data/user.dart', 'data'), isTrue);
+expect(pathMatches('database/user.dart', 'data'), isFalse);
+expect(pathMatches('metadata.dart', 'data'), isFalse);
+expect(pathMatches('database/user.dart', '..data..'), isFalse);
+expect(pathMatches('data/repository', 'data/repository'), isTrue);
+expect(pathMatches('data/repository/user_repository.dart', 'data/repository'), isFalse);
+expect(pathMatches('features/login/data/repository/user_repository.dart', 'data/repository'), isFalse);
+expect(pathMatches('features/login/data/repository/user_repository.dart', '**/data/repository/**'), isTrue);
+expect(pathMatches('user.dart', 'user.dart'), isTrue);
+expect(pathMatches('domain/user.dart', 'user.dart'), isFalse);
+expect(pathMatches('domain/user.dart', '**/user.dart'), isTrue);
+expect(pathMatches('domain/other_user.dart', 'user.dart'), isFalse);
+expect(pathMatches('domain/other_user.dart', '**/user.dart'), isFalse);
 expect(pathMatches('data/user_repository.dart', 'data/**'), isTrue);
 expect(pathMatches('features/login/data/repository.dart', '**/data/**'), isTrue);
 expect(pathMatches('data/repositories/user_repository.dart', 'data/repositories'), isFalse);
-expect(pathMatches('features/login/data/repository/user_repository.dart', 'data/repository'), isFalse);
-expect(pathMatches('features/login/data/repository/user_repository.dart', '**/data/repository/**'), isTrue);
 ```
 
 ## Rule Semantics

@@ -22,8 +22,13 @@ final class HeimdallLayerDefinition {
   /// `domain/**` includes `lib/domain/user.dart`. Multiple patterns form a union:
   /// `['domain/**', 'shared/contracts/**']` assigns both paths to this layer.
   /// Every declaration in a matched file receives the same layer assignment.
-  /// A literal pattern uses equality: `domain/user.dart` selects that file,
-  /// while `domain` does not select files below `domain/`; use `domain/**`.
+  /// A simple pattern without `/`, `.` or `*` matches a complete path segment:
+  /// `domain` selects `domain/user.dart` and `features/domain/user.dart`,
+  /// but excludes `domain_models.dart` and `domain_models/user.dart`.
+  /// Plain patterns with `/` or `.` require equality with the full relative path:
+  /// `domain/user.dart` selects only that file; `domain/models` excludes descendants.
+  /// Use `domain/**` to select only descendants of the root's `domain/` directory,
+  /// or `**/domain/**` for descendants of a `domain/` directory at any depth.
   ///
   /// `*` stays within one path segment; `**` can include subdirectories. `**/`
   /// also allows zero directory levels, so `data/**/*.dart` includes both

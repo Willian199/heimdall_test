@@ -35,12 +35,20 @@ import 'package:path/path.dart' as p;
 /// `**/data/**/*.dart`. These are custom path patterns, not full shell globs:
 /// `?`, bracket character classes and brace alternatives are not operators.
 ///
-/// **Plain paths.** Without wildcard tokens, matching uses equality after
-/// normalization. `data` matches only `data`, not `data/user.dart` or
-/// `features/login/data`. Similarly, `domain/user.dart` matches only that path
-/// relative to the imported root, not another file with the same base name.
-/// Use `data/**` for descendants of the root's `data/`, `**/data/**` for a `data/`
-/// directory at any depth, and `**/user.dart` for that file name at any depth.
+/// **Plain patterns.** After normalization, a pattern with no `/`, `.` or `*`
+/// uses `contains` on the list of path segments. Thus `data` matches a complete
+/// segment at any depth, like `..data..`: it matches `data/user.dart`,
+/// `features/data/user.dart`, `features/data` and `data`, but excludes
+/// `database/user.dart` and `metadata.dart`.
+///
+/// A plain pattern containing `/` or `.` requires equality with the entire
+/// normalized path: `data/repository` matches only `data/repository`, and
+/// `user.dart` matches only `user.dart`, not `domain/user.dart` or
+/// `other_user.dart`. The first path segment never changes this rule.
+/// Use `data/**` for descendants of the root's `data/`, `**/data/repository/**`
+/// for descendants of that directory sequence at any depth, and `**/user.dart`
+/// for that complete file name at any depth. Pattern tokens described above
+/// and below take precedence over plain matching.
 ///
 /// **ArchUnit-style patterns.** `..service..` matches a complete `service` segment
 /// anywhere, and `..data/service..` matches that segment sequence. In other
@@ -59,7 +67,9 @@ import 'package:path/path.dart' as p;
 /// pathMatches('domain/user.dart', '**/*.dart'); // true
 /// pathMatches('data/user_repository.dart', 'data/**/*_repository.dart'); // true
 /// pathMatches('data/repositories/user_repository.dart', 'data/**/*_repository.dart'); // true
-/// pathMatches('features/login/data/user.dart', 'data'); // false
+/// pathMatches('features/login/data/user.dart', 'data'); // true
+/// pathMatches('database/user.dart', 'data'); // false
+/// pathMatches('database/user.dart', '..data..'); // false
 /// pathMatches('features/login/data/user.dart', '**/data/**'); // true
 /// pathMatches('data/models/user.dart', 'data/models'); // false
 /// pathMatches('data/models/user.dart', 'data/models/**'); // true
@@ -68,7 +78,7 @@ import 'package:path/path.dart' as p;
 /// Additional examples with explicit paths:
 ///
 /// ```dart
-/// pathMatches('lib/src/user/data/repository.dart', 'data'); // false
+/// pathMatches('lib/src/user/data/repository.dart', 'data'); // true
 /// pathMatches('lib/src/user/data/repository.dart', 'lib/src/user/data'); // false
 /// pathMatches('lib/src/user/data/repository/foo.dart', 'data/repository'); // false
 /// pathMatches('lib/src/user/data/repository.dart', 'lib/src/user/data/**'); // true
@@ -91,7 +101,10 @@ bool pathMatches(String path, String pattern) {
   if (normalizedPattern.contains('*') || normalizedPattern.contains('(*)') || normalizedPattern.contains('(**)')) {
     return _patternRegex(normalizedPattern).hasMatch(normalizedPath);
   }
-  return normalizedPath == normalizedPattern;
+  if (normalizedPattern.contains('/') || normalizedPattern.contains('.')) {
+    return normalizedPath == normalizedPattern;
+  }
+  return normalizedPath.split('/').contains(normalizedPattern);
 }
 
 /// Captures the slice segment matched by the first `(*)` in [pattern].

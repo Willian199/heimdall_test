@@ -1,11 +1,12 @@
 import 'package:heimdall_test/src/core.dart';
 import 'package:heimdall_test/src/library/layers/layer_configuration.dart';
+import 'package:heimdall_test/src/library/layers/layer_export_path.dart';
 import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
 import 'package:heimdall_test/src/util/enum/layer_dependency_scope.dart';
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
-/// A local import whose non-imported target is inside the imported root.
+/// A local import or barrel route to a non-imported target inside the root.
 @internal
 typedef LayerPathDependency = ({
   HeimdallSourceFile file,
@@ -27,12 +28,16 @@ final class LayerRuleEvaluator {
   Iterable<HeimdallDeclaration> selectDeclarations(HeimdallProject project) =>
       project.declarations.where((declaration) => _configuration.layerOf(declaration.relativePath) != null);
 
-  /// Finds eligible paths once per source import, without reading destinations.
+  /// Finds direct and reexported paths per import, without reading missing files.
   Iterable<LayerPathDependency> pathDependencies(HeimdallProject project) sync* {
-    if (_configuration.dependencyScope == LayerDependencyScope.importedFiles) {
+    if (_configuration.dependencyScope == LayerDependencyScope.importedFiles ||
+        _configuration.dependencyScope == LayerDependencyScope.declaredLayers &&
+            !_configuration.layers.values.any((layer) => layer.usesDependencyPaths)) {
       return;
     }
     final root = p.normalize(project.rootPath);
+    // Keep Layer caches check-local, including when builders use the same project.
+    final exportPaths = LayerExportPathIndex(project);
     for (final file in project.files) {
       final sourceLayer = _configuration.layerOf(file.relativePath);
       if (sourceLayer == null) {
@@ -40,15 +45,32 @@ final class LayerRuleEvaluator {
       }
       final resolver = DependencyResolver(project.filesByPath, project.packageOf(file));
       for (final directive in file.importDirectives) {
-        final seen = <(String, String?)>{};
+        final seen = <(String, String, String?)>{};
         for (final uri in directive.targetUris) {
           final path = resolver.resolveLocalUri(file, uri);
-          if (path == null || project.filesByPath.containsKey(path) || !p.isWithin(root, path)) {
+          if (path == null || !p.isWithin(root, path)) {
+            continue;
+          }
+          final target = project.filesByPath[path];
+          if (target != null) {
+            for (final exported in exportPaths.throughImport(target, directive, uri)) {
+              final relativePath = normalizePath(p.relative(exported.targetPath, from: root));
+              final targetLayer = _configuration.layerOf(relativePath, dependencyPaths: true);
+              if (seen.add((uri, exported.targetPath, targetLayer))) {
+                yield (
+                  file: file,
+                  directive: directive,
+                  targetUri: exported.targetUris.join(' -> '),
+                  sourceLayer: sourceLayer,
+                  targetLayer: targetLayer,
+                );
+              }
+            }
             continue;
           }
           final relativePath = normalizePath(p.relative(path, from: root));
           final targetLayer = _configuration.layerOf(relativePath, dependencyPaths: true);
-          if (seen.add((uri, targetLayer))) {
+          if (seen.add((uri, path, targetLayer))) {
             yield (file: file, directive: directive, targetUri: uri, sourceLayer: sourceLayer, targetLayer: targetLayer);
           }
         }

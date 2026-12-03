@@ -389,6 +389,10 @@ Heimdall.layers()
 
 Fallback uses import paths without reading or parsing destinations, so unused imports can produce findings. Unmatched targets inside the root produce undeclared-layer findings only with `consideringAllDependencies()`; `consideringOnlyDependenciesInLayers()` ignores them. Targets outside the root, SDK imports and external packages are ignored in both modes. Already imported targets keep the actual-use analysis.
 
+Fallback also follows transitive `export` directives in imported barrels. For example, a service importing `api/transport.dart`, which exports `wire/envelope.g.dart`, can depend on a fallback layer matching `wire/**`. Import and export `show`/`hide` filters are combined along the route; a route exposing no possible public names is ignored. Local declarations shadow their corresponding namespace entries: a local getter does not hide a reexported setter, and vice versa. Cycles terminate, and equivalent routes to the same target are reported once per source import branch.
+
+The route itself is evidence, even with an unused barrel import or an open export: fallback does not prove that the missing target declares or supplies a used symbol. Only already imported barrels are traversed; missing targets are never read. Findings point to the original import and show the URI chain, such as `../api/transport.dart -> ../wire/envelope.g.dart (import path fallback)`. Imported final targets retain actual-use analysis.
+
 Fallback layers require a matching dependency unless `allowEmpty()` is used. They can only be destinations: using them as sources, including in another layer's incoming list, throws `StateError`. These definitions require `consideringAllDependencies()` or `consideringOnlyDependenciesInLayers()`. The default scope and `consideringOnlyImportedDependencies()` reject fallback layer definitions. Conventional and fallback definitions remain separate, with unique names across both kinds.
 
 ## Feature Slices

@@ -17,6 +17,8 @@ import 'package:meta/meta.dart';
 /// `consideringOnlyDependenciesInLayers()`, non-imported local targets inside
 /// the root use their import path as evidence instead. The same access
 /// constraints apply to those fallback dependencies.
+/// Export routes through imported barrels also provide path evidence, combining
+/// import/export `show`/`hide` without requiring symbol use in the source.
 ///
 /// Layers defined by `definedByDependencyPaths` can only be destinations.
 /// Incoming restrictions on them can list conventional source layers. Outgoing

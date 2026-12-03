@@ -114,6 +114,12 @@ final class HeimdallLayerDefinition {
   /// inside the imported root can assign a target to this layer. Imported
   /// targets are classified exclusively by [definedBy], even when their paths
   /// match these patterns. Targets need not exist and are never read or parsed.
+  /// Imported barrels are traversed through their exports, combining import and
+  /// export `show`/`hide`. Routes exposing no possible public names are ignored.
+  /// The route is evidence even without symbol use or a finite `show` list;
+  /// diagnostics include the source import and its export URI chain.
+  /// Local read and write entries shadow reexports independently: a local
+  /// getter does not hide a reexported setter, and vice versa.
   ///
   /// Uses the same root-relative path patterns as [definedBy]. Among fallback
   /// layers, the first matching definition wins. Requires at least one eligible

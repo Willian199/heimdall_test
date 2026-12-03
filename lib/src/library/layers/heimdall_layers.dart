@@ -33,6 +33,8 @@ HeimdallLayers heimdallLayers() => HeimdallLayers();
 /// `definedByDependencyPaths`; unmatched targets produce undeclared-layer
 /// findings only in [consideringAllDependencies]. Consultation-only SDK/package
 /// libraries are not layers.
+/// Fallback also traverses exports of imported barrels, combining `show`/`hide`.
+/// The route is evidence even without symbol use; missing targets are not read.
 final class HeimdallLayers {
   final _configuration = LayerConfiguration();
 
@@ -55,6 +57,9 @@ final class HeimdallLayers {
   /// they match a `definedByDependencyPaths` layer. Unmatched paths are ignored.
   /// An unused import of a fallback target can produce a finding; already
   /// imported targets retain the actual-use analysis.
+  /// Follows exports of imported barrels with combined import/export `show` and
+  /// `hide` filters. A visible route to a missing target is path evidence even
+  /// when the barrel import is unused or the export has no `show` list.
   /// Use [consideringOnlyImportedDependencies] to restore the default scope.
   HeimdallLayers consideringOnlyDependenciesInLayers() {
     _configuration.dependencyScope = LayerDependencyScope.declaredLayers;
@@ -82,6 +87,9 @@ final class HeimdallLayers {
   ///
   /// An unused import can produce a fallback finding. Already imported targets
   /// retain the actual-use analysis and never enter fallback layers.
+  /// Follows exports of imported barrels with combined import/export `show` and
+  /// `hide` filters. A visible route to a missing target is path evidence even
+  /// when the barrel import is unused or the export has no `show` list.
   HeimdallLayers consideringAllDependencies() {
     _configuration.dependencyScope = LayerDependencyScope.projectFiles;
     return this;
@@ -118,10 +126,13 @@ final class HeimdallLayers {
   /// several constraints reject them. Another source declaration can produce its
   /// own finding for the same import.
   ///
-  /// Fallback imports are checked once per source file, directive, URI branch
-  /// and destination layer, including files containing only imports. Required
-  /// fallback layers must receive an eligible dependency unless `allowEmpty()`
-  /// was used. Invalid fallback scopes or source roles throw [StateError] before
+  /// Fallback imports are checked once per source file, directive, URI branch,
+  /// final target path and destination layer, including import-only files.
+  /// Equivalent barrel routes to a target are deduplicated; distinct final
+  /// targets remain separate. Findings show the export URI chain at the source
+  /// import's location. Required fallback layers must receive an eligible
+  /// dependency unless `allowEmpty()` was used. Invalid fallback scopes or
+  /// source roles throw [StateError] before
   /// any findings are evaluated, including when the layer allows empty matches.
   HeimdallRule<HeimdallProject> asRule() {
     final evaluator = LayerRuleEvaluator(_configuration);

@@ -1,7 +1,7 @@
-import 'dart:io';
-
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:test/test.dart';
+
+import 'support/memory_freeze_store.dart';
 
 abstract final class _RegexPatterns {
   static final data = RegExp('data');
@@ -782,29 +782,18 @@ void main() {
     });
 
     test('freezes known findings and ignore patterns hide matches', () {
-      const storePath = '$fixture/heimdall_freeze_test.json';
-      final store = File(storePath);
-      if (store.existsSync()) {
-        store.deleteSync();
-      }
-      addTearDown(() {
-        if (store.existsSync()) {
-          store.deleteSync();
-        }
-      });
+      final store = MemoryFreezeStore();
       final project = const HeimdallFileImporter(useCache: false).importPath(
         fixture,
       );
       final rule = Heimdall.classes().that().haveTypeName('User').should().haveTypeNameEndingWith('Repository');
 
-      final first = rule.freeze(storePath: storePath).check(project);
-      final unchangedTimestamp = DateTime(2000);
-      store.setLastModifiedSync(unchangedTimestamp);
-      final second = rule.freeze(storePath: storePath).check(project);
+      final first = rule.freeze(store: store).check(project);
+      final second = rule.freeze(store: store).check(project);
 
       expect(first.findings, hasLength(1));
       expect(second.findings, isEmpty);
-      expect(store.lastModifiedSync(), unchangedTimestamp);
+      expect(store.writes, 1);
 
       HeimdallConfiguration.addIgnoredViolationPattern('should end with');
       try {
@@ -815,25 +804,16 @@ void main() {
     });
 
     test('reports findings missing from the freeze store', () {
-      const storePath = '$fixture/heimdall_freeze_new_findings_test.json';
-      final store = File(storePath);
-      if (store.existsSync()) {
-        store.deleteSync();
-      }
-      addTearDown(() {
-        if (store.existsSync()) {
-          store.deleteSync();
-        }
-      });
+      final store = MemoryFreezeStore();
       final project = const HeimdallFileImporter(useCache: false).importPath(
         fixture,
       );
       final userRule = Heimdall.classes().that().haveTypeName('User').should().haveTypeNameEndingWith('Repository');
       final allClassesRule = Heimdall.classes().should().haveTypeNameEndingWith('Repository');
 
-      final first = userRule.freeze(storePath: storePath).check(project);
-      final second = allClassesRule.freeze(storePath: storePath).check(project);
-      final third = allClassesRule.freeze(storePath: storePath).check(project);
+      final first = userRule.freeze(store: store).check(project);
+      final second = allClassesRule.freeze(store: store).check(project);
+      final third = allClassesRule.freeze(store: store).check(project);
 
       expect(first.findings, hasLength(1));
       expect(second.findings, isNotEmpty);
@@ -844,18 +824,9 @@ void main() {
     });
 
     test('freeze respects known empty-selection findings', () {
-      const storePath = '$fixture/heimdall_freeze_empty_selection_test.json';
-      final store = File(storePath);
-      if (store.existsSync()) {
-        store.deleteSync();
-      }
-      addTearDown(() {
-        if (store.existsSync()) {
-          store.deleteSync();
-        }
-      });
+      final store = MemoryFreezeStore();
       final project = const HeimdallFileImporter(useCache: false).importPath(basicFixture);
-      final frozen = Heimdall.classes().that().haveTypeName('Missing').should().beFinal().freeze(storePath: storePath);
+      final frozen = Heimdall.classes().that().haveTypeName('Missing').should().beFinal().freeze(store: store);
       final first = frozen.check(project);
       expect(first.findings, hasLength(1));
       expect(first.assertNoFindings, throwsStateError);
@@ -868,26 +839,17 @@ void main() {
     });
 
     test('freeze creates an empty baseline before later violations', () {
-      const storePath = '$fixture/heimdall_freeze_empty_baseline_test.json';
-      final store = File(storePath);
-      if (store.existsSync()) {
-        store.deleteSync();
-      }
-      addTearDown(() {
-        if (store.existsSync()) {
-          store.deleteSync();
-        }
-      });
+      final store = MemoryFreezeStore();
       final project = const HeimdallFileImporter(useCache: false).importPath(
         fixture,
       );
       final cleanRule = Heimdall.classes().that().haveTypeName('User').should().haveTypeName('User');
       final violatingRule = Heimdall.classes().that().haveTypeName('User').should().haveTypeNameEndingWith('Repository');
 
-      expect(cleanRule.freeze(storePath: storePath).check(project).findings, isEmpty);
-      expect(store.existsSync(), isTrue);
-      expect(violatingRule.freeze(storePath: storePath).check(project).findings, hasLength(1));
-      expect(violatingRule.freeze(storePath: storePath).check(project).findings, hasLength(1));
+      expect(cleanRule.freeze(store: store).check(project).findings, isEmpty);
+      expect(store.content, isNotNull);
+      expect(violatingRule.freeze(store: store).check(project).findings, hasLength(1));
+      expect(violatingRule.freeze(store: store).check(project).findings, hasLength(1));
     });
   });
 }

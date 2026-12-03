@@ -108,7 +108,9 @@ Directive nodes expose syntax such as `targetUri`, `targetUris`, and `line`. Res
 
 ## Paths
 
-`importPath()` reads `lib/` by default. All rule paths are relative to that imported root:
+Rule and condition checks preserve the locations supplied by evaluators. Built-in findings use the imported source's absolute path where available. Ignore patterns match the finding text with that location.
+
+`importPath()` reads `lib/` by default. Rule patterns match paths relative to the imported root:
 
 | Source file | Imported root | Path seen by rules |
 | --- | --- | --- |
@@ -503,7 +505,7 @@ A `HeimdallReport` contains `checkedCount`, `findings`, and `description`. Use `
 
 ## Freezing Known Violations
 
-Freezing lets you adopt a rule without immediately fixing all existing violations. The first run saves the findings as a JSON baseline; later runs fail only for new violations. Fixed findings are removed, and new findings are not automatically accepted into the baseline.
+Freezing lets you adopt a rule without immediately fixing all existing violations. The first run saves the findings as a versioned JSON baseline **and still reports them**; later runs report only new occurrences. Fixed findings in analyzed files are removed. New findings never enter an existing baseline automatically.
 
 ```dart
 final project = const HeimdallFileImporter().importPath();
@@ -516,7 +518,62 @@ Heimdall.classes()
     .assertNoFindings();
 ```
 
-Commit the baseline to share it with the team. Stored file paths are relative to the package root and use `/`, so the baseline can be shared between checkouts and operating systems.
+The default `FreezeAlgorithm.tokens` ignores line/column shifts, comments and whitespace between Dart tokens. It preserves literal contents and compares declaration headers rather than entire bodies. Identity comes from the imported snapshot's source and AST; checking a reused snapshot never rereads edited source files. The standard finding model is unchanged.
+
+Choose the algorithm separately for each frozen rule:
+
+| Algorithm | Compared information | Use when |
+| --- | --- | --- |
+| `exactLocation` | File, message, line and column | Position changes should produce new findings |
+| `ignoreLocation` | File and message | A broad diagnostic-level match is sufficient |
+| `sourceLine` | File, message and trimmed source line | Line movement and indentation should be tolerated |
+| `tokens` | File, message and relevant Dart tokens | Formatting and unrelated declaration body edits should be tolerated |
+| `structural` | File, message, enclosing symbols and relevant expression/target | Declaration or member identity should survive header and body edits |
+
+Structural matching distinguishes owning classes, members, getters/setters and constructors. It still compares expression tokens for expression-level findings. Renaming or moving a symbol to another file normally creates a new identity. Broad modes can treat a removed occurrence and an identical replacement as the same problem. Every mode preserves **counts**: one accepted occurrence cannot hide two current occurrences.
+
+```dart
+final frozen = Heimdall.methods()
+    .should()
+    .haveReturnType('Result')
+    .freeze(
+      storePath: '.heimdall/return_types.json',
+      ruleId: 'methods-return-result',
+      algorithm: FreezeAlgorithm.structural,
+      createIfMissing: false,
+      updateMode: FreezeUpdateMode.readOnly,
+      onMissingIdentity: FreezeIdentityFallback.fail,
+    );
+```
+
+`createIfMissing: false` requires an existing reviewed baseline. `readOnly` never writes and always rejects a missing store; recording improvements then requires a separate writable run. The default `pruneResolved` removes resolved occurrences only when the scan root is unchanged, every originally scanned file is present, and no imported file has parse errors. This requirement applies to file-level findings too: a dependency, layer or inheritance rule can stop reporting a problem merely because another file was excluded or broken. Partial, filtered or otherwise incomplete scans preserve the entire baseline. Global ignored-violation patterns also suspend pruning while active. Use the same rule and selection when pruning; a narrowed rule is not a complete evaluation of the old baseline.
+
+For token comparisons, `ignoreComments: false` includes comments attached to relevant tokens, and `ignoreWhitespace: false` includes inter-token whitespace. These flags do not affect `exactLocation`, `ignoreLocation` or `sourceLine`. Missing or invalid source context falls back to `exactLocation` by default; choose `FreezeIdentityFallback.fail` to require the selected strategy. A single parameter on its own line supplies syntax context even without a column. Locations inside comments or ambiguous lines with multiple parameters or declarations are not used to guess structural ownership. For precise matching, supply both line and column or an explicit custom symbol identity.
+
+Custom identity metadata belongs to the freeze wrapper, not to diagnostic presentation. An `identityProvider` can return `FreezeIdentity(diagnosticId: ..., symbolId: ..., targetId: ...)`. A diagnostic ID replaces message text, a symbol ID supplies structural ownership, and a target ID distinguishes relevant targets. Supplying a symbol ID still preserves inferred expression targets; use a target ID to replace that inference explicitly. Supplied IDs must be nonempty. Returning null uses ordinary source inference. Diagnostic overrides require a provider supplying diagnostic IDs. For example, a custom rule that emits one stable diagnostic can select a strategy for that diagnostic:
+
+```dart
+final frozen = customRule.freeze(
+  storePath: '.heimdall/custom.json',
+  ruleId: 'custom-rule',
+  algorithm: FreezeAlgorithm.tokens,
+  algorithmsByDiagnostic: {'custom.violation': FreezeAlgorithm.structural},
+  identityProvider: (finding, project) => const FreezeIdentity(
+    diagnosticId: 'custom.violation',
+    symbolId: 'project-policy',
+  ),
+  identityVersion: '1',
+);
+```
+
+Custom providers must be deterministic and require an explicit `identityVersion`. Change that version whenever provider logic changes. Diagnostic overrides take precedence over the rule's algorithm. Each store records its rule ID and identity settings, rejecting mismatches without overwriting data. Checks use atomic replacement and do not rewrite unchanged baselines. Run at most one writer per store at a time.
+
+To use another backend, supply `store: baselineStore` instead of `storePath`. Implement `FreezeBaselineStore.read()` to return serialized JSON or null, and `write(content)` to replace it completely. The same configuration validation, occurrence matching and pruning apply to every backend. Tests use an in-memory store and import committed source fixtures; they do not create source files, manifests or temporary directories. `JsonFileFreezeStore` remains the file backend and performs atomic replacement.
+
+Commit a reviewed baseline to share it with the team. Version 1 stores finding paths relative to the imported root with `/`: importing `lib` stores `legacy.dart`, while importing the package directory stores `lib/legacy.dart`. The scan root is recorded separately relative to the package (`lib` or `.`), and participates in every identity. Moving a checkout between Windows, macOS and Linux keeps the same JSON; changing the imported root intentionally produces new findings, without modifying the original baseline. Neither finding paths nor scope metadata store absolute checkout paths. Console reports preserve absolute source locations with line and column when available, so editors can open the source directly. Paths inside message text retain their meaning relative to the imported root.
+
+Custom finding paths may be relative to the imported root, `file:` URIs, or absolute paths within that root; project-level findings may point at the package directory. Windows imports resolve the scan directory before discovery so `lib` and `LIB` share the same source spelling. Unambiguous case aliases reuse imported source paths, while distinct case-sensitive file names remain distinct. Use one store per independently checked rule and a stable `ruleId` to detect accidental reuse. Identity keys are deterministic structured values, not process-specific `String.hashCode` values.
+
 
 ## Plugins
 

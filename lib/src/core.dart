@@ -1,5 +1,7 @@
 export 'package:analyzer/dart/ast/ast.dart';
 
+export 'core/behavior_rule/freeze_baseline_store.dart';
+export 'core/behavior_rule/freeze_options.dart';
 export 'core/behavior_rule/freezing_rule.dart';
 export 'core/behavior_rule/heimdall_rule.dart';
 export 'core/class_rules/export.dart';

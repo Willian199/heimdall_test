@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -69,12 +71,17 @@ final class HeimdallFileImporter {
   /// resolution is discovered separately by searching for `pubspec.yaml`.
   /// Nested packages retain their own name, language version and URI context.
   /// Directory options prune traversal before reading nested metadata or sources.
+  /// On Windows, the scan directory is resolved before caching and discovery so
+  /// case aliases and symbolic links use the actual directory's spelling.
   ///
   /// Returns a project containing the accepted source files, declaration objects
   /// and resolved local directive targets. Files are ordered by relative path.
   HeimdallProject importPath([String rootPath = 'lib']) {
     // Canonical scan directory and the root component of the import cache key.
-    final root = p.normalize(p.absolute(rootPath));
+    final requestedRoot = p.normalize(p.absolute(rootPath));
+    // Windows directory aliases such as lib/LIB must retain the filesystem's
+    // spelling in source paths, diagnostics, package context and the cache key.
+    final root = Platform.isWindows ? p.normalize(Directory(requestedRoot).resolveSymbolicLinksSync()) : requestedRoot;
     if (useCache) {
       final cached = HeimdallImportCache.read(
         rootPath: root,

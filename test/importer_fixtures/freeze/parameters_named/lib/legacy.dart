@@ -1,0 +1,3 @@
+void accept({
+  dynamic value,
+}) {}

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "configuration": {
+    "ruleId": "default",
+    "algorithm": "tokens",
+    "ignoreComments": true,
+    "ignoreWhitespace": true,
+    "onMissingIdentity": "exactLocation",
+    "identityVersion": null,
+    "algorithmsByDiagnostic": {}
+  },
+  "scope": {
+    "root": "lib",
+    "files": [
+      "legacy.dart"
+    ]
+  },
+  "entries": [
+    {
+      "key": "[\"tokens\",\"lib\",\"legacy.dart\",\"imports forbidden URI matching ^dart:(mirrors|io)$\",null,[[\"token\",\"import\"],[\"token\",\"'dart:mirrors'\"],[\"token\",\";\"]]]",
+      "filePath": "legacy.dart",
+      "count": 1
+    }
+  ]
+}

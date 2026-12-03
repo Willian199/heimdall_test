@@ -1,126 +1,224 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:path/path.dart' as p;
+import 'package:heimdall_test/src/core/behavior_rule/freeze_identity.dart';
+import 'package:heimdall_test/src/core/behavior_rule/freeze_store.dart';
+import 'package:heimdall_test/src/core/finding_paths.dart';
 
-/// Persists a baseline and reports findings that are absent from it.
+/// Reports violations that exceed a rule's recorded baseline.
 ///
-/// On the first [check], a missing [storePath] is created from all current
-/// findings, including an empty set. That first report still contains those
-/// findings, so asserting it fails when there are violations. Later checks hide
-/// unchanged baseline findings and continue reporting new ones on every run.
+/// The first writable check records current occurrences and still returns them.
+/// Later checks suppress only the recorded count for each identity: accepting
+/// one occurrence never hides a second. New violations are not auto-accepted.
 ///
-/// Fixed findings are removed from the baseline. If they reappear, they are new
-/// findings. New violations are never added to an existing baseline automatically.
-/// Calling [check] updates the file even when the report is not asserted.
-///
-/// Finding identity includes its package-relative file path, line, column and
-/// message. Moving code or changing a diagnostic can therefore make a finding
-/// new. Paths use `/` so an unchanged baseline can be shared between checkouts.
-/// Use a separate store for each independently checked rule: each check removes
-/// baseline entries that its wrapped rule no longer reports.
+/// Supply [storePath] for a JSON file or [store] for another storage backend.
+/// Each independently checked rule needs its own baseline. Changes to identity
+/// settings require regenerating and reviewing that baseline.
 final class FreezingHeimdallRule<T> {
-  /// Creates a freezing wrapper around [rule].
-  const FreezingHeimdallRule(this.rule, {required this.storePath});
+  /// Configures baseline matching without reading or writing storage.
+  ///
+  /// Supply exactly one of [storePath] and [store]. A custom [identityProvider]
+  /// requires [identityVersion]; diagnostic overrides also require a provider.
+  /// Invalid combinations and empty identifiers throw [ArgumentError].
+  FreezingHeimdallRule(
+    this.rule, {
+    this.storePath,
+    FreezeBaselineStore? store,
+    this.ruleId = 'default',
+    this.algorithm = FreezeAlgorithm.tokens,
+    this.updateMode = FreezeUpdateMode.pruneResolved,
+    this.createIfMissing = true,
+    this.ignoreComments = true,
+    this.ignoreWhitespace = true,
+    this.onMissingIdentity = FreezeIdentityFallback.exactLocation,
+    Map<String, FreezeAlgorithm> algorithmsByDiagnostic = const {},
+    this.identityProvider,
+    this.identityVersion,
+  }) : store = _resolveStore(storePath, store),
+       algorithmsByDiagnostic = Map.unmodifiable(algorithmsByDiagnostic) {
+    if (ruleId.trim().isEmpty) {
+      throw ArgumentError.value(ruleId, 'ruleId', 'must not be empty');
+    }
+    if (algorithmsByDiagnostic.keys.any((id) => id.trim().isEmpty)) {
+      throw ArgumentError('algorithmsByDiagnostic keys must not be empty.');
+    }
+    if (algorithmsByDiagnostic.isNotEmpty && identityProvider == null) {
+      throw ArgumentError('algorithmsByDiagnostic requires an identityProvider supplying diagnostic IDs.');
+    }
+    if ((identityProvider == null) != (identityVersion == null) || identityVersion != null && identityVersion!.trim().isEmpty) {
+      throw ArgumentError('A custom identityProvider requires a nonempty identityVersion, and vice versa.');
+    }
+  }
 
   /// Rule whose findings are frozen.
   final HeimdallRule<T> rule;
 
-  /// JSON baseline file; a relative path is resolved from the working directory.
+  /// JSON file selected by the caller, or null when [store] was supplied.
   ///
-  /// Its parent directories are created on the first write. Stored findings use
-  /// package-relative paths, independently of this file's location.
-  final String storePath;
+  /// Relative paths use the process working directory; finding paths do not.
+  final String? storePath;
 
-  /// Runs the wrapped rule and returns only new findings.
+  /// Storage used by [check]. A [storePath] selects [JsonFileFreezeStore].
+  final FreezeBaselineStore store;
+
+  /// Stable name recorded in the baseline to detect accidental rule reuse.
+  final String ruleId;
+
+  /// Matching strategy for findings without a diagnostic-specific override.
+  final FreezeAlgorithm algorithm;
+
+  /// Controls writes and removal of resolved occurrences.
   ///
-  /// If the store does not exist, all findings are new for this report and are
-  /// saved for subsequent checks. With an existing store, only still-present
-  /// known findings remain in the file. The returned report retains the wrapped
-  /// rule's checked count; freezing filters findings, not selected items.
+  /// Pruning requires the original scan root and every originally scanned file.
+  /// Missing files, parse errors anywhere in the project, partial scans and
+  /// active global ignores do not establish a fix.
+  final FreezeUpdateMode updateMode;
+
+  /// Allow the first writable check to create a missing baseline.
+  final bool createIfMissing;
+
+  /// Ignore comments in token and structural expression comparisons.
+  final bool ignoreComments;
+
+  /// Ignore whitespace between tokens, preserving literal contents.
+  final bool ignoreWhitespace;
+
+  /// Policy when an algorithm lacks required source or symbol context.
+  final FreezeIdentityFallback onMissingIdentity;
+
+  /// Algorithm overrides keyed by custom [FreezeIdentity.diagnosticId].
+  final Map<String, FreezeAlgorithm> algorithmsByDiagnostic;
+
+  /// Optional metadata provider, independent of the diagnostic model.
+  final FreezeIdentityProvider? identityProvider;
+
+  /// Version of custom provider logic, persisted to detect identity changes.
+  final String? identityVersion;
+
+  /// Returns the original report with known occurrences removed.
+  ///
+  /// Preserves selected-item counts and finding locations. Malformed baselines,
+  /// changed identity settings and missing required source context throw before
+  /// a write. An unchanged baseline is not rewritten.
   HeimdallReport check(HeimdallProject project) {
+    final paths = FindingPaths(project);
+    final codec = FreezeStore(store, _configuration);
+    final baseline = codec.read();
+    final writable = updateMode == FreezeUpdateMode.pruneResolved;
+    if (baseline == null && (!createIfMissing || !writable)) {
+      throw StateError('Freeze baseline does not exist: ${store.description}. Create and review it before this check.');
+    }
+    final hasGlobalIgnores = HeimdallConfiguration.ignoredViolationPatterns.isNotEmpty;
     final report = rule.check(project);
-    final storeExists = File(storePath).existsSync();
-    final known = _readKnownFindings();
-    final nextKnown = <String>{};
+    final known = baseline?.entries;
+    final identities = FreezeIdentityResolver(
+      project,
+      paths: paths,
+      algorithm: algorithm,
+      algorithmsByDiagnostic: algorithmsByDiagnostic,
+      ignoreComments: ignoreComments,
+      ignoreWhitespace: ignoreWhitespace,
+      onMissingIdentity: onMissingIdentity,
+      identityProvider: identityProvider,
+    );
+    final remaining = {for (final entry in known ?? <FreezeEntry>[]) entry.key: entry.count};
+    final next = <String, FreezeEntry>{};
     final newFindings = <HeimdallValidationInfo>[];
     for (final finding in report.findings) {
-      final key = _findingKey(finding, project);
-      final isKnown = known.contains(key);
-      if (!isKnown) {
+      final entry = identities.entryFor(finding);
+      final available = remaining[entry.key] ?? 0;
+      if (available == 0) {
         newFindings.add(finding);
+      } else {
+        remaining[entry.key] = available - 1;
       }
-      if (!storeExists || isKnown) {
-        nextKnown.add(key);
+      if (writable && (known == null || available > 0)) {
+        next.update(entry.key, (previous) => previous.withCount(previous.count + 1), ifAbsent: () => entry);
       }
     }
-
-    if (!storeExists || !_setEquals(nextKnown, known)) {
-      _writeKnownFindings(nextKnown);
+    if (writable && (baseline == null || !_sameEntries(baseline.entries, next))) {
+      if (baseline == null) {
+        codec.write(next.values.toList(), FreezeScope.fromProject(project, paths));
+      } else {
+        // A finding in one file can depend on other files (layers, inheritance,
+        // imports). Prune only after reevaluating the original analysis scope.
+        final canPrune =
+            !hasGlobalIgnores &&
+            HeimdallConfiguration.ignoredViolationPatterns.isEmpty &&
+            project.parseErrors.isEmpty &&
+            baseline.scope.covers(paths.scopeRoot, project.files.map((file) => paths.relative(file.absolutePath)).toSet());
+        if (canPrune && !_sameEntries(baseline.entries, next)) {
+          codec.write(next.values.toList(), baseline.scope);
+        }
+      }
     }
-
-    return report.withFindings(
-      newFindings,
-      description: '${report.description} (frozen)',
-    );
+    return report.withFindings(newFindings, description: '${report.description} (frozen)');
   }
 
-  String _findingKey(HeimdallValidationInfo finding, HeimdallProject project) {
-    final path = finding.filePath;
-    return HeimdallValidationInfo(
-      filePath: path == null ? null : p.relative(path, from: project.packageRootPath).replaceAll(r'\', '/'),
-      line: finding.line,
-      column: finding.column,
-      message: finding.message,
-    ).toString();
-  }
+  Map<String, Object?> get _configuration => {
+    'ruleId': ruleId,
+    'algorithm': algorithm.name,
+    'ignoreComments': ignoreComments,
+    'ignoreWhitespace': ignoreWhitespace,
+    'onMissingIdentity': onMissingIdentity.name,
+    'identityVersion': identityVersion,
+    'algorithmsByDiagnostic': {
+      for (final id in algorithmsByDiagnostic.keys.toList()..sort()) id: algorithmsByDiagnostic[id]!.name,
+    },
+  };
 
-  Set<String> _readKnownFindings() {
-    final file = File(storePath);
-    if (!file.existsSync()) {
-      return {};
-    }
-    final decoded = jsonDecode(file.readAsStringSync());
-    if (decoded is! List) {
-      return {};
-    }
-    return decoded.whereType<String>().toSet();
-  }
-
-  void _writeKnownFindings(Set<String> findings) {
-    final file = File(storePath);
-    file.parent.createSync(recursive: true);
-    file.writeAsStringSync(
-      const JsonEncoder.withIndent('  ').convert(findings.toList()..sort()),
-    );
-  }
-
-  bool _setEquals(Set<String> left, Set<String> right) {
-    return left.length == right.length && left.containsAll(right);
-  }
+  bool _sameEntries(List<FreezeEntry> known, Map<String, FreezeEntry> next) =>
+      known.length == next.length && known.every((entry) => next[entry.key]?.count == entry.count && next[entry.key]?.filePath == entry.filePath);
 }
 
-/// Adds freezing support to every [HeimdallRule].
+/// Adds configurable freezing to every executable rule.
 extension FreezingHeimdallRuleExtension<T> on HeimdallRule<T> {
-  /// Freezes this rule using [storePath] as the violation store.
-  ///
-  /// The store is read or written by `check`, not by this method. On the first
-  /// check, violations are saved but are still returned in the report. On later
-  /// checks, unchanged stored violations are hidden and new violations still fail
-  /// `assertNoFindings()`.
+  /// Records known violations so subsequent checks report only new occurrences.
   ///
   /// ```dart
-  /// Heimdall.classes()
-  ///     .should()
-  ///     .beFinal()
-  ///     .freeze(storePath: '.heimdall/final_classes.json')
-  ///     .check(project)
-  ///     .assertNoFindings();
+  /// final frozen = rule.freeze(
+  ///   storePath: '.heimdall/architecture.json',
+  ///   algorithm: FreezeAlgorithm.structural,
+  /// );
+  /// frozen.check(project).assertNoFindings();
   /// ```
   ///
-  /// Commit the reviewed baseline to share the known findings with the team.
-  FreezingHeimdallRule<T> freeze({required String storePath}) {
-    return FreezingHeimdallRule(this, storePath: storePath);
+  /// The initial writable check still reports the findings it records. Use
+  /// [store] instead of [storePath] to provide storage without filesystem IO.
+  FreezingHeimdallRule<T> freeze({
+    String? storePath,
+    FreezeBaselineStore? store,
+    String ruleId = 'default',
+    FreezeAlgorithm algorithm = FreezeAlgorithm.tokens,
+    FreezeUpdateMode updateMode = FreezeUpdateMode.pruneResolved,
+    bool createIfMissing = true,
+    bool ignoreComments = true,
+    bool ignoreWhitespace = true,
+    FreezeIdentityFallback onMissingIdentity = FreezeIdentityFallback.exactLocation,
+    Map<String, FreezeAlgorithm> algorithmsByDiagnostic = const {},
+    FreezeIdentityProvider? identityProvider,
+    String? identityVersion,
+  }) => FreezingHeimdallRule(
+    this,
+    storePath: storePath,
+    store: store,
+    ruleId: ruleId,
+    algorithm: algorithm,
+    updateMode: updateMode,
+    createIfMissing: createIfMissing,
+    ignoreComments: ignoreComments,
+    ignoreWhitespace: ignoreWhitespace,
+    onMissingIdentity: onMissingIdentity,
+    algorithmsByDiagnostic: algorithmsByDiagnostic,
+    identityProvider: identityProvider,
+    identityVersion: identityVersion,
+  );
+}
+
+FreezeBaselineStore _resolveStore(String? path, FreezeBaselineStore? store) {
+  if ((path == null) == (store == null)) {
+    throw ArgumentError('Supply exactly one of storePath or store.');
   }
+  if (path != null && path.trim().isEmpty) {
+    throw ArgumentError.value(path, 'storePath', 'must not be empty');
+  }
+  return store ?? JsonFileFreezeStore(path!);
 }

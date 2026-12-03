@@ -1,7 +1,7 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatExtendsPredicateRules on MemberPredicateBuilder {
@@ -58,17 +58,17 @@ extension MemberDeclaredInClassesThatExtendsPredicateRules on MemberPredicateBui
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatExtendsShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that extend [typeName].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtend(String typeName) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtend(String typeName) {
     return beDeclaredInClassesThat(classExtends(typeName));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatExtend`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesThatExtend(String typeName) {
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatExtend(String typeName) {
     return satisfy(_memberShouldNotBeDeclaredInClassesThatExtend(typeName));
   }
 
   /// Requires members to be declared in classes that extend any type in [typeNames].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendAnyOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendAnyOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -81,7 +81,7 @@ extension MemberDeclaredInClassesThatExtendsShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be declared in classes that extend every type in [typeNames].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendAllOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendAllOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -94,7 +94,7 @@ extension MemberDeclaredInClassesThatExtendsShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be declared in classes that extend none of [typeNames].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatExtendNoneOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendNoneOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -107,18 +107,18 @@ extension MemberDeclaredInClassesThatExtendsShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesThatExtend(String typeName) {
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatExtend(String typeName) {
   final classPredicate = classExtends(typeName);
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesThatExtend(String typeName) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatExtend(String typeName) {
   final classPredicate = classExtends(typeName);
   return HeimdallPredicate(
     'not be declared in classes that extend $typeName',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

@@ -1,12 +1,11 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/core/non_empty_iterable.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
 extension MemberAnnotatedWithTypeNameStartingWithPredicateRules on MemberPredicateBuilder {
@@ -57,17 +56,17 @@ extension MemberAnnotatedWithTypeNameStartingWithPredicateRules on MemberPredica
 /// Condition-side DSL for member pattern rules.
 extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to annotated with type name starting with [prefix].
-  HeimdallRule<ClassMember> beAnnotatedWithTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithTypeNameStartingWith(String prefix) {
     return satisfy(_annotatedWithTypeNameStartingWithCondition(prefix));
   }
 
   /// Requires members not to satisfy `beAnnotatedWithTypeNameStartingWith`.
-  HeimdallRule<ClassMember> notBeAnnotatedWithTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> notBeAnnotatedWithTypeNameStartingWith(String prefix) {
     return satisfy(_memberShouldNotBeAnnotatedWithTypeNameStartingWith(prefix));
   }
 
   /// Requires members to annotated with type name starting with every value in [prefixes].
-  HeimdallRule<ClassMember> beAnnotatedWithTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithTypeNameStartingWithAllOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -78,7 +77,7 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
   }
 
   /// Requires members to annotated with type name starting with at least one value in [prefixes].
-  HeimdallRule<ClassMember> beAnnotatedWithTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -89,7 +88,7 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
   }
 
   /// Requires members to annotated with type name starting with none of [prefixes].
-  HeimdallRule<ClassMember> beAnnotatedWithTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -100,28 +99,28 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
   }
 }
 
-HeimdallCondition<ClassMember> _annotatedWithTypeNameStartingWithCondition(String prefix) {
+HeimdallCondition<HeimdallMember> _annotatedWithTypeNameStartingWithCondition(String prefix) {
   return memberCondition(
     'annotated with type name starting with $prefix',
     (item, _) => item.annotations.any((annotation) => annotation.startsWith(prefix)),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeAnnotatedWithTypeNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotBeAnnotatedWithTypeNameStartingWith(String prefix) {
   return prohibitedMemberCondition(
     'be annotated with type name starting with $prefix',
     (item, _) => item.annotations.any((annotation) => annotation.startsWith(prefix)),
   );
 }
 
-HeimdallPredicate<ClassMember> _annotatedWithTypeNameStartingWithPredicate(String prefix) {
+HeimdallPredicate<HeimdallMember> _annotatedWithTypeNameStartingWithPredicate(String prefix) {
   return HeimdallPredicate(
     'be annotated with type name starting with $prefix',
     (item, _) => item.annotations.any((annotation) => annotation.startsWith(prefix)),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeAnnotatedWithTypeNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeAnnotatedWithTypeNameStartingWith(String prefix) {
   return HeimdallPredicate(
     'not be annotated with type name starting with $prefix',
     (item, _) => item.annotations.every((annotation) => !annotation.startsWith(prefix)),

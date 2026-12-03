@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_location_queries.dart';
 
 /// Predicate-side DSL for exact class type name rules.
 extension ClassHaveTypeNamePredicateRules on ClassPredicateBuilder {
@@ -48,17 +47,17 @@ extension ClassHaveTypeNamePredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for exact class type name rules.
 extension ClassHaveTypeNameShouldRules on ClassShouldBuilder {
   /// Requires matching class type names to equal [name].
-  HeimdallRule<CompilationUnitMember> haveTypeName(String name) {
+  HeimdallRule<HeimdallDeclaration> haveTypeName(String name) {
     return satisfy(_classShouldHaveTypeName(name));
   }
 
   /// Requires matching class type names to not equal [name].
-  HeimdallRule<CompilationUnitMember> haveTypeNameDifferentFrom(String name) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameDifferentFrom(String name) {
     return satisfy(_classShouldNotHaveTypeName(name));
   }
 
   /// Requires matching class type names to equal at least one name in [names].
-  HeimdallRule<CompilationUnitMember> haveTypeNameEqualToAnyOf(Iterable<String> names) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEqualToAnyOf(Iterable<String> names) {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -69,7 +68,7 @@ extension ClassHaveTypeNameShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to equal every name in [names].
-  HeimdallRule<CompilationUnitMember> haveTypeNameEqualToAllOf(Iterable<String> names) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEqualToAllOf(Iterable<String> names) {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.allOf(
@@ -80,7 +79,7 @@ extension ClassHaveTypeNameShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to equal none of [names].
-  HeimdallRule<CompilationUnitMember> haveTypeNameEqualToNoneOf(Iterable<String> names) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEqualToNoneOf(Iterable<String> names) {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -91,16 +90,16 @@ extension ClassHaveTypeNameShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classHasTypeName(String name) {
-  return HeimdallPredicate('have type name $name', (item, _) => item.name == name);
+HeimdallPredicate<HeimdallDeclaration> _classHasTypeName(String name) {
+  return HeimdallPredicate('have type name $name', (item, project) => item.name == name);
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotHaveTypeName(String name) {
-  return HeimdallPredicate('not have type name $name', (item, _) => item.name != name);
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveTypeName(String name) {
+  return HeimdallPredicate('not have type name $name', (item, project) => item.name != name);
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldHaveTypeName(String name) {
-  return HeimdallCondition('have type name $name', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeName(String name) {
+  return HeimdallCondition('have type name $name', (item, project) {
     final findings = item.name == name
         ? const <HeimdallValidationInfo>[]
         : [
@@ -118,10 +117,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldHaveTypeName(String name) {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotHaveTypeName(String name) {
-  return HeimdallCondition('not have type name $name', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeName(String name) {
+  return HeimdallCondition('not have type name $name', (item, project) {
     final matches = item.name == name;
-    final location = matches ? item.sourceLocationAt(declarationNameOffset(item)) : null;
+    final location = matches ? item.sourceLocationAt(item.node.nameOffset) : null;
     final findings = location == null
         ? const <HeimdallValidationInfo>[]
         : [

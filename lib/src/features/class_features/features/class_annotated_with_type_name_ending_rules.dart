@@ -60,17 +60,17 @@ extension ClassAnnotatedWithTypeNameEndingPredicateRules on ClassPredicateBuilde
 /// Condition-side DSL for class annotation suffix rules.
 extension ClassAnnotatedWithTypeNameEndingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with a type name ending with [suffix].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameEndingWith(String suffix) {
     return satisfy(_classShouldBeAnnotatedWithTypeNameEnding(suffix));
   }
 
   /// Requires matching classes to not be annotated with a type name ending with [suffix].
-  HeimdallRule<CompilationUnitMember> notBeAnnotatedWithTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallDeclaration> notBeAnnotatedWithTypeNameEndingWith(String suffix) {
     return satisfy(_classShouldNotBeAnnotatedWithTypeNameEnding(suffix));
   }
 
   /// Requires matching classes to be annotated with a type name ending with any suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameEndingWithAnyOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameEndingWithAnyOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -83,7 +83,7 @@ extension ClassAnnotatedWithTypeNameEndingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be annotated with type names ending with every suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameEndingWithAllOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameEndingWithAllOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -96,7 +96,7 @@ extension ClassAnnotatedWithTypeNameEndingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be annotated with no name ending with [suffixes].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameEndingWithNoneOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameEndingWithNoneOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -109,19 +109,19 @@ extension ClassAnnotatedWithTypeNameEndingShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classAnnotatedWithTypeNameEnding(
+HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameEnding(
   String suffix,
 ) {
   return HeimdallPredicate(
     'are annotated with type name ending with $suffix',
-    (item, _) => item.annotations.any((name) => name.endsWith(suffix)),
+    (item, project) => item.annotations.any((name) => name.endsWith(suffix)),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldBeAnnotatedWithTypeNameEnding(String suffix) {
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWithTypeNameEnding(String suffix) {
   return HeimdallCondition('be annotated with type name ending with $suffix', (
     item,
-    _,
+    project,
   ) {
     final findings = item.annotations.any((name) => name.endsWith(suffix))
         ? const <HeimdallValidationInfo>[]
@@ -140,10 +140,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldBeAnnotatedWithTypeNameEndi
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotBeAnnotatedWithTypeNameEnding(String suffix) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWithTypeNameEnding(String suffix) {
   return HeimdallCondition('not be annotated with type name ending with $suffix', (
     item,
-    _,
+    project,
   ) {
     final findings = _matchingAnnotations(item, suffix).map(
       (match) {
@@ -165,7 +165,7 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotBeAnnotatedWithTypeNameE
 }
 
 Iterable<Annotation> _matchingAnnotations(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   String suffix,
 ) {
   return item.annotationNodes.where((annotation) => annotation.name.name.endsWith(suffix));

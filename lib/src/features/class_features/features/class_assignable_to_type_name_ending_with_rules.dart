@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/declaration_type_queries.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
+import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for assignability suffix rules.
 extension ClassAssignableToTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
@@ -57,21 +57,21 @@ extension ClassAssignableToTypeNameEndingWithPredicateRules on ClassPredicateBui
 /// Condition-side DSL for assignability suffix rules.
 extension ClassAssignableToTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be assignable to a type whose name ends with [suffix].
-  HeimdallRule<CompilationUnitMember> beAssignableToTypeNameEndingWith(
+  HeimdallRule<HeimdallDeclaration> beAssignableToTypeNameEndingWith(
     String suffix,
   ) {
     return satisfy(_classShouldBeAssignableToTypeNameEndingWith(suffix));
   }
 
   /// Requires matching classes to not be assignable to a type whose name ends with [suffix].
-  HeimdallRule<CompilationUnitMember> notBeAssignableToTypeNameEndingWith(
+  HeimdallRule<HeimdallDeclaration> notBeAssignableToTypeNameEndingWith(
     String suffix,
   ) {
     return satisfy(_classShouldNotBeAssignableToTypeNameEndingWith(suffix));
   }
 
   /// Requires matching classes to be assignable to a type name ending with at least one suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> beAssignableToTypeNameEndingWithAnyOf(
+  HeimdallRule<HeimdallDeclaration> beAssignableToTypeNameEndingWithAnyOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -84,7 +84,7 @@ extension ClassAssignableToTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be assignable to type names ending with every suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> beAssignableToTypeNameEndingWithAllOf(
+  HeimdallRule<HeimdallDeclaration> beAssignableToTypeNameEndingWithAllOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -97,7 +97,7 @@ extension ClassAssignableToTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be assignable to no type name ending with [suffixes].
-  HeimdallRule<CompilationUnitMember> beAssignableToTypeNameEndingWithNoneOf(
+  HeimdallRule<HeimdallDeclaration> beAssignableToTypeNameEndingWithNoneOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -110,30 +110,21 @@ extension ClassAssignableToTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classNotAssignableToTypeNameEndingWith(
+HeimdallPredicate<HeimdallDeclaration> _classNotAssignableToTypeNameEndingWith(
   String suffix,
 ) {
   return HeimdallPredicate(
     'are not assignable to type name ending with $suffix',
-    (item, project) => !isAssignableToTypeNamedWhere(
-      item,
-      project,
-      (typeName) => typeName.endsWith(suffix),
-    ),
+    (item, project) => !item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldBeAssignableToTypeNameEndingWith(String suffix) {
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAssignableToTypeNameEndingWith(String suffix) {
   return HeimdallCondition('be assignable to type name ending with $suffix', (
     item,
     project,
   ) {
-    final findings =
-        isAssignableToTypeNamedWhere(
-          item,
-          project,
-          (typeName) => typeName.endsWith(suffix),
-        )
+    final findings = item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -150,17 +141,12 @@ HeimdallCondition<CompilationUnitMember> _classShouldBeAssignableToTypeNameEndin
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotBeAssignableToTypeNameEndingWith(String suffix) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAssignableToTypeNameEndingWith(String suffix) {
   return HeimdallCondition('not be assignable to type name ending with $suffix', (
     item,
     project,
   ) {
-    final findings =
-        !isAssignableToTypeNamedWhere(
-          item,
-          project,
-          (typeName) => typeName.endsWith(suffix),
-        )
+    final findings = !item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

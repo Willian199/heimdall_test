@@ -49,17 +49,17 @@ extension ClassResideInPathMatchingPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for declaration path regex rules.
 extension ClassResideInPathMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to reside in a path matching [pattern].
-  HeimdallRule<CompilationUnitMember> resideInPathMatching(RegExp pattern) {
+  HeimdallRule<HeimdallDeclaration> resideInPathMatching(RegExp pattern) {
     return satisfy(_classShouldResideInPathMatching(pattern));
   }
 
   /// Requires matching classes to not reside in a path matching [pattern].
-  HeimdallRule<CompilationUnitMember> resideOutsideOfPathMatching(RegExp pattern) {
+  HeimdallRule<HeimdallDeclaration> resideOutsideOfPathMatching(RegExp pattern) {
     return satisfy(_classShouldNotResideInPathMatching(pattern));
   }
 
   /// Requires matching classes to reside in a path matching at least one regex in [patterns].
-  HeimdallRule<CompilationUnitMember> resideInAnyPathMatching(
+  HeimdallRule<HeimdallDeclaration> resideInAnyPathMatching(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -72,7 +72,7 @@ extension ClassResideInPathMatchingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to reside in a path matching every regex in [patterns].
-  HeimdallRule<CompilationUnitMember> resideInAllPathsMatching(
+  HeimdallRule<HeimdallDeclaration> resideInAllPathsMatching(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -85,7 +85,7 @@ extension ClassResideInPathMatchingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to reside in a path matching none of [patterns].
-  HeimdallRule<CompilationUnitMember> resideOutsideOfAllPathsMatching(
+  HeimdallRule<HeimdallDeclaration> resideOutsideOfAllPathsMatching(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -98,28 +98,28 @@ extension ClassResideInPathMatchingShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classResideInPathMatching(
+HeimdallPredicate<HeimdallDeclaration> _classResideInPathMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'reside in path matching ${pattern.pattern}',
-    (item, _) => pattern.hasMatch(item.relativePath),
+    (item, project) => pattern.hasMatch(item.relativePath),
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotResideInPathMatching(
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotResideInPathMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'not reside in path matching ${pattern.pattern}',
-    (item, _) => !pattern.hasMatch(item.relativePath),
+    (item, project) => !pattern.hasMatch(item.relativePath),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldResideInPathMatching(
+HeimdallCondition<HeimdallDeclaration> _classShouldResideInPathMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('reside in path matching ${pattern.pattern}', (item, _) {
+  return HeimdallCondition('reside in path matching ${pattern.pattern}', (item, project) {
     final matches = pattern.hasMatch(item.relativePath);
     final findings = [
       if (matches)
@@ -144,10 +144,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldResideInPathMatching(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotResideInPathMatching(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotResideInPathMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('not reside in path matching ${pattern.pattern}', (item, _) {
+  return HeimdallCondition('not reside in path matching ${pattern.pattern}', (item, project) {
     final matches = pattern.hasMatch(item.relativePath);
     final findings = [
       if (matches)

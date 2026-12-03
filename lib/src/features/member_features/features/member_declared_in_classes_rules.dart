@@ -1,33 +1,33 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/core/non_empty_iterable.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_declaration.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesPredicateRules on MemberPredicateBuilder {
   /// Selects members whose owner declaration matches [classPredicate].
   MemberPredicateBuilder areDeclaredInClassesThat(
-    HeimdallPredicate<CompilationUnitMember> classPredicate,
+    HeimdallPredicate<HeimdallDeclaration> classPredicate,
   ) {
     return satisfy(_memberDeclaredInClassesThat(classPredicate));
   }
 
   /// Selects members that do not satisfy `areDeclaredInClassesThat`.
   MemberPredicateBuilder areNotDeclaredInClassesThat(
-    HeimdallPredicate<CompilationUnitMember> classPredicate,
+    HeimdallPredicate<HeimdallDeclaration> classPredicate,
   ) {
     return satisfy(_memberDoesNotBeDeclaredInClassesThat(classPredicate));
   }
 
   /// Selects members whose owner declaration matches at least one predicate in [classPredicates].
   MemberPredicateBuilder areDeclaredInClassesMatchingAnyOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> classPredicates,
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> classPredicates,
   ) {
     final predicateList = classPredicates.toNonEmptyList('classPredicates');
     return areDeclaredInClassesThat(
@@ -40,7 +40,7 @@ extension MemberDeclaredInClassesPredicateRules on MemberPredicateBuilder {
 
   /// Selects members whose owner declaration matches every predicate in [classPredicates].
   MemberPredicateBuilder areDeclaredInClassesMatchingAllOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> classPredicates,
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> classPredicates,
   ) {
     final predicateList = classPredicates.toNonEmptyList('classPredicates');
     return areDeclaredInClassesThat(
@@ -53,7 +53,7 @@ extension MemberDeclaredInClassesPredicateRules on MemberPredicateBuilder {
 
   /// Selects members whose owner declaration matches none of [classPredicates].
   MemberPredicateBuilder areDeclaredInClassesMatchingNoneOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> classPredicates,
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> classPredicates,
   ) {
     final predicateList = classPredicates.toNonEmptyList('classPredicates');
     return areDeclaredInClassesThat(
@@ -68,22 +68,22 @@ extension MemberDeclaredInClassesPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that match [classPredicate].
-  HeimdallRule<ClassMember> beDeclaredInClassesThat(
-    HeimdallPredicate<CompilationUnitMember> classPredicate,
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThat(
+    HeimdallPredicate<HeimdallDeclaration> classPredicate,
   ) {
     return satisfy(memberShouldBeDeclaredInClassesThat(classPredicate));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThat`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesThat(
-    HeimdallPredicate<CompilationUnitMember> classPredicate,
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesThat(
+    HeimdallPredicate<HeimdallDeclaration> classPredicate,
   ) {
     return satisfy(_memberShouldNotBeDeclaredInClassesThat(classPredicate));
   }
 
   /// Requires members to be declared in classes that match at least one predicate in [classPredicates].
-  HeimdallRule<ClassMember> beDeclaredInClassesMatchingAnyOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> classPredicates,
+  HeimdallRule<HeimdallMember> beDeclaredInClassesMatchingAnyOf(
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> classPredicates,
   ) {
     final predicateList = classPredicates.toNonEmptyList('classPredicates');
     return satisfy(
@@ -95,8 +95,8 @@ extension MemberDeclaredInClassesShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be declared in classes that match every predicate in [classPredicates].
-  HeimdallRule<ClassMember> beDeclaredInClassesMatchingAllOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> classPredicates,
+  HeimdallRule<HeimdallMember> beDeclaredInClassesMatchingAllOf(
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> classPredicates,
   ) {
     final predicateList = classPredicates.toNonEmptyList('classPredicates');
     return satisfy(
@@ -108,8 +108,8 @@ extension MemberDeclaredInClassesShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be declared in classes that match none of [classPredicates].
-  HeimdallRule<ClassMember> beDeclaredInClassesMatchingNoneOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> classPredicates,
+  HeimdallRule<HeimdallMember> beDeclaredInClassesMatchingNoneOf(
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> classPredicates,
   ) {
     final predicateList = classPredicates.toNonEmptyList('classPredicates');
     return satisfy(
@@ -121,29 +121,29 @@ extension MemberDeclaredInClassesShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberDeclaredInClassesThat(
-  HeimdallPredicate<CompilationUnitMember> classPredicate,
+HeimdallPredicate<HeimdallMember> _memberDeclaredInClassesThat(
+  HeimdallPredicate<HeimdallDeclaration> classPredicate,
 ) {
   return HeimdallPredicate(
     'are declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesThat(
-  HeimdallPredicate<CompilationUnitMember> classPredicate,
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThat(
+  HeimdallPredicate<HeimdallDeclaration> classPredicate,
 ) {
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesThat(
-  HeimdallPredicate<CompilationUnitMember> classPredicate,
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThat(
+  HeimdallPredicate<HeimdallDeclaration> classPredicate,
 ) {
   return HeimdallPredicate(
     'not be declared in classes that ${classPredicate.description}',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

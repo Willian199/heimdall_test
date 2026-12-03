@@ -9,7 +9,7 @@ void main() {
           String name,
           int actual,
           ClassPredicateBuilder Function(ClassPredicateBuilder, int) select,
-          HeimdallRule<CompilationUnitMember> Function(ClassShouldBuilder, int) require,
+          HeimdallRule<HeimdallDeclaration> Function(ClassShouldBuilder, int) require,
         })
       >[
         (name: 'methods', actual: 1, select: (b, n) => b.haveAtMostMethods(n), require: (b, n) => b.haveAtMostMethods(n)),

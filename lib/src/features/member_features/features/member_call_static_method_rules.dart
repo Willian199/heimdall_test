@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
-import 'package:heimdall_test/src/features/queries/static_method_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/util/extension/calls/ast_node_extension.dart';
 
 /// Predicate-side DSL for static method invocation rules.
 extension MemberCallStaticMethodPredicateRules on MemberPredicateBuilder {
@@ -60,7 +60,7 @@ extension MemberCallStaticMethodPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for static method invocation rules.
 extension MemberCallStaticMethodShouldRules on MemberShouldBuilder {
   /// Requires executable members to call [methodName] on [targetType].
-  HeimdallRule<ClassMember> callStaticMethod(
+  HeimdallRule<HeimdallMember> callStaticMethod(
     String targetType,
     String methodName,
   ) {
@@ -68,7 +68,7 @@ extension MemberCallStaticMethodShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members not to satisfy `callStaticMethod`.
-  HeimdallRule<ClassMember> notCallStaticMethod(
+  HeimdallRule<HeimdallMember> notCallStaticMethod(
     String targetType,
     String methodName,
   ) {
@@ -76,7 +76,7 @@ extension MemberCallStaticMethodShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to call every method in [methodNames] on [targetType].
-  HeimdallRule<ClassMember> callAllStaticMethods(
+  HeimdallRule<HeimdallMember> callAllStaticMethods(
     String targetType,
     Iterable<String> methodNames,
   ) {
@@ -90,7 +90,7 @@ extension MemberCallStaticMethodShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to call at least one method in [methodNames] on [targetType].
-  HeimdallRule<ClassMember> callAnyStaticMethod(
+  HeimdallRule<HeimdallMember> callAnyStaticMethod(
     String targetType,
     Iterable<String> methodNames,
   ) {
@@ -104,7 +104,7 @@ extension MemberCallStaticMethodShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to call none of [methodNames] on [targetType].
-  HeimdallRule<ClassMember> callNoStaticMethods(
+  HeimdallRule<HeimdallMember> callNoStaticMethods(
     String targetType,
     Iterable<String> methodNames,
   ) {
@@ -118,7 +118,7 @@ extension MemberCallStaticMethodShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldCallStaticMethod(
+HeimdallCondition<HeimdallMember> _memberShouldCallStaticMethod(
   String targetType,
   String methodName,
 ) {
@@ -143,7 +143,7 @@ HeimdallCondition<ClassMember> _memberShouldCallStaticMethod(
   });
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotCallStaticMethod(
+HeimdallCondition<HeimdallMember> _memberShouldNotCallStaticMethod(
   String targetType,
   String methodName,
 ) {
@@ -153,7 +153,7 @@ HeimdallCondition<ClassMember> _memberShouldNotCallStaticMethod(
   );
 }
 
-HeimdallPredicate<ClassMember> _memberMatchesCallStaticMethod(
+HeimdallPredicate<HeimdallMember> _memberMatchesCallStaticMethod(
   String targetType,
   String methodName,
 ) {
@@ -163,7 +163,7 @@ HeimdallPredicate<ClassMember> _memberMatchesCallStaticMethod(
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotCallStaticMethod(
+HeimdallPredicate<HeimdallMember> _memberDoesNotCallStaticMethod(
   String targetType,
   String methodName,
 ) {
@@ -175,13 +175,13 @@ HeimdallPredicate<ClassMember> _memberDoesNotCallStaticMethod(
 
 /// Returns `true` when [member] calls [methodName] on [targetType].
 bool _memberCallsStaticMethod(
-  ClassMember member,
+  HeimdallMember member,
   String targetType,
   String methodName,
   HeimdallProject project,
 ) {
   for (final root in member.executableRoots) {
-    if (astNodeHasStaticMethodInvocation(root, targetType, methodName, project)) {
+    if (root.hasStaticMethodInvocation(targetType, methodName, project)) {
       return true;
     }
   }

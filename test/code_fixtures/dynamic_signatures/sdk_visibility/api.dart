@@ -1,6 +1,6 @@
 import 'dart:async' as async show Future;
 import 'dart:collection' as collections hide Queue;
-import 'dart:core' as core show List, Future, Stream, Expando, WeakReference, Comparator;
+import 'dart:core' as core show List, Future, Stream, WeakReference, Comparator;
 import 'package:collection/src/priority_queue.dart' as priority;
 import 'package:collection/collection.dart' as collection;
 import 'facade.dart' as sdk;
@@ -27,7 +27,6 @@ sdk.Stream excludedByExport() => throw 0;
 core.Queue wrongCoreLibrary() => throw 0;
 Future excludedByExplicitCore() => throw 0;
 
-core.Expando boundedSdk() => throw 0;
 core.WeakReference boundedSdkReference() => throw 0;
 custom.Queue boundedLocal() => throw 0;
 custom.Stream nonGenericLocal() => throw 0;

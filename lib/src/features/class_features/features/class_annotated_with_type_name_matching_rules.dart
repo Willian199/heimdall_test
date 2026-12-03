@@ -12,7 +12,7 @@ extension ClassAnnotatedWithTypeNameMatchingPredicateRules on ClassPredicateBuil
     return satisfy(
       HeimdallPredicate(
         'are not annotated with type name matching ${pattern.pattern}',
-        (item, _) => !item.annotations.any(pattern.hasMatch),
+        (item, project) => !item.annotations.any(pattern.hasMatch),
       ),
     );
   }
@@ -60,21 +60,21 @@ extension ClassAnnotatedWithTypeNameMatchingPredicateRules on ClassPredicateBuil
 /// Condition-side DSL for annotation type name regex rules.
 extension ClassAnnotatedWithTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with a type name matching [pattern].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameMatching(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameMatching(
     RegExp pattern,
   ) {
     return satisfy(_classShouldBeAnnotatedWithTypeNameMatching(pattern));
   }
 
   /// Requires matching classes to not be annotated with a type name matching [pattern].
-  HeimdallRule<CompilationUnitMember> notBeAnnotatedWithTypeNameMatching(
+  HeimdallRule<HeimdallDeclaration> notBeAnnotatedWithTypeNameMatching(
     RegExp pattern,
   ) {
     return satisfy(_classShouldNotBeAnnotatedWithTypeNameMatching(pattern));
   }
 
   /// Requires matching classes to be annotated with a type name matching at least one regex in [patterns].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameMatchingAnyOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -87,7 +87,7 @@ extension ClassAnnotatedWithTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be annotated with type names matching every regex in [patterns].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameMatchingAllOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameMatchingAllOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -100,7 +100,7 @@ extension ClassAnnotatedWithTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be annotated with no name matching [patterns].
-  HeimdallRule<CompilationUnitMember> beAnnotatedWithTypeNameMatchingNoneOf(
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -113,21 +113,21 @@ extension ClassAnnotatedWithTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classAnnotatedWithTypeNameMatching(
+HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'are annotated with type name matching ${pattern.pattern}',
-    (item, _) => item.annotations.any(pattern.hasMatch),
+    (item, project) => item.annotations.any(pattern.hasMatch),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldBeAnnotatedWithTypeNameMatching(
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWithTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallCondition('be annotated with type name matching ${pattern.pattern}', (
     item,
-    _,
+    project,
   ) {
     final matchingAnnotation = _matchingAnnotations(item, pattern).firstOrNull;
     final findings = <HeimdallValidationInfo>[];
@@ -158,12 +158,12 @@ HeimdallCondition<CompilationUnitMember> _classShouldBeAnnotatedWithTypeNameMatc
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotBeAnnotatedWithTypeNameMatching(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWithTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallCondition('not be annotated with type name matching ${pattern.pattern}', (
     item,
-    _,
+    project,
   ) {
     final findings = _matchingAnnotations(item, pattern).map(
       (match) {
@@ -185,7 +185,7 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotBeAnnotatedWithTypeNameM
 }
 
 Iterable<Annotation> _matchingAnnotations(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   RegExp pattern,
 ) {
   return item.annotationNodes.where((annotation) => pattern.hasMatch(annotation.name.name));

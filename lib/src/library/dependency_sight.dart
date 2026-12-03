@@ -5,11 +5,31 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 /// Built-in rules for dependency and import constraints.
+///
+/// These checks operate on directives or package metadata. Import-policy rules
+/// do not require an imported symbol to be used. For rules about which referenced
+/// declarations cross architectural boundaries, use `Heimdall.layers()`.
+/// Returned rules run against an imported project and are enforced with
+/// `check(project).assertNoFindings()`. File checks count imported source files;
+/// [pubspecShouldNotDependOn] checks the project once.
 final class HeimdallDependencySight {
   /// Creates the built-in dependency sight rule provider.
   const HeimdallDependencySight();
 
-  /// Ensures files do not import paths through `../`.
+  /// Rejects imports whose relative URI traverses a parent directory.
+  ///
+  /// For example, `../domain/user.dart` and `models/../user.dart` are rejected;
+  /// `models/user.dart` and `package:app/domain/user.dart` are not. The rule checks
+  /// written import URIs, including conditional branches, regardless of symbol
+  /// usage. It does not reject exports or parts and does not follow dependencies
+  /// transitively. Findings identify the offending import's file and line.
+  ///
+  /// ```dart
+  /// Heimdall.dependencies()
+  ///     .noFilesShouldDependOnUpperDirectories()
+  ///     .check(project)
+  ///     .assertNoFindings();
+  /// ```
   HeimdallRule<HeimdallSourceFile> noFilesShouldDependOnUpperDirectories() {
     return Heimdall.files()
         .should()
@@ -35,7 +55,22 @@ final class HeimdallDependencySight {
         .as('no files should depend on upper directories');
   }
 
-  /// Ensures files do not import another package's private `src` API.
+  /// Rejects imports of `package:<packageName>/src/...`.
+  ///
+  /// With `'collection'` as [packageName], an import of
+  /// `package:collection/src/utils.dart` is rejected, while
+  /// `package:collection/collection.dart` is permitted. Conditional import
+  /// branches are checked even when unused. Exports, relative URIs and other
+  /// package names are outside this rule's scope. No package sources need to be
+  /// loaded to check the URI; the rule also applies if [packageName] is the
+  /// current package's name.
+  ///
+  /// ```dart
+  /// Heimdall.dependencies()
+  ///     .noFilesShouldImportPackageSrc('collection')
+  ///     .check(project)
+  ///     .assertNoFindings();
+  /// ```
   HeimdallRule<HeimdallSourceFile> noFilesShouldImportPackageSrc(
     String packageName,
   ) {
@@ -66,10 +101,31 @@ final class HeimdallDependencySight {
         .as('no files should import package:$packageName/src');
   }
 
-  /// Ensures feature slices do not import other feature slices.
+  /// Rejects resolved directive dependencies between different feature slices.
   ///
-  /// Default patterns use package-relative paths, regardless of the import
-  /// root. An explicit [featurePattern] uses paths relative to the import root.
+  /// With no [featurePattern], checks `lib/features/(*)` and
+  /// `lib/src/features/(*)` relative to each file's package root, independently
+  /// of the imported root. An explicit pattern uses paths relative to the
+  /// imported root, such as `features/(*)` when importing `lib/`.
+  ///
+  /// [sharedSlices] lists captured destination names. With `['shared']`,
+  /// `login -> shared` is permitted, but `shared -> login` is rejected. References
+  /// within one feature and targets outside the feature patterns are ignored.
+  /// Only targets resolved within the imported project participate.
+  ///
+  /// Checks imports, exports, parts and resolved `part of` ownership links,
+  /// regardless of symbol usage.
+  /// Unlike `Heimdall.slices(...).shouldNotDependOnEachOther()`, this rule does not
+  /// add edges to declarations reached through a barrel outside the pattern.
+  /// Findings identify the source file and directive line; `checkedCount` counts
+  /// imported files, including files outside the feature patterns.
+  ///
+  /// ```dart
+  /// Heimdall.dependencies()
+  ///     .featuresShouldNotDependOnEachOther(sharedSlices: ['shared'])
+  ///     .check(project)
+  ///     .assertNoFindings();
+  /// ```
   HeimdallRule<HeimdallSourceFile> featuresShouldNotDependOnEachOther({
     String? featurePattern,
     Iterable<String> sharedSlices = const [],
@@ -86,11 +142,11 @@ final class HeimdallDependencySight {
       ) {
         final findings = <HeimdallValidationInfo>[];
         String featurePath(HeimdallSourceFile file) =>
-            featurePattern == null ? p.relative(file.absolutePath, from: project.packageRootPath) : file.relativePath;
+            featurePattern == null ? p.relative(file.absolutePath, from: project.packageOf(file).rootPath) : file.relativePath;
         final ownFeature = _captureFeature(featurePath(item), featurePatterns);
         if (ownFeature != null) {
-          for (final dependency in item.resolvedDependencies) {
-            for (final targetFile in dependency.targetFiles) {
+          for (final dependency in item.resolvedDependencies(project)) {
+            for (final targetFile in project.dependencyOf(dependency).targetFiles) {
               final targetFeature = _captureFeature(
                 featurePath(targetFile),
                 featurePatterns,
@@ -117,7 +173,23 @@ final class HeimdallDependencySight {
     );
   }
 
-  /// Ensures `pubspec.yaml` does not depend on [packageName].
+  /// Rejects [packageName] in the imported project's root `pubspec.yaml`.
+  ///
+  /// Checks `dependencies`, `dev_dependencies`, then `dependency_overrides`, and
+  /// reports the first section containing the exact package name. Version
+  /// constraints and dependency sources do not affect the result. Transitive
+  /// dependencies in `pubspec.lock` and nested package manifests are not checked.
+  ///
+  /// The manifest is read when the rule runs, rather than from the imported
+  /// snapshot. A missing file or a YAML document that is not a map produces no
+  /// finding. Invalid YAML can throw while the rule is checked.
+  ///
+  /// ```dart
+  /// Heimdall.dependencies()
+  ///     .pubspecShouldNotDependOn('forbidden_package')
+  ///     .check(project)
+  ///     .assertNoFindings();
+  /// ```
   HeimdallRule<HeimdallProject> pubspecShouldNotDependOn(String packageName) {
     return HeimdallRule(
       descriptionPrefix: 'pubspec',
@@ -135,11 +207,11 @@ final class HeimdallDependencySight {
               'dependency_overrides',
             ];
             for (final section in sections) {
-              final dependencies = _yamlMapValue(yaml, section);
+              final dependencies = yaml.valueForKey(section);
               if (dependencies is! YamlMap) {
                 continue;
               }
-              final dependencyNode = _yamlMapValue(dependencies, packageName);
+              final dependencyNode = dependencies.valueForKey(packageName);
               if (dependencyNode == null) {
                 continue;
               }
@@ -175,16 +247,6 @@ String? _captureFeature(String path, Iterable<String> featurePatterns) {
     final feature = captureSlicePathSegment(path, pattern);
     if (feature != null) {
       return feature;
-    }
-  }
-  return null;
-}
-
-YamlNode? _yamlMapValue(YamlMap map, String key) {
-  for (final entry in map.nodes.entries) {
-    final keyNode = entry.key;
-    if (keyNode is YamlScalar && keyNode.value == key) {
-      return entry.value;
     }
   }
   return null;

@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/field_relationship_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/field_relationship_queries.dart';
+import 'package:heimdall_test/src/util/extension/relationships/heimdall_member_extension.dart';
 
 /// Selects fields included in every returned list of a method or getter.
 extension MemberIncludedInEveryReturnedListPredicateRules on MemberPredicateBuilder {
@@ -7,7 +8,7 @@ extension MemberIncludedInEveryReturnedListPredicateRules on MemberPredicateBuil
   MemberPredicateBuilder areIncludedInEveryReturnedListOf(String methodName) => satisfy(
     HeimdallPredicate(
       'are included in every returned list of $methodName',
-      (item, _) => fieldMatchesMethod(item, methodName, returnedList: true, everyReturn: true),
+      (item, project) => item.fieldMatchesMethod(project, methodName, returnedList: true, everyReturn: true),
     ),
   );
 
@@ -15,7 +16,7 @@ extension MemberIncludedInEveryReturnedListPredicateRules on MemberPredicateBuil
   MemberPredicateBuilder areNotIncludedInEveryReturnedListOf(String methodName) => satisfy(
     HeimdallPredicate(
       'are not included in every returned list of $methodName',
-      (item, _) => !fieldMatchesMethod(item, methodName, returnedList: true, everyReturn: true),
+      (item, project) => !item.fieldMatchesMethod(project, methodName, returnedList: true, everyReturn: true),
     ),
   );
 }
@@ -23,10 +24,10 @@ extension MemberIncludedInEveryReturnedListPredicateRules on MemberPredicateBuil
 /// Checks whether fields occur in every returned list of a method or getter.
 extension MemberIncludedInEveryReturnedListShouldRules on MemberShouldBuilder {
   /// Requires each field to occur in every return of [methodName].
-  HeimdallRule<ClassMember> beIncludedInEveryReturnedListOf(String methodName) =>
+  HeimdallRule<HeimdallMember> beIncludedInEveryReturnedListOf(String methodName) =>
       satisfy(fieldRelationshipCondition(methodName, returnedList: true, everyReturn: true));
 
   /// Requires a field to be absent from at least one return of [methodName].
-  HeimdallRule<ClassMember> notBeIncludedInEveryReturnedListOf(String methodName) =>
+  HeimdallRule<HeimdallMember> notBeIncludedInEveryReturnedListOf(String methodName) =>
       satisfy(fieldRelationshipCondition(methodName, returnedList: true, everyReturn: true, prohibited: true));
 }

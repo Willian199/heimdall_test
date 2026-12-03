@@ -47,7 +47,7 @@ extension ClassFieldCountPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for class field-count rules.
 extension ClassFieldCountShouldRules on ClassShouldBuilder {
   /// Requires classes to declare exactly [count] instance fields.
-  HeimdallRule<CompilationUnitMember> haveFieldCount(int count) {
+  HeimdallRule<HeimdallDeclaration> haveFieldCount(int count) {
     return satisfy(
       declarationCondition(
         'have field count $count',
@@ -57,7 +57,7 @@ extension ClassFieldCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes not to declare exactly [count] instance fields.
-  HeimdallRule<CompilationUnitMember> haveFieldCountOtherThan(int count) {
+  HeimdallRule<HeimdallDeclaration> haveFieldCountOtherThan(int count) {
     return satisfy(
       declarationCondition(
         'not have field count $count',
@@ -67,7 +67,7 @@ extension ClassFieldCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes to declare more than [count] instance fields.
-  HeimdallRule<CompilationUnitMember> haveMoreThanFields(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMoreThanFields(int count) {
     return satisfy(
       declarationCondition(
         'have more than $count fields',
@@ -77,7 +77,7 @@ extension ClassFieldCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes to declare [count] or fewer instance fields.
-  HeimdallRule<CompilationUnitMember> haveAtMostFields(int count) {
+  HeimdallRule<HeimdallDeclaration> haveAtMostFields(int count) {
     return satisfy(
       declarationCondition(
         'have at most $count fields',
@@ -87,7 +87,7 @@ extension ClassFieldCountShouldRules on ClassShouldBuilder {
   }
 }
 
-int _fieldCount(CompilationUnitMember item) {
+int _fieldCount(HeimdallDeclaration item) {
   return item.fields
       .where((field) => !field.isStatic)
       .fold<int>(

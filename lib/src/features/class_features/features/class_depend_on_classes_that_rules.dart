@@ -1,18 +1,18 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_dependency_queries.dart';
+import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
 
 /// Predicate-side DSL for positive class declaration dependency rules.
 extension ClassDependOnClassesThatPredicateRules on ClassPredicateBuilder {
   /// Selects declarations that depend on targets matching [targetPredicate].
   ClassPredicateBuilder dependOnClassesThat(
-    HeimdallPredicate<CompilationUnitMember> targetPredicate,
+    HeimdallPredicate<HeimdallDeclaration> targetPredicate,
   ) {
     return satisfy(_classDependsOnClassesThat(targetPredicate));
   }
 
   /// Selects declarations that do not depend on targets matching [targetPredicate].
   ClassPredicateBuilder notDependOnClassesThat(
-    HeimdallPredicate<CompilationUnitMember> targetPredicate,
+    HeimdallPredicate<HeimdallDeclaration> targetPredicate,
   ) {
     return satisfy(
       HeimdallPredicate(
@@ -27,7 +27,7 @@ extension ClassDependOnClassesThatPredicateRules on ClassPredicateBuilder {
 
   /// Selects declarations that depend on all target predicate groups in [targetPredicates].
   ClassPredicateBuilder dependOnClassesMatchingAllOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> targetPredicates,
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> targetPredicates,
   ) {
     final predicateList = targetPredicates.toNonEmptyList('targetPredicates');
     return satisfy(
@@ -50,7 +50,7 @@ extension ClassDependOnClassesThatPredicateRules on ClassPredicateBuilder {
 
   /// Selects declarations that depend on at least one target predicate in [targetPredicates].
   ClassPredicateBuilder dependOnClassesMatchingAnyOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> targetPredicates,
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> targetPredicates,
   ) {
     final predicateList = targetPredicates.toNonEmptyList('targetPredicates');
     return satisfy(
@@ -73,7 +73,7 @@ extension ClassDependOnClassesThatPredicateRules on ClassPredicateBuilder {
 
   /// Selects declarations that depend on none of [targetPredicates].
   ClassPredicateBuilder dependOnClassesMatchingNoneOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> targetPredicates,
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> targetPredicates,
   ) {
     final predicateList = targetPredicates.toNonEmptyList('targetPredicates');
     return satisfy(
@@ -100,22 +100,22 @@ extension ClassDependOnClassesThatPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for positive class declaration dependency rules.
 extension ClassDependOnClassesThatShouldRules on ClassShouldBuilder {
   /// Requires matching classes to depend on classes selected by [targetPredicate].
-  HeimdallRule<CompilationUnitMember> dependOnClassesThat(
-    HeimdallPredicate<CompilationUnitMember> targetPredicate,
+  HeimdallRule<HeimdallDeclaration> dependOnClassesThat(
+    HeimdallPredicate<HeimdallDeclaration> targetPredicate,
   ) {
     return satisfy(_classShouldDependOnClassesThat(targetPredicate));
   }
 
   /// Requires matching classes to not depend on classes selected by [targetPredicate].
-  HeimdallRule<CompilationUnitMember> notDependOnClassesThat(
-    HeimdallPredicate<CompilationUnitMember> targetPredicate,
+  HeimdallRule<HeimdallDeclaration> notDependOnClassesThat(
+    HeimdallPredicate<HeimdallDeclaration> targetPredicate,
   ) {
     return satisfy(_classShouldNotDependOnClassesThat(targetPredicate));
   }
 
   /// Requires matching classes to depend on all target predicate groups in [targetPredicates].
-  HeimdallRule<CompilationUnitMember> dependOnClassesMatchingAllOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> targetPredicates,
+  HeimdallRule<HeimdallDeclaration> dependOnClassesMatchingAllOf(
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> targetPredicates,
   ) {
     final predicateList = targetPredicates.toNonEmptyList('targetPredicates');
     return satisfy(
@@ -127,8 +127,8 @@ extension ClassDependOnClassesThatShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to depend on at least one target predicate in [targetPredicates].
-  HeimdallRule<CompilationUnitMember> dependOnClassesMatchingAnyOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> targetPredicates,
+  HeimdallRule<HeimdallDeclaration> dependOnClassesMatchingAnyOf(
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> targetPredicates,
   ) {
     final predicateList = targetPredicates.toNonEmptyList('targetPredicates');
     return satisfy(
@@ -140,8 +140,8 @@ extension ClassDependOnClassesThatShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to depend on none of [targetPredicates].
-  HeimdallRule<CompilationUnitMember> dependOnClassesMatchingNoneOf(
-    Iterable<HeimdallPredicate<CompilationUnitMember>> targetPredicates,
+  HeimdallRule<HeimdallDeclaration> dependOnClassesMatchingNoneOf(
+    Iterable<HeimdallPredicate<HeimdallDeclaration>> targetPredicates,
   ) {
     final predicateList = targetPredicates.toNonEmptyList('targetPredicates');
     return satisfy(
@@ -153,8 +153,8 @@ extension ClassDependOnClassesThatShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDependsOnClassesThat(
-  HeimdallPredicate<CompilationUnitMember> targetPredicate,
+HeimdallPredicate<HeimdallDeclaration> _classDependsOnClassesThat(
+  HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallPredicate(
     'depend on classes that ${targetPredicate.description}',
@@ -165,8 +165,8 @@ HeimdallPredicate<CompilationUnitMember> _classDependsOnClassesThat(
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldDependOnClassesThat(
-  HeimdallPredicate<CompilationUnitMember> targetPredicate,
+HeimdallCondition<HeimdallDeclaration> _classShouldDependOnClassesThat(
+  HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallCondition('depend on classes that ${targetPredicate.description}', (item, project) {
     final matches = targetDeclarations(
@@ -190,8 +190,8 @@ HeimdallCondition<CompilationUnitMember> _classShouldDependOnClassesThat(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotDependOnClassesThat(
-  HeimdallPredicate<CompilationUnitMember> targetPredicate,
+HeimdallCondition<HeimdallDeclaration> _classShouldNotDependOnClassesThat(
+  HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallCondition('not depend on classes that ${targetPredicate.description}', (item, project) {
     final findings = declarationDependenciesFrom(item, project)

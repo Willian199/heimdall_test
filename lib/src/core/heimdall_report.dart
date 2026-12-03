@@ -9,8 +9,11 @@ import 'package:heimdall_test/heimdall_test.dart';
 ///
 /// Example:
 /// ```dart
-/// final report = Heimdall.classes().should().resideInPath('lib').check(project);
-/// report.assertNoFindings();
+/// Heimdall.classes()
+///     .should()
+///     .resideInPath('domain/**')
+///     .check(project)
+///     .assertNoFindings();
 /// ```
 final class HeimdallReport {
   /// Creates a rule execution report.
@@ -25,6 +28,10 @@ final class HeimdallReport {
   final String description;
 
   /// Number of items evaluated by the rule.
+  ///
+  /// Counts items accepted by the selection predicate, including passing items.
+  /// One item can produce several findings. Project-wide rules such as slices
+  /// count the project as one item, rather than counting files or graph edges.
   final int checkedCount;
 
   /// Findings reported by the rule.
@@ -34,11 +41,34 @@ final class HeimdallReport {
   final bool failOnEmptySelection;
 
   /// `true` when at least one finding was reported.
+  ///
+  /// This inspects [findings] only. A manually constructed report with an empty
+  /// selection can still fail [assertNoFindings] when empty selections are
+  /// forbidden, even if this getter returns `false`.
   bool get hasFindings => findings.isNotEmpty;
+
+  /// Replaces evaluated findings after filtering or freezing.
+  ///
+  /// An empty-selection failure is already represented by a finding at this
+  /// stage. Removing it must not recreate the failure during assertion.
+  HeimdallReport withFindings(List<HeimdallValidationInfo> findings, {String? description}) {
+    return HeimdallReport(
+      description: description ?? this.description,
+      checkedCount: checkedCount,
+      findings: List.unmodifiable(findings),
+      failOnEmptySelection: failOnEmptySelection && (checkedCount != 0 || findings.isNotEmpty),
+    );
+  }
 
   /// Throws [StateError] when findings are present.
   ///
-  /// Useful in tests to turn Heimdall rules into assertions.
+  /// Also rejects an empty selection when the report and global configuration
+  /// require at least one checked item. Reading a report does not assert it;
+  /// call this method to enforce the result in a test.
+  ///
+  /// With [verbose], a successful assertion prints the description and checked
+  /// count. Failures include the description, checked count and finding text in
+  /// the thrown error regardless of [verbose].
   void assertNoFindings({bool verbose = false}) {
     if (findings.isEmpty && !_isEmptySelectionFailure) {
       if (verbose) {

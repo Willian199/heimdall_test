@@ -4,6 +4,7 @@
 
 - `heimdallLayers`
 - `layer`
+- `allowEmpty`
 - `definedBy`
 - `consideringOnlyDependenciesInLayers`
 - `consideringAllDependencies`
@@ -44,6 +45,10 @@ Heimdall.slices('src/features/(*)')
 In this example, Domain cannot access other layers, Application can access Domain, and Data can access Domain and Application. The layer patterns assign files to those named areas.
 
 Layer checks consider all dependencies by default. Use `consideringOnlyDependenciesInLayers()` to limit the check to dependencies whose targets belong to declared layers.
+
+Each defined layer must match at least one imported file. An unmatched required layer produces a finding alongside dependency violations. For an explicitly optional layer, use `.layer('Optional').allowEmpty().definedBy(['optional/**'])`. The rule-level `allowEmpty()` after `asRule()` does not disable this check. Files without declarations count as matches. `definedBy()` copies the patterns and registers the layer name once. A duplicate registration throws `ArgumentError`; supply all of a layer's patterns in one call and use `whereLayer()` to add access rules.
+
+`asRule()` returns `HeimdallRule<HeimdallProject>`. The project is checked once, so the report's `checkedCount` is `1`.
 
 `(*)` captures one segment as the slice name. For example, `src/features/login/page.dart` belongs to the `login` slice. `shouldBeFreeOfCycles()` checks for dependency cycles between those slices. For feature isolation with explicit shared slices, see [Heimdall.dependencies()](dependencies.md).
 

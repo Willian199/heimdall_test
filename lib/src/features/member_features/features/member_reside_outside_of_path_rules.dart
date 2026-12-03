@@ -25,10 +25,10 @@ extension MemberResideOutsideOfPathPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for member source path exclusion rules.
 extension MemberResideOutsideOfPathShouldRules on MemberShouldBuilder {
   /// Requires members to reside outside a path matching [pattern].
-  HeimdallRule<ClassMember> resideOutsideOfPath(String pattern) => satisfy(_memberShouldResideOutsideOfPath(pattern));
+  HeimdallRule<HeimdallMember> resideOutsideOfPath(String pattern) => satisfy(_memberShouldResideOutsideOfPath(pattern));
 
   /// Requires members to reside outside at least one path matching [patterns].
-  HeimdallRule<ClassMember> resideOutsideOfAtLeastOnePath(Iterable<String> patterns) {
+  HeimdallRule<HeimdallMember> resideOutsideOfAtLeastOnePath(Iterable<String> patterns) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(patternList.map(_memberShouldResideOutsideOfPath), description: 'reside outside of any path ${patternList.join(', ')}'),
@@ -36,7 +36,7 @@ extension MemberResideOutsideOfPathShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to reside outside every path matching [patterns].
-  HeimdallRule<ClassMember> resideOutsideOfAllPaths(Iterable<String> patterns) {
+  HeimdallRule<HeimdallMember> resideOutsideOfAllPaths(Iterable<String> patterns) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
@@ -47,11 +47,11 @@ extension MemberResideOutsideOfPathShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberResideOutsideOfPath(String pattern) {
+HeimdallPredicate<HeimdallMember> _memberResideOutsideOfPath(String pattern) {
   return HeimdallPredicate('reside outside of path $pattern', (item, _) => !pathMatches(item.relativePath, pattern));
 }
 
-HeimdallCondition<ClassMember> _memberShouldResideOutsideOfPath(String pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldResideOutsideOfPath(String pattern) {
   return HeimdallCondition('reside outside of path $pattern', (item, _) {
     final findings = !pathMatches(item.relativePath, pattern)
         ? const <HeimdallValidationInfo>[]

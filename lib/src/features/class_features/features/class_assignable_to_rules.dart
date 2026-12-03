@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/generic_assignability_queries.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
+import 'package:heimdall_test/src/util/extension/assignability/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for exact assignability rules.
 extension ClassAssignableToPredicateRules on ClassPredicateBuilder {
@@ -14,7 +14,7 @@ extension ClassAssignableToPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'are not assignable to $typeName',
-        (item, project) => !instantiatedTypeIsAssignableTo(item, item.name, typeName, project),
+        (item, project) => !item.node.instantiatedTypeIsAssignableTo(item.name, typeName, project),
       ),
     );
   }
@@ -56,17 +56,17 @@ extension ClassAssignableToPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for exact assignability rules.
 extension ClassAssignableToShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be assignable to [typeName].
-  HeimdallRule<CompilationUnitMember> beAssignableTo(String typeName) {
+  HeimdallRule<HeimdallDeclaration> beAssignableTo(String typeName) {
     return satisfy(_classShouldBeAssignableTo(typeName));
   }
 
   /// Requires matching classes to not be assignable to [typeName].
-  HeimdallRule<CompilationUnitMember> notBeAssignableTo(String typeName) {
+  HeimdallRule<HeimdallDeclaration> notBeAssignableTo(String typeName) {
     return satisfy(_classShouldNotBeAssignableTo(typeName));
   }
 
   /// Requires matching classes to be assignable to at least one type in [typeNames].
-  HeimdallRule<CompilationUnitMember> beAssignableToAnyOf(
+  HeimdallRule<HeimdallDeclaration> beAssignableToAnyOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -79,7 +79,7 @@ extension ClassAssignableToShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be assignable to every type in [typeNames].
-  HeimdallRule<CompilationUnitMember> beAssignableToAllOf(
+  HeimdallRule<HeimdallDeclaration> beAssignableToAllOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -92,7 +92,7 @@ extension ClassAssignableToShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to be assignable to none of [typeNames].
-  HeimdallRule<CompilationUnitMember> beAssignableToNoneOf(
+  HeimdallRule<HeimdallDeclaration> beAssignableToNoneOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -105,11 +105,11 @@ extension ClassAssignableToShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldBeAssignableTo(
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAssignableTo(
   String typeName,
 ) {
   return HeimdallCondition('be assignable to $typeName', (item, project) {
-    final findings = instantiatedTypeIsAssignableTo(item, item.name, typeName, project)
+    final findings = item.node.instantiatedTypeIsAssignableTo(item.name, typeName, project)
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -126,11 +126,11 @@ HeimdallCondition<CompilationUnitMember> _classShouldBeAssignableTo(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotBeAssignableTo(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAssignableTo(
   String typeName,
 ) {
   return HeimdallCondition('not be assignable to $typeName', (item, project) {
-    final findings = !instantiatedTypeIsAssignableTo(item, item.name, typeName, project)
+    final findings = !item.node.instantiatedTypeIsAssignableTo(item.name, typeName, project)
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

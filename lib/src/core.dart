@@ -1,5 +1,7 @@
 export 'package:analyzer/dart/ast/ast.dart';
 
+export 'core/behavior_rule/freeze_baseline_store.dart';
+export 'core/behavior_rule/freeze_options.dart';
 export 'core/behavior_rule/freezing_rule.dart';
 export 'core/behavior_rule/heimdall_rule.dart';
 export 'core/class_rules/export.dart';
@@ -12,10 +14,11 @@ export 'core/heimdall_predicate.dart';
 export 'core/heimdall_report.dart';
 export 'core/heimdall_validation_info.dart';
 export 'core/member_rules/export.dart';
-export 'core/non_empty_iterable.dart';
 export 'mapper/export.dart';
 export 'mapper/importer/heimdall_file_importer.dart';
 export 'mapper/importer/import_options.dart';
 export 'mapper/importer/path_matcher.dart';
 export 'mapper/importer/reference_import_options.dart';
 export 'mapper/importer/reference_library_importer.dart';
+export 'util/export.dart';
+export 'util/extension/iterable_extension.dart';

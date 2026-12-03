@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_type_queries.dart';
+import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for implemented type regex rules.
 extension ClassImplementTypeNameMatchingPredicateRules on ClassPredicateBuilder {
@@ -50,17 +50,17 @@ extension ClassImplementTypeNameMatchingPredicateRules on ClassPredicateBuilder 
 /// Condition-side DSL for implemented type regex rules.
 extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement a type whose type matches [pattern].
-  HeimdallRule<CompilationUnitMember> implementTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallDeclaration> implementTypeNameMatching(RegExp pattern) {
     return satisfy(_classShouldImplementTypeNameMatching(pattern));
   }
 
   /// Requires matching classes to not implement a type whose name matches [pattern].
-  HeimdallRule<CompilationUnitMember> notImplementTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallDeclaration> notImplementTypeNameMatching(RegExp pattern) {
     return satisfy(_classShouldNotImplementTypeNameMatching(pattern));
   }
 
   /// Requires matching classes to implement a type name matching at least one regex in [patterns].
-  HeimdallRule<CompilationUnitMember> implementTypeNameMatchingAnyOf(
+  HeimdallRule<HeimdallDeclaration> implementTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -73,7 +73,7 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to implement types matching every regex in [patterns].
-  HeimdallRule<CompilationUnitMember> implementTypeNameMatchingAllOf(
+  HeimdallRule<HeimdallDeclaration> implementTypeNameMatchingAllOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -86,7 +86,7 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to implement no type name matching [patterns].
-  HeimdallRule<CompilationUnitMember> implementTypeNameMatchingNoneOf(
+  HeimdallRule<HeimdallDeclaration> implementTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -99,44 +99,32 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classImplementsTypeNameMatching(
+HeimdallPredicate<HeimdallDeclaration> _classImplementsTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'implement type name matching ${pattern.pattern}',
-    (item, project) => implementsTypeNamedWhere(
-      item,
-      project,
-      (typeName) => pattern.hasMatch(typeName),
-    ),
+    (item, project) => item.node.implementsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotImplementTypeNameMatching(
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotImplementTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'not implement type name matching ${pattern.pattern}',
-    (item, project) => !implementsTypeNamedWhere(
-      item,
-      project,
-      (typeName) => pattern.hasMatch(typeName),
-    ),
+    (item, project) => !item.node.implementsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldImplementTypeNameMatching(
+HeimdallCondition<HeimdallDeclaration> _classShouldImplementTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallCondition('implement type name matching ${pattern.pattern}', (
     item,
     project,
   ) {
-    final matches = implementsTypeNamedWhere(
-      item,
-      project,
-      (typeName) => pattern.hasMatch(typeName),
-    );
+    final matches = item.node.implementsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
     final findings = [
       if (matches)
         HeimdallValidationInfo(
@@ -160,18 +148,14 @@ HeimdallCondition<CompilationUnitMember> _classShouldImplementTypeNameMatching(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotImplementTypeNameMatching(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotImplementTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallCondition('not implement type name matching ${pattern.pattern}', (
     item,
     project,
   ) {
-    final matches = implementsTypeNamedWhere(
-      item,
-      project,
-      (typeName) => pattern.hasMatch(typeName),
-    );
+    final matches = item.node.implementsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
     final findings = [
       if (matches)
         HeimdallValidationInfo(

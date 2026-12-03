@@ -14,7 +14,7 @@ void main() {
         .haveTypeName('Consumer')
         .should()
         .notDependOnClassesThat(
-          HeimdallPredicate<CompilationUnitMember>(
+          HeimdallPredicate<HeimdallDeclaration>(
             'are User',
             (item, _) => item.name == 'User',
           ),

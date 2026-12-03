@@ -4,12 +4,17 @@ import 'package:analyzer/dart/ast/visitor.dart';
 /// Internal expression index.
 final class ExecutableAstIndex {
   /// Collects expressions from the given roots.
+  /// [roots] should be distinct, non-overlapping AST roots when querying slices
+  /// with [expressionsFor]. Includes nested closures, defaults and metadata below
+  /// each root, in traversal order. No type resolution or file reads occur.
   ExecutableAstIndex(Iterable<AstNode> roots) {
     final visitor = _ExpressionVisitor();
     for (final root in roots) {
       final start = visitor.expressions.length;
       root.accept(visitor);
-      _ranges[root] = (start, visitor.expressions.length);
+      if (visitor.expressions.length > start) {
+        _ranges[root] = (start, visitor.expressions.length);
+      }
     }
     expressions = List.unmodifiable(visitor.expressions);
   }
@@ -21,6 +26,9 @@ final class ExecutableAstIndex {
   final _scopedExpressions = <AstNode, List<Expression>>{};
 
   /// Reuses the expression slice collected for an original root.
+  /// [root] must be the same node instance supplied to the constructor. Returns
+  /// an unmodifiable list; unknown roots and roots without expressions return
+  /// an empty list. Arbitrary descendants are not separate indexed roots.
   List<Expression> expressionsFor(AstNode root) {
     final range = _ranges[root];
     if (range == null) {

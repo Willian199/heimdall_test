@@ -1,12 +1,12 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/core/non_empty_iterable.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_declared_type_name_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for field declared type assignability rules.
 extension MemberHaveDeclaredTypeAssignableToPredicateRules on MemberPredicateBuilder {
@@ -57,17 +57,17 @@ extension MemberHaveDeclaredTypeAssignableToPredicateRules on MemberPredicateBui
 /// Condition-side DSL for field declared type assignability rules.
 extension MemberHaveDeclaredTypeAssignableToShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type assignable to [typeName].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeAssignableTo(String typeName) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableTo(String typeName) {
     return satisfy(_memberShouldHaveDeclaredTypeAssignableTo(typeName));
   }
 
   /// Requires members not to satisfy `haveDeclaredFieldTypeAssignableTo`.
-  HeimdallRule<ClassMember> notHaveDeclaredFieldTypeAssignableTo(String typeName) {
+  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeAssignableTo(String typeName) {
     return satisfy(_memberShouldNotHaveDeclaredTypeAssignableTo(typeName));
   }
 
   /// Requires fields to have a declared type assignable to at least one value in [typeNames].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeAssignableToAnyOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableToAnyOf(Iterable<String> typeNames) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -78,7 +78,7 @@ extension MemberHaveDeclaredTypeAssignableToShouldRules on MemberShouldBuilder {
   }
 
   /// Requires fields to have a declared type assignable to every value in [typeNames].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeAssignableToAllOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableToAllOf(Iterable<String> typeNames) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
@@ -89,7 +89,7 @@ extension MemberHaveDeclaredTypeAssignableToShouldRules on MemberShouldBuilder {
   }
 
   /// Requires fields to have a declared type assignable to none of [typeNames].
-  HeimdallRule<ClassMember> haveDeclaredFieldTypeAssignableToNoneOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableToNoneOf(Iterable<String> typeNames) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -100,28 +100,28 @@ extension MemberHaveDeclaredTypeAssignableToShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberDeclaredTypeAssignableTo(String typeName) {
+HeimdallPredicate<HeimdallMember> _memberDeclaredTypeAssignableTo(String typeName) {
   return HeimdallPredicate(
     'have declared type assignable to $typeName',
     (item, project) => memberDeclaredTypeIsAssignableTo(item, typeName, project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDeclaredTypeNotAssignableTo(String typeName) {
+HeimdallPredicate<HeimdallMember> _memberDeclaredTypeNotAssignableTo(String typeName) {
   return HeimdallPredicate(
     'not have declared type assignable to $typeName',
     (item, project) => !memberDeclaredTypeIsAssignableTo(item, typeName, project),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldHaveDeclaredTypeAssignableTo(String typeName) {
+HeimdallCondition<HeimdallMember> _memberShouldHaveDeclaredTypeAssignableTo(String typeName) {
   return memberCondition(
     'have declared type assignable to $typeName',
     (item, project) => memberDeclaredTypeIsAssignableTo(item, typeName, project),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotHaveDeclaredTypeAssignableTo(String typeName) {
+HeimdallCondition<HeimdallMember> _memberShouldNotHaveDeclaredTypeAssignableTo(String typeName) {
   return prohibitedMemberCondition(
     'have declared type assignable to $typeName',
     (item, project) => memberDeclaredTypeIsAssignableTo(item, typeName, project),

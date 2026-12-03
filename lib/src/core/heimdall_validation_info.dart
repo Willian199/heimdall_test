@@ -1,7 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 
-export 'heimdall_findings.dart';
-
 /// A finding produced by a Heimdall rule.
 final class HeimdallValidationInfo {
   /// Creates a finding with an optional source location.
@@ -15,8 +13,8 @@ final class HeimdallValidationInfo {
   /// Creates a finding with the source location of a Heimdall subject.
   ///
   /// Extracts [filePath], [line] and [column] from known subject types:
-  /// - [CompilationUnitMember] — class, enum, mixin, extension type
-  /// - [ClassMember] — method, field, constructor
+  /// - [HeimdallDeclaration] — class, enum, mixin, extension type
+  /// - [HeimdallMember] — method, field, constructor
   /// - [HeimdallSourceFile] — file-level findings (no line/column)
   ///
   /// Unknown types produce a finding with [message] only and no location.
@@ -25,7 +23,7 @@ final class HeimdallValidationInfo {
     Object? subject,
     String message,
   ) {
-    if (subject is CompilationUnitMember) {
+    if (subject is HeimdallDeclaration) {
       final location = subject.location;
 
       return HeimdallValidationInfo(
@@ -35,7 +33,7 @@ final class HeimdallValidationInfo {
         message: message,
       );
     }
-    if (subject is ClassMember) {
+    if (subject is HeimdallMember) {
       final location = subject.location;
 
       return HeimdallValidationInfo(

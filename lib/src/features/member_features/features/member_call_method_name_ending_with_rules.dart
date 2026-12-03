@@ -1,11 +1,12 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/core/non_empty_iterable.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
 extension MemberCallMethodNameEndingWithPredicateRules on MemberPredicateBuilder {
@@ -61,12 +62,12 @@ extension MemberCallMethodNameEndingWithPredicateRules on MemberPredicateBuilder
 /// Condition-side DSL for member pattern rules.
 extension MemberCallMethodNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members to call method name ending with [suffix].
-  HeimdallRule<ClassMember> callMethodNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> callMethodNameEndingWith(String suffix) {
     return satisfy(_callMethodNameEndingWithCondition(suffix));
   }
 
   /// Requires members not to satisfy `callMethodNameEndingWith`.
-  HeimdallRule<ClassMember> notCallMethodNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> notCallMethodNameEndingWith(String suffix) {
     return satisfy(
       prohibitedMemberCondition(
         'call method name ending with $suffix',
@@ -76,7 +77,7 @@ extension MemberCallMethodNameEndingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to call method name ending with every value in [suffixes].
-  HeimdallRule<ClassMember> callMethodNameEndingWithAllOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> callMethodNameEndingWithAllOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -87,7 +88,7 @@ extension MemberCallMethodNameEndingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to call method name ending with at least one value in [suffixes].
-  HeimdallRule<ClassMember> callMethodNameEndingWithAnyOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> callMethodNameEndingWithAnyOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -98,7 +99,7 @@ extension MemberCallMethodNameEndingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to call method name ending with none of [suffixes].
-  HeimdallRule<ClassMember> callMethodNameEndingWithNoneOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> callMethodNameEndingWithNoneOf(Iterable<String> suffixes) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -109,18 +110,18 @@ extension MemberCallMethodNameEndingWithShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<ClassMember> _callMethodNameEndingWithCondition(String suffix) {
+HeimdallCondition<HeimdallMember> _callMethodNameEndingWithCondition(String suffix) {
   return memberCondition(
     'call method name ending with $suffix',
     (item, _) => _memberCallsMethodName(item, suffix),
   );
 }
 
-bool _memberCallsMethodName(ClassMember item, String suffix) {
-  return memberHasMethodInvocationWhere(item, (methodName) => methodName.endsWith(suffix));
+bool _memberCallsMethodName(HeimdallMember item, String suffix) {
+  return item.node.hasMethodInvocationWhere((methodName) => methodName.endsWith(suffix));
 }
 
-HeimdallPredicate<ClassMember> _callMethodNameEndingWithPredicate(String suffix) {
+HeimdallPredicate<HeimdallMember> _callMethodNameEndingWithPredicate(String suffix) {
   return HeimdallPredicate(
     'call method name ending with $suffix',
     (item, project) => _memberCallsMethodName(item, suffix),

@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member name suffix rules.
 extension MemberHaveNameEndingWithPredicateRules on MemberPredicateBuilder {
@@ -50,17 +50,17 @@ extension MemberHaveNameEndingWithPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for member name suffix rules.
 extension MemberHaveNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires member names to end with [suffix].
-  HeimdallRule<ClassMember> haveNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> haveNameEndingWith(String suffix) {
     return satisfy(_memberShouldHaveNameEndingWith(suffix));
   }
 
   /// Requires members not to satisfy `haveNameEndingWith`.
-  HeimdallRule<ClassMember> notHaveNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallMember> notHaveNameEndingWith(String suffix) {
     return satisfy(_memberShouldNotHaveNameEndingWith(suffix));
   }
 
   /// Requires member names to end with at least one suffix in [suffixes].
-  HeimdallRule<ClassMember> haveNameEndingWithAnyOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> haveNameEndingWithAnyOf(Iterable<String> suffixes) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -71,7 +71,7 @@ extension MemberHaveNameEndingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires member names to end with every suffix in [suffixes].
-  HeimdallRule<ClassMember> haveNameEndingWithAllOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> haveNameEndingWithAllOf(Iterable<String> suffixes) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -82,7 +82,7 @@ extension MemberHaveNameEndingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires member names to end with none of [suffixes].
-  HeimdallRule<ClassMember> haveNameEndingWithNoneOf(Iterable<String> suffixes) {
+  HeimdallRule<HeimdallMember> haveNameEndingWithNoneOf(Iterable<String> suffixes) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -93,14 +93,14 @@ extension MemberHaveNameEndingWithShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberNameEndsWith(String suffix) {
+HeimdallPredicate<HeimdallMember> _memberNameEndsWith(String suffix) {
   return HeimdallPredicate(
     'have name ending with $suffix',
     (item, _) => item.name.endsWith(suffix),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldHaveNameEndingWith(String suffix) {
+HeimdallCondition<HeimdallMember> _memberShouldHaveNameEndingWith(String suffix) {
   return HeimdallCondition('have name ending with $suffix', (item, _) {
     final findings = item.name.endsWith(suffix)
         ? const <HeimdallValidationInfo>[]
@@ -119,14 +119,14 @@ HeimdallCondition<ClassMember> _memberShouldHaveNameEndingWith(String suffix) {
   });
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotHaveNameEndingWith(String suffix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotHaveNameEndingWith(String suffix) {
   return prohibitedMemberCondition(
     'have name ending with $suffix',
     (item, project) => item.name.endsWith(suffix),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotHaveNameEndingWith(String suffix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotHaveNameEndingWith(String suffix) {
   return HeimdallPredicate(
     'not have name ending with $suffix',
     (item, project) => !item.name.endsWith(suffix),

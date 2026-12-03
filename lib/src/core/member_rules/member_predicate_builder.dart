@@ -1,11 +1,12 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/core/rule_chain.dart';
 
 /// Fluent predicate builder for class-member rules.
 ///
 /// Each predicate narrows the members that the later condition chain will
 /// validate. The default selection is every member in the configured member
 /// scope.
-final class MemberPredicateBuilder implements HeimdallPredicateBuilder<ClassMember, MemberPredicateBuilder, MemberShouldBuilder> {
+final class MemberPredicateBuilder implements HeimdallPredicateBuilder<HeimdallMember, MemberPredicateBuilder, MemberShouldBuilder> {
   /// Creates a member predicate builder.
   MemberPredicateBuilder({required this.inverted, required this.selection});
 
@@ -14,35 +15,29 @@ final class MemberPredicateBuilder implements HeimdallPredicateBuilder<ClassMemb
 
   /// Member group selected by this builder.
   final MemberSelection selection;
-  HeimdallPredicate<ClassMember> _predicate = alwaysMember;
-  bool _useOr = false;
-  bool _negateNext = false;
+  final _chain = PredicateChain<HeimdallMember>(alwaysMember);
 
   @override
   MemberPredicateBuilder and() {
-    _useOr = false;
+    _chain.next.isOr = false;
     return this;
   }
 
   @override
   MemberPredicateBuilder or() {
-    _useOr = true;
+    _chain.next.isOr = true;
     return this;
   }
 
   @override
   MemberPredicateBuilder not() {
-    assert(!_negateNext, 'not() called twice in sequence');
-    _negateNext = true;
+    _chain.next.negate();
     return this;
   }
 
   @override
-  MemberPredicateBuilder satisfy(HeimdallPredicate<ClassMember> predicate) {
-    final nextPredicate = _negateNext ? predicate.not() : predicate;
-    _predicate = _predicate == alwaysMember && !_useOr ? nextPredicate : (_useOr ? _predicate.or(nextPredicate) : _predicate.and(nextPredicate));
-    _useOr = false;
-    _negateNext = false;
+  MemberPredicateBuilder satisfy(HeimdallPredicate<HeimdallMember> predicate) {
+    _chain.add(predicate);
     return this;
   }
 
@@ -79,15 +74,22 @@ final class MemberPredicateBuilder implements HeimdallPredicateBuilder<ClassMemb
 
   /// Selects explicitly nullable fields.
   /// Uses written annotations; inferred and dynamic nullability are not resolved.
-  MemberPredicateBuilder areNullable() =>
-      satisfy(HeimdallPredicate('are explicitly nullable', (item, _) => item is FieldDeclaration && item.fields.type?.question != null));
+  MemberPredicateBuilder areNullable() => satisfy(
+    HeimdallPredicate(
+      'are explicitly nullable',
+      (item, _) => item.node is FieldDeclaration && (item.node as FieldDeclaration).fields.type?.question != null,
+    ),
+  );
 
   /// Selects not explicitly nullable fields.
   /// Uses written annotations; inferred and dynamic nullability are not resolved.
   MemberPredicateBuilder areNotNullable() => satisfy(
     HeimdallPredicate(
       'are not explicitly nullable',
-      (item, _) => item is FieldDeclaration && item.fields.type != null && item.fields.type?.question == null,
+      (item, _) =>
+          item.node is FieldDeclaration &&
+          (item.node as FieldDeclaration).fields.type != null &&
+          (item.node as FieldDeclaration).fields.type?.question == null,
     ),
   );
 
@@ -99,17 +101,17 @@ final class MemberPredicateBuilder implements HeimdallPredicateBuilder<ClassMemb
   @override
   MemberShouldBuilder should() {
     return MemberShouldBuilder(
-      predicate: _predicate,
+      predicate: _chain.predicate,
       inverted: inverted,
       selection: selection,
     );
   }
 
   /// Predicate that accepts every member.
-  static const alwaysMember = HeimdallPredicate<ClassMember>(
+  static const alwaysMember = HeimdallPredicate<HeimdallMember>(
     'all members',
     _alwaysMemberPredicate,
   );
 
-  static bool _alwaysMemberPredicate(ClassMember _, HeimdallProject project) => true;
+  static bool _alwaysMemberPredicate(HeimdallMember _, HeimdallProject project) => true;
 }

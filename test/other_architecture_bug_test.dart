@@ -40,7 +40,7 @@ void main() {
       Heimdall.code().preferRelativeUris(pathPattern: consumer.relativePath).check(project).findings,
       isNotEmpty,
     );
-    expect(import.targetFiles.map((file) => file.relativePath), isNot(contains('lib/src/b/target.dart')));
+    expect(project.dependencyOf(import).targetFiles.map((file) => file.relativePath), isNot(contains('lib/src/b/target.dart')));
   });
 
   test('relative import resolution follows Windows case-insensitive paths', () {
@@ -48,7 +48,7 @@ void main() {
     final consumer = project.fileByRelativePath('lib/consumer.dart')!;
     final import = consumer.importDirectives.single;
 
-    expect(import.targetFiles.map((file) => file.relativePath), contains('lib/Target.dart'));
+    expect(project.dependencyOf(import).targetFiles.map((file) => file.relativePath), contains('lib/Target.dart'));
   }, testOn: 'windows');
 
   test('relative import resolution follows case-sensitive paths outside Windows', () {
@@ -57,6 +57,6 @@ void main() {
     final import = consumer.importDirectives.single;
 
     expect(project.fileByRelativePath('lib/Target.dart'), isNotNull);
-    expect(import.targetFiles, isEmpty);
+    expect(project.dependencyOf(import).targetFiles, isEmpty);
   }, testOn: '!windows');
 }

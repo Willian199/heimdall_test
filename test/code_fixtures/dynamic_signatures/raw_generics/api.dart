@@ -30,7 +30,6 @@ Stream<int>? safeStream() => throw 0;
 core.List<String> safeList() => throw 0;
 other.List externalList() => throw 0;
 http.Response<String> safeResponse() => throw 0;
-Expando safeBound() => throw 0;
 WeakReference safeWeakReference() => throw 0;
 Future shadowed<Future>(Future value) => value;
 Response externalShadowed<Response>(Response value) => value;

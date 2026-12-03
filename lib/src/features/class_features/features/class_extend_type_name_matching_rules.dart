@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_type_queries.dart';
+import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for superclass type name regex rules.
 extension ClassExtendTypeNameMatchingPredicateRules on ClassPredicateBuilder {
@@ -50,17 +50,17 @@ extension ClassExtendTypeNameMatchingPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for superclass type name regex rules.
 extension ClassExtendTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to extend a type whose name matches [pattern].
-  HeimdallRule<CompilationUnitMember> extendTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallDeclaration> extendTypeNameMatching(RegExp pattern) {
     return satisfy(_classShouldExtendTypeNameMatching(pattern));
   }
 
   /// Requires matching classes to not extend a type whose name matches [pattern].
-  HeimdallRule<CompilationUnitMember> notExtendTypeNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallDeclaration> notExtendTypeNameMatching(RegExp pattern) {
     return satisfy(_classShouldNotExtendTypeNameMatching(pattern));
   }
 
   /// Requires matching classes to extend a type name matching at least one regex in [patterns].
-  HeimdallRule<CompilationUnitMember> extendTypeNameMatchingAnyOf(
+  HeimdallRule<HeimdallDeclaration> extendTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -73,7 +73,7 @@ extension ClassExtendTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to extend types matching every regex in [patterns].
-  HeimdallRule<CompilationUnitMember> extendTypeNameMatchingAllOf(
+  HeimdallRule<HeimdallDeclaration> extendTypeNameMatchingAllOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -86,7 +86,7 @@ extension ClassExtendTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to extend no type name matching [patterns].
-  HeimdallRule<CompilationUnitMember> extendTypeNameMatchingNoneOf(
+  HeimdallRule<HeimdallDeclaration> extendTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -99,44 +99,32 @@ extension ClassExtendTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classExtendsTypeNameMatching(
+HeimdallPredicate<HeimdallDeclaration> _classExtendsTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'extend type name matching ${pattern.pattern}',
-    (item, project) => extendsTypeNamedWhere(
-      item,
-      project,
-      (typeName) => pattern.hasMatch(typeName),
-    ),
+    (item, project) => item.node.extendsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotExtendTypeNameMatching(
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotExtendTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'not extend type name matching ${pattern.pattern}',
-    (item, project) => !extendsTypeNamedWhere(
-      item,
-      project,
-      (typeName) => pattern.hasMatch(typeName),
-    ),
+    (item, project) => !item.node.extendsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldExtendTypeNameMatching(
+HeimdallCondition<HeimdallDeclaration> _classShouldExtendTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallCondition('extend type name matching ${pattern.pattern}', (
     item,
     project,
   ) {
-    final matches = extendsTypeNamedWhere(
-      item,
-      project,
-      (typeName) => pattern.hasMatch(typeName),
-    );
+    final matches = item.node.extendsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
     final findings = [
       if (matches)
         HeimdallValidationInfo(
@@ -160,18 +148,14 @@ HeimdallCondition<CompilationUnitMember> _classShouldExtendTypeNameMatching(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotExtendTypeNameMatching(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotExtendTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallCondition('not extend type name matching ${pattern.pattern}', (
     item,
     project,
   ) {
-    final matches = extendsTypeNamedWhere(
-      item,
-      project,
-      (typeName) => pattern.hasMatch(typeName),
-    );
+    final matches = item.node.extendsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
     final findings = [
       if (matches)
         HeimdallValidationInfo(

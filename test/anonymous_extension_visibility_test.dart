@@ -10,7 +10,7 @@ void main() {
     expect(project.parseErrors, isEmpty);
     expect(project.extensionDeclarations, hasLength(2));
     expect(
-      project.publicExtensionDeclarations.map((extension) => extension.name?.lexeme),
+      project.publicExtensionDeclarations.map((extension) => extension.name),
       orderedEquals(['PublicStringExtension']),
     );
   });

@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_type_queries.dart';
+import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for assignability prefix rules.
 extension ClassAssignableToTypeNameStartingWithPredicateRules on ClassPredicateBuilder {
@@ -56,21 +56,21 @@ extension ClassAssignableToTypeNameStartingWithPredicateRules on ClassPredicateB
 /// Condition-side DSL for assignability prefix rules.
 extension ClassAssignableToTypeNameStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be assignable to a type whose name starts with [prefix].
-  HeimdallRule<CompilationUnitMember> beAssignableToTypeNameStartingWith(
+  HeimdallRule<HeimdallDeclaration> beAssignableToTypeNameStartingWith(
     String prefix,
   ) {
     return satisfy(_classShouldBeAssignableToTypeNameStartingWith(prefix));
   }
 
   /// Requires matching classes to not be assignable to a type whose name starts with [prefix].
-  HeimdallRule<CompilationUnitMember> notBeAssignableToTypeNameStartingWith(
+  HeimdallRule<HeimdallDeclaration> notBeAssignableToTypeNameStartingWith(
     String prefix,
   ) {
     return satisfy(_classShouldNotBeAssignableToTypeNameStartingWith(prefix));
   }
 
   /// Requires matching classes to be assignable to a type name starting with at least one prefix in [prefixes].
-  HeimdallRule<CompilationUnitMember> beAssignableToTypeNameStartingWithAnyOf(
+  HeimdallRule<HeimdallDeclaration> beAssignableToTypeNameStartingWithAnyOf(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -83,7 +83,7 @@ extension ClassAssignableToTypeNameStartingWithShouldRules on ClassShouldBuilder
   }
 
   /// Requires matching classes to be assignable to type names starting with every prefix in [prefixes].
-  HeimdallRule<CompilationUnitMember> beAssignableToTypeNameStartingWithAllOf(
+  HeimdallRule<HeimdallDeclaration> beAssignableToTypeNameStartingWithAllOf(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -96,7 +96,7 @@ extension ClassAssignableToTypeNameStartingWithShouldRules on ClassShouldBuilder
   }
 
   /// Requires matching classes to be assignable to no type name starting with [prefixes].
-  HeimdallRule<CompilationUnitMember> beAssignableToTypeNameStartingWithNoneOf(
+  HeimdallRule<HeimdallDeclaration> beAssignableToTypeNameStartingWithNoneOf(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -109,43 +109,30 @@ extension ClassAssignableToTypeNameStartingWithShouldRules on ClassShouldBuilder
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classAssignableToTypeNameStartingWith(
+HeimdallPredicate<HeimdallDeclaration> _classAssignableToTypeNameStartingWith(
   String prefix,
 ) {
   return HeimdallPredicate(
     'are assignable to type name starting with $prefix',
-    (item, project) => isAssignableToTypeNamedWhere(
-      item,
-      project,
-      (typeName) => typeName.startsWith(prefix),
-    ),
+    (item, project) => item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classNotAssignableToTypeNameStartingWith(
+HeimdallPredicate<HeimdallDeclaration> _classNotAssignableToTypeNameStartingWith(
   String prefix,
 ) {
   return HeimdallPredicate(
     'are not assignable to type name starting with $prefix',
-    (item, project) => !isAssignableToTypeNamedWhere(
-      item,
-      project,
-      (typeName) => typeName.startsWith(prefix),
-    ),
+    (item, project) => !item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldBeAssignableToTypeNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAssignableToTypeNameStartingWith(String prefix) {
   return HeimdallCondition('be assignable to type name starting with $prefix', (
     item,
     project,
   ) {
-    final findings =
-        isAssignableToTypeNamedWhere(
-          item,
-          project,
-          (typeName) => typeName.startsWith(prefix),
-        )
+    final findings = item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -162,17 +149,12 @@ HeimdallCondition<CompilationUnitMember> _classShouldBeAssignableToTypeNameStart
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotBeAssignableToTypeNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAssignableToTypeNameStartingWith(String prefix) {
   return HeimdallCondition('not be assignable to type name starting with $prefix', (
     item,
     project,
   ) {
-    final findings =
-        !isAssignableToTypeNamedWhere(
-          item,
-          project,
-          (typeName) => typeName.startsWith(prefix),
-        )
+    final findings = !item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

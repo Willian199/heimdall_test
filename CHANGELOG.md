@@ -1,6 +1,19 @@
 ## Unreleased
 
+- **Breaking change:** Fix [#11](https://github.com/Willian199/heimdall_test/issues/11): keep frozen findings stable across line shifts with configurable matching and portable paths. Existing baseline files must be regenerated.
+- Resolve [#20](https://github.com/Willian199/heimdall_test/issues/20): add `mayOnlyAccessItself()`, `mayNotAccessItself()`, `mayOnlyBeAccessedByItself()` and `mayNotBeAccessedByItself()` to layer rules, preserving existing restrictions and clarifying internal access in documentation and examples.
+- Support percent-encoded local URIs, nested package identity and language context, and directory pruning through `ExcludeDirectoriesImportOption` and test exclusions.
+- Correct dependency resolution through cyclic exports and preserve inherited generic signatures from external libraries and conditional imports, including aliases and `super` parameters.
+- Fix parameter forwarding and flow promotion checks for static calls, shadowed names, binding-specific writes and guard evaluation order.
+- Keep frozen or ignored empty-selection findings from reappearing during assertion.
+- Expand documentation for mapper APIs, snapshot ownership, importer filters, external-library allowlists and SDK selection.
 - Fix [#23](https://github.com/Willian199/heimdall_test/issues/23): infer omitted mixin arguments from `on` constraints and instantiated supertypes in public dynamic signature checks, including inherited signatures, while retaining findings for actual `dynamic` arguments.
+- **Behavior change:** Type-name rules ignore nullable suffixes at every nesting level by default (`A` matches `A?`, and `State<A?>?` matches `State<A>`). Set `strictNullability: true` to consider every nullable suffix. The literal type `Null` remains distinct, and `AssignableTo` retains Dart's directional semantics (`A` to `A?`, but not `A?` to `A`).
+- Type-name equality accepts a bare generic name or explicit arguments. Class references, extension targets, constructor calls and class/member annotations share these comparisons without regex. Add class and file parameter type-name rules, including negative and list variants, with precise parameter locations.
+- **Breaking change:** Layer definitions require matching imported files by default. Use `.layer(name).allowEmpty().definedBy(...)` for an optional layer. Registering a layer name more than once throws `ArgumentError`. `HeimdallLayers.asRule()` now returns `HeimdallRule<HeimdallProject>`, reports missing layers alongside dependency findings, and counts the project once (`checkedCount == 1`).
+- **Breaking change:** Declaration rules and dependency targets now use `HeimdallDeclaration`; member rules use `HeimdallMember`. Both expose the original AST node and its owner.
+- **Breaking change:** Access member metadata through `project.memberOf(node)` and directive resolution through `project.dependencyOf(directive)`. File-level resolution queries now require the project, keeping shared parsed files isolated between snapshots.
+- **Breaking change:** Fix [#21](https://github.com/Willian199/heimdall_test/issues/21): support analyzer 13 and 14 with `>=13.0.0 <15.0.0`, dropping analyzer 12 support, and migrate formal parameter, named argument, record field, and extension type queries to the updated AST APIs.
 
 ## 0.11.1
 

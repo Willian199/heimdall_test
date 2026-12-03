@@ -1,20 +1,21 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:test/test.dart';
 
+abstract final class _RegexPatterns {
+  static final directFixtureAccess = RegExp('^(dart:io|package:(file|path|analyzer)/)');
+}
+
 void main() {
-  test('tests and helpers access fixed sources only through the package', () {
+  test('tests use imported fixtures and never create files or snapshots', () {
     final project = const HeimdallFileImporter(useCache: false).importPath('test');
     Heimdall.files()
         .that()
-        .haveNameDifferentFrom('class_rule_test.dart')
-        .and()
-        .haveNameDifferentFrom('publication_regression_test.dart')
+        .resideOutsideOfPath('**/*_fixtures/**')
         .should()
-        .notImportUriMatching(RegExp('^(dart:io|package:(file|path|analyzer)/)'))
+        .notImportUriMatching(_RegexPatterns.directFixtureAccess)
         .check(project)
         .assertNoFindings();
 
-    // Inspect AST calls so strings used to test forbidden source are harmless.
     const forbiddenCalls = {
       'File',
       'Directory',
@@ -22,8 +23,7 @@ void main() {
       'Process',
       'HeimdallSourceFile',
       'HeimdallProject',
-      'FreezingHeimdallRule',
-      'freeze',
+      'JsonFileFreezeStore',
       'parseString',
       'parseFile',
       'readAsString',
@@ -46,39 +46,45 @@ void main() {
       'setLastModifiedSync',
     };
     for (final file in project.files) {
-      final roots = <AstNode>[...file.directives, ...file.declarations];
-      for (final node in roots.expand((root) => _nodes(root, file.relativePath))) {
+      if (file.relativePath.split('/').any((segment) => segment.endsWith('_fixtures'))) {
+        continue;
+      }
+      for (final node in [...file.directives, ...file.declarations].expand(_nodes)) {
         final name = switch (node) {
           MethodInvocation(:final methodName) => methodName.name,
           InstanceCreationExpression(:final constructorName) => constructorName.type.name.lexeme,
           _ => null,
         };
-        expect(forbiddenCalls.contains(name), isFalse, reason: '${file.relativePath}: ${node.toSource()}');
+        expect(forbiddenCalls.contains(name), isFalse, reason: '$name in a test fixture consumer');
+        if (name == 'freeze' || name == 'FreezingHeimdallRule') {
+          final arguments = switch (node) {
+            MethodInvocation(:final argumentList) || InstanceCreationExpression(:final argumentList) => argumentList.arguments,
+            _ => const <Argument>[],
+          };
+          final named = {for (final argument in arguments.whereType<NamedArgument>()) argument.name.lexeme: argument.argumentExpression};
+          final storePath = named['storePath'];
+          final invalidEmptyPath = storePath is SimpleStringLiteral && storePath.value.isEmpty;
+          final committedReadOnly =
+              storePath is SimpleStringLiteral &&
+              storePath.value.startsWith('test/importer_fixtures/') &&
+              !storePath.value.contains('/../') &&
+              named['updateMode']?.toSource() == 'FreezeUpdateMode.readOnly' &&
+              named['createIfMissing'] is BooleanLiteral &&
+              !(named['createIfMissing']! as BooleanLiteral).value;
+          expect(
+            named.containsKey('store') || named.isEmpty || invalidEmptyPath || committedReadOnly,
+            isTrue,
+            reason: 'Use memory storage or a committed read-only baseline fixture',
+          );
+        }
       }
     }
   });
 }
 
-Iterable<AstNode> _nodes(AstNode root, String relativePath) sync* {
-  // Only these existing persistence tests may create or inspect JSON baselines.
-  const jsonTests = {
-    'class_rule_test.dart': {
-      'freezes known findings and ignore patterns hide matches',
-      'reports findings missing from the freeze store',
-      'freeze creates an empty baseline before later violations',
-    },
-    'publication_regression_test.dart': {
-      'freeze survives relocation and import-root changes while reporting new findings',
-    },
-  };
-  if (root is MethodInvocation && root.methodName.name == 'test') {
-    final name = root.argumentList.arguments.firstOrNull;
-    if (name is SimpleStringLiteral && (jsonTests[relativePath]?.contains(name.value) ?? false)) {
-      return;
-    }
-  }
+Iterable<AstNode> _nodes(AstNode root) sync* {
   yield root;
   for (final child in root.childEntities.whereType<AstNode>()) {
-    yield* _nodes(child, relativePath);
+    yield* _nodes(child);
   }
 }

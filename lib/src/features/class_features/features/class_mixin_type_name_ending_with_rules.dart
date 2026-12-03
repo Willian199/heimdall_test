@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/declaration_type_queries.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
+import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for class mixin suffix rules.
 extension ClassMixinTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
@@ -51,17 +51,17 @@ extension ClassMixinTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for class mixin suffix rules.
 extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in a type whose name ends with [suffix].
-  HeimdallRule<CompilationUnitMember> applyMixinTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameEndingWith(String suffix) {
     return satisfy(_classShouldMixinTypeNameEndingWith(suffix));
   }
 
   /// Requires matching classes to not mix in a type whose name ends with [suffix].
-  HeimdallRule<CompilationUnitMember> notApplyMixinTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallDeclaration> notApplyMixinTypeNameEndingWith(String suffix) {
     return satisfy(_classShouldNotMixinTypeNameEndingWith(suffix));
   }
 
   /// Requires matching classes to mix in a type name ending with at least one suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> applyMixinTypeNameEndingWithAnyOf(
+  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameEndingWithAnyOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -74,7 +74,7 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to mix in type names ending with every suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> applyMixinTypeNameEndingWithAllOf(
+  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameEndingWithAllOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -87,7 +87,7 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to mix in no type name ending with [suffixes].
-  HeimdallRule<CompilationUnitMember> applyMixinTypeNameEndingWithNoneOf(
+  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameEndingWithNoneOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -100,29 +100,20 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotMixinTypeNameEndingWith(
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotMixinTypeNameEndingWith(
   String suffix,
 ) {
   return HeimdallPredicate(
     'not mixin type name ending with $suffix',
-    (item, project) => !mixesInTypeNamedWhere(
-      item,
-      project,
-      (typeName) => typeName.endsWith(suffix),
-    ),
+    (item, project) => !item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldMixinTypeNameEndingWith(
+HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameEndingWith(
   String suffix,
 ) {
   return HeimdallCondition('mixin type name ending with $suffix', (item, project) {
-    final findings =
-        mixesInTypeNamedWhere(
-          item,
-          project,
-          (typeName) => typeName.endsWith(suffix),
-        )
+    final findings = item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -139,16 +130,11 @@ HeimdallCondition<CompilationUnitMember> _classShouldMixinTypeNameEndingWith(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotMixinTypeNameEndingWith(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotMixinTypeNameEndingWith(
   String suffix,
 ) {
   return HeimdallCondition('not mixin type name ending with $suffix', (item, project) {
-    final findings =
-        !mixesInTypeNamedWhere(
-          item,
-          project,
-          (typeName) => typeName.endsWith(suffix),
-        )
+    final findings = !item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

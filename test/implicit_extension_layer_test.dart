@@ -14,7 +14,7 @@ void main() {
       expect(project.parseErrors, isEmpty);
       final source = project.fileByRelativePath('repositories/consumer.dart')!;
       final directive = source.importDirectives.singleWhere((directive) => directive.targetUri == scenario.uri);
-      expect(directive.targetFiles, hasLength(1));
+      expect(project.dependencyOf(directive).targetFiles, hasLength(1));
       final report = Heimdall.layers()
           .layer('Repository')
           .definedBy(['repositories/**'])

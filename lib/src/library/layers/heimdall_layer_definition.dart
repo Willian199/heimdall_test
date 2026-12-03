@@ -109,7 +109,8 @@ final class HeimdallLayerDefinition {
 
   /// Classifies non-imported dependency targets by their import paths.
   ///
-  /// Requires `consideringAllDependencies()`. Only the import-path fallback
+  /// Requires `consideringAllDependencies()` or
+  /// `consideringOnlyDependenciesInLayers()`. Only the import-path fallback
   /// inside the imported root can assign a target to this layer. Imported
   /// targets are classified exclusively by [definedBy], even when their paths
   /// match these patterns. Targets need not exist and are never read or parsed.
@@ -123,6 +124,9 @@ final class HeimdallLayerDefinition {
   /// `mayNotBeAccessedByAnyLayer`. Using it as a source, including in another
   /// layer's incoming restriction list, throws [StateError] during `check()`.
   /// An unused import can produce a finding because its path is the evidence.
+  /// Targets outside all declared layers are ignored in
+  /// `consideringOnlyDependenciesInLayers()` and reported in
+  /// `consideringAllDependencies()`.
   ///
   /// ```dart
   /// Heimdall.layers()

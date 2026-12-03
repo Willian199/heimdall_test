@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Resolve [#22](https://github.com/Willian199/heimdall_test/issues/22): add `definedByDependencyPaths()` for excluded or missing local dependency targets, with import-path fallback limited to the initial import root, existing layer constraints, optional empty matches and source-role validation. **Behavior change:** `consideringAllDependencies()` enables this fallback and reports eligible targets outside declared layers; use the new `consideringOnlyImportedDependencies()` to retain its previous imported-target scope.
+- Resolve [#22](https://github.com/Willian199/heimdall_test/issues/22): add `definedByDependencyPaths()` to check excluded or missing local targets by import path. `consideringOnlyDependenciesInLayers()` ignores undeclared targets. **Behavior change:** `consideringAllDependencies()` also reports them; use `consideringOnlyImportedDependencies()` to retain its previous scope.
 
 - **Breaking change:** Fix [#11](https://github.com/Willian199/heimdall_test/issues/11): keep frozen findings stable across line shifts with configurable matching and portable paths. Existing baseline files must be regenerated.
 - Resolve [#20](https://github.com/Willian199/heimdall_test/issues/20): add `mayOnlyAccessItself()`, `mayNotAccessItself()`, `mayOnlyBeAccessedByItself()` and `mayNotBeAccessedByItself()` to layer rules, preserving existing restrictions and clarifying internal access in documentation and examples.

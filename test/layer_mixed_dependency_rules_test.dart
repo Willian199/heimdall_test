@@ -134,28 +134,33 @@ void main() {
   ];
 
   for (final scenario in cases) {
-    for (final reversed in [false, if (scenario.restrictions.length > 1) true]) {
-      test('${scenario.name} (reversed=$reversed)', () {
-        final builder = _layers();
-        final restrictions = reversed ? scenario.restrictions.reversed : scenario.restrictions;
-        for (final configure in restrictions) {
-          configure(builder);
-        }
-        final report = builder.asRule().check(project);
-        expect(report.checkedCount, 1);
-        expect(report.findings.map((finding) => finding.message), unorderedEquals(scenario.expected));
-        for (final finding in report.findings) {
-          final infrastructure = finding.message == _incoming || finding.message == _infrastructureFallback;
-          expect(finding.filePath, project.fileByRelativePath(infrastructure ? 'data/repository.dart' : 'application/service.dart')!.absolutePath);
-          final line = switch (finding.message) {
-            _internal || _incoming => 1,
-            _outgoing || _infrastructureFallback => 2,
-            _applicationFallback => 3,
-            _ => throw StateError('Unexpected dependency finding'),
-          };
-          expect(finding.line, line);
-        }
-      });
+    for (final layersOnly in [false, true]) {
+      for (final reversed in [false, if (scenario.restrictions.length > 1) true]) {
+        test('${scenario.name} (layersOnly=$layersOnly, reversed=$reversed)', () {
+          final builder = _layers();
+          if (layersOnly) {
+            builder.consideringOnlyDependenciesInLayers();
+          }
+          final restrictions = reversed ? scenario.restrictions.reversed : scenario.restrictions;
+          for (final configure in restrictions) {
+            configure(builder);
+          }
+          final report = builder.asRule().check(project);
+          expect(report.checkedCount, 1);
+          expect(report.findings.map((finding) => finding.message), unorderedEquals(scenario.expected));
+          for (final finding in report.findings) {
+            final infrastructure = finding.message == _incoming || finding.message == _infrastructureFallback;
+            expect(finding.filePath, project.fileByRelativePath(infrastructure ? 'data/repository.dart' : 'application/service.dart')!.absolutePath);
+            final line = switch (finding.message) {
+              _internal || _incoming => 1,
+              _outgoing || _infrastructureFallback => 2,
+              _applicationFallback => 3,
+              _ => throw StateError('Unexpected dependency finding'),
+            };
+            expect(finding.line, line);
+          }
+        });
+      }
     }
   }
 

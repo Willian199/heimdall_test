@@ -29,7 +29,7 @@ final class LayerRuleEvaluator {
 
   /// Finds eligible paths once per source import, without reading destinations.
   Iterable<LayerPathDependency> pathDependencies(HeimdallProject project) sync* {
-    if (_configuration.dependencyScope != LayerDependencyScope.projectFiles) {
+    if (_configuration.dependencyScope == LayerDependencyScope.importedFiles) {
       return;
     }
     final root = p.normalize(project.rootPath);

@@ -13,9 +13,10 @@ import 'package:meta/meta.dart';
 /// "Itself" means the selected layer, not an individual class or object. For
 /// example, `User` using an imported `UserId` is an internal dependency when both
 /// declarations belong to `Domain`. Unused imports of already imported targets
-/// do not count as dependencies. In `consideringAllDependencies()`, non-imported
-/// local targets inside the root use their import path as evidence instead.
-/// The same access constraints apply to those fallback dependencies.
+/// do not count as dependencies. In `consideringAllDependencies()` and
+/// `consideringOnlyDependenciesInLayers()`, non-imported local targets inside
+/// the root use their import path as evidence instead. The same access
+/// constraints apply to those fallback dependencies.
 ///
 /// Layers defined by `definedByDependencyPaths` can only be destinations.
 /// Incoming restrictions on them can list conventional source layers. Outgoing

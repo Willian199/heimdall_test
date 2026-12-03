@@ -27,10 +27,12 @@ HeimdallLayers heimdallLayers() => HeimdallLayers();
 /// Checks actual uses of imported types, top-level functions, getters, setters,
 /// variables and extension members, rather than every written import. An unused
 /// import of an imported target produces no dependency finding.
-/// [consideringAllDependencies] also checks import paths for non-imported local
-/// targets inside the imported root, without reading them. Those targets can be
-/// classified with `definedByDependencyPaths`; otherwise they produce undeclared
-/// layer findings. Consultation-only SDK/package libraries are not layers.
+/// [consideringAllDependencies] and [consideringOnlyDependenciesInLayers] also
+/// check import paths for non-imported local targets inside the imported root,
+/// without reading them. Those targets can be classified with
+/// `definedByDependencyPaths`; unmatched targets produce undeclared-layer
+/// findings only in [consideringAllDependencies]. Consultation-only SDK/package
+/// libraries are not layers.
 final class HeimdallLayers {
   final _configuration = LayerConfiguration();
 
@@ -49,8 +51,11 @@ final class HeimdallLayers {
   /// For example, if only `domain/**` and `application/**` are declared,
   /// dependencies on `shared/**` are ignored. Restrictions between declared
   /// layers, including internal dependencies, continue to apply.
+  /// Also checks non-imported local import paths inside the imported root when
+  /// they match a `definedByDependencyPaths` layer. Unmatched paths are ignored.
+  /// An unused import of a fallback target can produce a finding; already
+  /// imported targets retain the actual-use analysis.
   /// Use [consideringOnlyImportedDependencies] to restore the default scope.
-  /// Import-path fallback layers require [consideringAllDependencies].
   HeimdallLayers consideringOnlyDependenciesInLayers() {
     _configuration.dependencyScope = LayerDependencyScope.declaredLayers;
     return this;

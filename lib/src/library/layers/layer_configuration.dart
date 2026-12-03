@@ -47,8 +47,8 @@ final class LayerConfiguration {
     if (dependencyLayers.isEmpty) {
       return;
     }
-    if (dependencyScope != LayerDependencyScope.projectFiles) {
-      throw StateError('definedByDependencyPaths requires consideringAllDependencies().');
+    if (dependencyScope == LayerDependencyScope.importedFiles) {
+      throw StateError('definedByDependencyPaths requires consideringAllDependencies() or consideringOnlyDependenciesInLayers().');
     }
     for (final constraint in constraints) {
       final sources = constraint.direction == LayerConstraintDirection.access ? [constraint.layer] : constraint.layers;

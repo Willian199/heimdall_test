@@ -1,6 +1,6 @@
 /// Which dependency targets a layer rule considers.
 enum LayerDependencyScope {
-  /// Only imported targets assigned to conventional layers.
+  /// Imported and fallback targets assigned to declared layers.
   declaredLayers,
 
   /// All imported targets, including targets outside declared layers.

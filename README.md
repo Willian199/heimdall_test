@@ -367,13 +367,13 @@ Only sources in conventional layers are checked; the first matching definition a
 
 | Scope | Targets considered |
 | --- | --- |
-| `consideringOnlyDependenciesInLayers()` | Imported targets assigned to conventional layers. |
+| `consideringOnlyDependenciesInLayers()` | Imported targets assigned to conventional layers plus excluded or missing local import paths matching dependency-path layers. Targets outside declared layers are ignored. |
 | `consideringOnlyImportedDependencies()` | All imported targets; this is the default. Targets outside declared layers produce findings. |
 | `consideringAllDependencies()` | Imported targets plus import-path fallback for excluded or missing local targets inside the imported root. |
 
 ### Excluded and missing targets
 
-Define fallback destinations with `definedByDependencyPaths` and enable `consideringAllDependencies()`:
+Define fallback destinations with `definedByDependencyPaths`. Use `consideringOnlyDependenciesInLayers()` to check only declared layers, or `consideringAllDependencies()` to also report targets outside declared layers:
 
 ```dart
 Heimdall.layers()
@@ -381,15 +381,15 @@ Heimdall.layers()
     .layer('Generated').allowEmpty()
     .definedByDependencyPaths(['l10n/**', '**/*.g.dart'])
     .whereLayer('Generated').mayNotBeAccessedByAnyLayer()
-    .consideringAllDependencies()
+    .consideringOnlyDependenciesInLayers()
     .asRule()
     .check(project)
     .assertNoFindings();
 ```
 
-Fallback uses import paths without reading or parsing destinations, so unused imports can produce findings. Unmatched targets inside the root produce undeclared-layer findings; targets outside the root, SDK imports and external packages are ignored. Already imported targets keep the actual-use analysis.
+Fallback uses import paths without reading or parsing destinations, so unused imports can produce findings. Unmatched targets inside the root produce undeclared-layer findings only with `consideringAllDependencies()`; `consideringOnlyDependenciesInLayers()` ignores them. Targets outside the root, SDK imports and external packages are ignored in both modes. Already imported targets keep the actual-use analysis.
 
-Fallback layers require a matching dependency unless `allowEmpty()` is used. They can only be destinations: using them as sources, including in another layer's incoming list, throws `StateError`. These definitions also require `consideringAllDependencies()`. Use `consideringOnlyImportedDependencies()` for the previous behavior of that scope.
+Fallback layers require a matching dependency unless `allowEmpty()` is used. They can only be destinations: using them as sources, including in another layer's incoming list, throws `StateError`. These definitions require `consideringAllDependencies()` or `consideringOnlyDependenciesInLayers()`. The default scope and `consideringOnlyImportedDependencies()` reject fallback layer definitions. Conventional and fallback definitions remain separate, with unique names across both kinds.
 
 ## Feature Slices
 

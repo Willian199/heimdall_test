@@ -154,7 +154,7 @@ void main() {
     expect(report.findings.single.message, 'User in layer Domain accesses undeclared layer via ../generated/localizations.g.dart');
   });
 
-  test('default and imported-only and layers-only scopes ignore excluded paths', () {
+  test('default and imported-only scopes ignore excluded paths and layers-only ignores unmatched paths', () {
     final project = importProject();
     final builder = domain();
     final rule = builder.asRule();
@@ -167,6 +167,91 @@ void main() {
     rule.check(project).assertNoFindings();
     builder.consideringAllDependencies();
     expect(rule.check(project).findings.single.message, contains('(import path fallback)'));
+  });
+
+  for (final target in ['excluded', 'base']) {
+    test('layers-only scope checks $target targets without changing the imported snapshot', () {
+      fixture = '$_root/$target';
+      final project = importProject();
+      final files = project.files.toList();
+      final declarations = project.declarations.toList();
+      final report = generated().whereLayer('Domain').mayNotAccessAnyLayer().consideringOnlyDependenciesInLayers().asRule().check(project);
+      final finding = report.findings.single;
+      expect(finding.message, 'Layer Domain may not access Generated via ../generated/localizations.g.dart (import path fallback)');
+      expect(finding.filePath, files.single.absolutePath);
+      expect(finding.line, 1);
+      expect(report.checkedCount, 1);
+      expect(project.files, orderedEquals(files));
+      expect(project.declarations, orderedEquals(declarations));
+    });
+  }
+
+  test('layers-only scope ignores undeclared imported and fallback targets without catch-all layers', () {
+    fixture = '$_root/declared_layers';
+    final project = importProject();
+    final builder = Heimdall.layers()
+        .layer('Services')
+        .definedBy(['services/**'])
+        .layer('Wire')
+        .definedByDependencyPaths(['wire/**'])
+        .whereLayer('Services')
+        .mayOnlyAccessItself()
+        .consideringOnlyDependenciesInLayers();
+    final rule = builder.asRule();
+    const wireFinding = 'Layer Services may not access Wire via package:scoped_layers_fixture/wire/invoice_payload.gen.dart (import path fallback)';
+    final finding = rule.check(project).findings.single;
+    expect(finding.message, wireFinding);
+    expect(finding.filePath, project.fileByRelativePath('services/invoice_service.dart')!.absolutePath);
+    expect(finding.line, 1);
+
+    builder.consideringAllDependencies();
+    expect(
+      rule.check(project).findings.map((finding) => finding.message),
+      unorderedEquals([
+        wireFinding,
+        'InvoiceService in layer Services accesses undeclared layer via ../support/sequence.dart',
+        'Layer Services accesses undeclared layer via ../diagnostics/trace.g.dart (import path fallback)',
+      ]),
+    );
+    builder.consideringOnlyDependenciesInLayers();
+    expect(rule.check(project).findings.single.message, wireFinding);
+  });
+
+  test('layers-only scope fills required fallback layers with permitted dependencies', () {
+    fixture = '$_root/declared_layers';
+    Heimdall.layers()
+        .layer('Services')
+        .definedBy(['services/**'])
+        .consideringOnlyDependenciesInLayers()
+        .layer('Wire')
+        .definedByDependencyPaths(['wire/**'])
+        .whereLayer('Services')
+        .mayOnlyAccessLayers(['Wire'])
+        .whereLayer('Wire')
+        .mayOnlyBeAccessedByLayers(['Services'])
+        .asRule()
+        .check(importProject())
+        .assertNoFindings();
+  });
+
+  test('layers-only scope does not fill fallback layers with unmatched dependencies', () {
+    final report = domain()
+        .layer('Other')
+        .definedByDependencyPaths(['other/**'])
+        .consideringOnlyDependenciesInLayers()
+        .asRule()
+        .check(importProject());
+    expect(report.findings.single.message, contains('Dependency layer "Other" matched no eligible fallback dependencies'));
+  });
+
+  test('layers-only scope never classifies imported targets with fallback patterns', () {
+    fixture = '$_root/imported_used';
+    final project = importProject(options: []);
+    final builder = generated(optional: true).whereLayer('Domain').mayOnlyAccessItself().consideringOnlyDependenciesInLayers();
+    final rule = builder.asRule();
+    rule.check(project).assertNoFindings();
+    builder.layer('Actual').definedBy(['generated/**']);
+    expect(rule.check(project).findings.single.message, 'User in layer Domain may not access Actual via ../generated/localizations.g.dart');
   });
 
   test('unknown local targets inside the root fail without fallback definitions or constraints', () {
@@ -322,7 +407,7 @@ void main() {
     builder.consideringAllDependencies();
     rule.check(project).assertNoFindings();
     builder.consideringOnlyDependenciesInLayers();
-    expect(() => rule.check(project), throwsStateError);
+    rule.check(project).assertNoFindings();
     builder.consideringOnlyImportedDependencies();
     expect(() => rule.check(project), throwsStateError);
     builder.consideringAllDependencies();
@@ -356,18 +441,23 @@ void main() {
     },
   };
   for (final entry in invalidRestrictions.entries) {
-    test('rejects fallback sources: ${entry.key}', () {
-      fixture = '$_root/no_imports';
-      final project = importProject();
-      final builder = generated(optional: true);
-      final rule = builder.asRule();
-      rule.check(project).assertNoFindings();
-      entry.value(builder);
-      expect(
-        () => rule.check(project),
-        throwsA(isA<StateError>().having((error) => error.message, 'message', contains('cannot be used as a dependency source'))),
-      );
-    });
+    for (final layersOnly in [false, true]) {
+      test('rejects fallback sources: ${entry.key} (layersOnly=$layersOnly)', () {
+        fixture = '$_root/no_imports';
+        final project = importProject();
+        final builder = generated(optional: true);
+        if (layersOnly) {
+          builder.consideringOnlyDependenciesInLayers();
+        }
+        final rule = builder.asRule();
+        rule.check(project).assertNoFindings();
+        entry.value(builder);
+        expect(
+          () => rule.check(project),
+          throwsA(isA<StateError>().having((error) => error.message, 'message', contains('cannot be used as a dependency source'))),
+        );
+      });
+    }
   }
 
   test('definitions added after building a rule update classification and constraints', () {

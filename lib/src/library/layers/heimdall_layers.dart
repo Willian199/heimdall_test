@@ -3,6 +3,7 @@ import 'package:heimdall_test/src/library/layers/heimdall_layer_definition.dart'
 import 'package:heimdall_test/src/library/layers/heimdall_layer_gate.dart';
 import 'package:heimdall_test/src/library/layers/layer_configuration.dart';
 import 'package:heimdall_test/src/library/layers/layer_rule_evaluator.dart';
+import 'package:heimdall_test/src/util/enum/layer_dependency_scope.dart';
 
 /// Creates a layer architecture builder.
 HeimdallLayers heimdallLayers() => HeimdallLayers();
@@ -19,25 +20,28 @@ HeimdallLayers heimdallLayers() => HeimdallLayers();
 /// them. Internal dependencies are checked in the same way: an allowed-layer
 /// list must include the current layer to permit access within it.
 ///
-/// Only declarations assigned to a layer are checked as dependency sources.
+/// Only imported sources assigned to conventional layers are checked.
 /// Imported targets outside all declared layers produce findings by default;
 /// [consideringOnlyDependenciesInLayers] excludes those targets from the check.
 ///
 /// Checks actual uses of imported types, top-level functions, getters, setters,
 /// variables and extension members, rather than every written import. An unused
-/// import produces no dependency finding. Targets must be available in the
-/// imported project; consultation-only SDK/package libraries are not layers.
+/// import of an imported target produces no dependency finding.
+/// [consideringAllDependencies] also checks import paths for non-imported local
+/// targets inside the imported root, without reading them. Those targets can be
+/// classified with `definedByDependencyPaths`; otherwise they produce undeclared
+/// layer findings. Consultation-only SDK/package libraries are not layers.
 final class HeimdallLayers {
   final _configuration = LayerConfiguration();
 
   /// Starts defining a layer named [name].
   ///
   /// When path patterns overlap, the first declared matching layer wins.
-  /// Complete the definition with `definedBy(...)`; [whereLayer] alone does not
-  /// define paths or check that a named layer exists.
-  /// Each defined layer must match at least one imported file. Use
-  /// `.layer(name).allowEmpty().definedBy(...)` to make that layer optional.
-  /// Each name can be registered only once; `definedBy(...)` rejects duplicates.
+  /// Complete the definition with `definedBy(...)` for imported files or
+  /// `definedByDependencyPaths(...)` for fallback targets. [whereLayer] alone
+  /// does not define paths. Each layer must match a file or fallback dependency
+  /// of its definition kind, unless `allowEmpty()` precedes its definition.
+  /// Each name can be registered only once across both definition methods.
   HeimdallLayerDefinition layer(String name) => HeimdallLayerDefinition.internal(this, _configuration, name);
 
   /// Ignores dependencies whose target is not assigned to any declared layer.
@@ -45,19 +49,36 @@ final class HeimdallLayers {
   /// For example, if only `domain/**` and `application/**` are declared,
   /// dependencies on `shared/**` are ignored. Restrictions between declared
   /// layers, including internal dependencies, continue to apply.
-  /// Use [consideringAllDependencies] to restore the default target scope.
+  /// Use [consideringOnlyImportedDependencies] to restore the default scope.
+  /// Import-path fallback layers require [consideringAllDependencies].
   HeimdallLayers consideringOnlyDependenciesInLayers() {
-    _configuration.onlyDependenciesInLayers = true;
+    _configuration.dependencyScope = LayerDependencyScope.declaredLayers;
     return this;
   }
 
-  /// Reports dependencies whose target is outside all declared layers.
+  /// Checks only imported targets, including those outside declared layers.
   ///
   /// This is the default target scope. Such dependencies produce findings even
   /// when no access restriction was added to their source layer. Sources outside
-  /// all declared layers are excluded in both scope modes.
+  /// all declared layers are excluded in every scope mode. Import-path fallback
+  /// layers are not valid in this scope.
+  HeimdallLayers consideringOnlyImportedDependencies() {
+    _configuration.dependencyScope = LayerDependencyScope.importedFiles;
+    return this;
+  }
+
+  /// Checks imported targets and non-imported local import paths inside the root.
+  ///
+  /// Missing or excluded targets are never read, parsed or checked for existence.
+  /// Each eligible import branch is classified using `definedByDependencyPaths`
+  /// layers. Unmatched targets produce undeclared-layer findings even without
+  /// explicit restrictions or fallback layer definitions. Paths outside the
+  /// imported root, SDK imports and external packages are ignored by fallback.
+  ///
+  /// An unused import can produce a fallback finding. Already imported targets
+  /// retain the actual-use analysis and never enter fallback layers.
   HeimdallLayers consideringAllDependencies() {
-    _configuration.onlyDependenciesInLayers = false;
+    _configuration.dependencyScope = LayerDependencyScope.projectFiles;
     return this;
   }
 
@@ -66,6 +87,8 @@ final class HeimdallLayers {
   /// `mayOnlyAccess...` methods restrict the destinations this layer can use;
   /// `mayOnlyBeAccessedBy...` methods restrict the sources that can use this layer.
   /// Restrictions accumulate across calls and apply to internal dependencies too.
+  /// Fallback layers can only be destinations. Restrictions requiring them as
+  /// sources throw [StateError] when the rule is checked.
   HeimdallLayerGate whereLayer(String name) => HeimdallLayerGate.internal(this, _configuration, name);
 
   /// Builds the layer architecture rule.
@@ -89,6 +112,12 @@ final class HeimdallLayers {
   /// URI branch to the same destination layer produce one finding, even if
   /// several constraints reject them. Another source declaration can produce its
   /// own finding for the same import.
+  ///
+  /// Fallback imports are checked once per source file, directive, URI branch
+  /// and destination layer, including files containing only imports. Required
+  /// fallback layers must receive an eligible dependency unless `allowEmpty()`
+  /// was used. Invalid fallback scopes or source roles throw [StateError] before
+  /// any findings are evaluated, including when the layer allows empty matches.
   HeimdallRule<HeimdallProject> asRule() {
     final evaluator = LayerRuleEvaluator(_configuration);
     return HeimdallRule(
@@ -99,9 +128,13 @@ final class HeimdallLayers {
         _alwaysLayerCandidate,
       ),
       condition: HeimdallCondition('satisfy layer constraints', (item, project) {
+        _configuration.validate();
+        final pathDependencies = evaluator.pathDependencies(project).toList();
+        final matchedDependencyLayers = pathDependencies.map((dependency) => dependency.targetLayer).whereType<String>().toSet();
         final findings = [
-          ..._emptyLayerFindings(project),
+          ..._emptyLayerFindings(project, matchedDependencyLayers),
           for (final declaration in evaluator.selectDeclarations(project)) ...evaluator.checkDeclaration(declaration, project).findings,
+          ...evaluator.checkPathDependencies(pathDependencies),
         ];
         return HeimdallFindings(
           subject: item,
@@ -112,7 +145,7 @@ final class HeimdallLayers {
     );
   }
 
-  Iterable<HeimdallValidationInfo> _emptyLayerFindings(HeimdallProject project) sync* {
+  Iterable<HeimdallValidationInfo> _emptyLayerFindings(HeimdallProject project, Set<String> matchedDependencyLayers) sync* {
     if (_configuration.layers.isEmpty) {
       yield const HeimdallValidationInfo(
         message: 'No layers have been defined. Use layer(name).definedBy(...) before checking a layer rule.',
@@ -122,6 +155,17 @@ final class HeimdallLayers {
 
     for (final entry in _configuration.layers.entries) {
       if (entry.value.allowsEmpty) {
+        continue;
+      }
+      if (entry.value.usesDependencyPaths) {
+        if (!matchedDependencyLayers.contains(entry.key)) {
+          yield HeimdallValidationInfo(
+            message:
+                'Dependency layer "${entry.key}" matched no eligible fallback dependencies. '
+                'Patterns: ${entry.value.pathPatterns}. Imported root: "${project.rootPath}". '
+                'Use layer(name).allowEmpty().definedByDependencyPaths(...) for an optional layer.',
+          );
+        }
         continue;
       }
       final matchesFile = project.files.any(

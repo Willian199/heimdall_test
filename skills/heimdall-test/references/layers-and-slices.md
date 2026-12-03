@@ -6,7 +6,9 @@
 - `layer`
 - `allowEmpty`
 - `definedBy`
+- `definedByDependencyPaths`
 - `consideringOnlyDependenciesInLayers`
+- `consideringOnlyImportedDependencies`
 - `consideringAllDependencies`
 - `whereLayer`
 - `mayOnlyAccessLayers`
@@ -44,7 +46,11 @@ Heimdall.slices('src/features/(*)')
 
 In this example, Domain cannot access other layers, Application can access Domain, and Data can access Domain and Application. The layer patterns assign files to those named areas.
 
-Layer checks consider all dependencies by default. Use `consideringOnlyDependenciesInLayers()` to limit the check to dependencies whose targets belong to declared layers.
+Layer checks consider imported targets by default. `consideringOnlyImportedDependencies()` restores this scope. Use `consideringOnlyDependenciesInLayers()` to limit imported targets to conventional layers. `consideringAllDependencies()` additionally checks import paths for non-imported local targets inside the initial import root, without reading or parsing them.
+
+Define fallback destinations with `.layer('Generated').definedByDependencyPaths(['**/*.g.dart'])`. Already imported targets never belong to these layers. An unmatched eligible target inside the root produces an undeclared-layer finding, even without explicit restrictions or fallback definitions. Targets outside the root, SDK imports and external packages are ignored by fallback. An unused import can produce a fallback finding, whereas imported targets retain actual-use analysis.
+
+Fallback layers require at least one eligible dependency unless `.allowEmpty()` precedes `definedByDependencyPaths`. Permitted dependencies also fill the layer. They only support destination roles: use existing incoming constraints such as `.whereLayer('Generated').mayOnlyBeAccessedByLayers(['Presentation'])`, or list them as targets of conventional layers' outgoing constraints. Outgoing constraints on fallback layers, incoming lists using them as sources, their `Itself` restrictions, and scopes other than `consideringAllDependencies()` throw `StateError` at check time. `allowEmpty()` does not suppress configuration errors or undeclared-layer findings.
 
 Each defined layer must match at least one imported file. An unmatched required layer produces a finding alongside dependency violations. For an explicitly optional layer, use `.layer('Optional').allowEmpty().definedBy(['optional/**'])`. The rule-level `allowEmpty()` after `asRule()` does not disable this check. Files without declarations count as matches. `definedBy()` copies the patterns and registers the layer name once. A duplicate registration throws `ArgumentError`; supply all of a layer's patterns in one call and use `whereLayer()` to add access rules.
 
@@ -52,4 +58,4 @@ Each defined layer must match at least one imported file. An unmatched required 
 
 `(*)` captures one segment as the slice name. For example, `src/features/login/page.dart` belongs to the `login` slice. `shouldBeFreeOfCycles()` checks for dependency cycles between those slices. For feature isolation with explicit shared slices, see [Heimdall.dependencies()](dependencies.md).
 
-Replace the layer names, allowed access, and paths with your project's architecture. Both ends of a local dependency need to be in the imported source tree for the target to resolve.
+Replace the layer names, allowed access, and paths with your project's architecture. Conventional dependency analysis requires imported targets; the explicit broad scope can use import-path evidence for missing or excluded targets within the root.

@@ -1,6 +1,8 @@
 import 'package:heimdall_test/src/library/layers/heimdall_layer_definition.dart';
 import 'package:heimdall_test/src/library/layers/layer_constraint.dart';
 import 'package:heimdall_test/src/mapper/importer/path_matcher.dart';
+import 'package:heimdall_test/src/util/enum/layer_constraint_direction.dart';
+import 'package:heimdall_test/src/util/enum/layer_dependency_scope.dart';
 import 'package:meta/meta.dart';
 
 /// Mutable configuration shared by one layer builder and its rules.
@@ -12,12 +14,15 @@ final class LayerConfiguration {
   /// Cumulative restrictions; access must satisfy every applicable constraint.
   final List<LayerConstraint> constraints = [];
 
-  /// Whether dependencies on undeclared target layers should be ignored.
-  bool onlyDependenciesInLayers = false;
+  /// Which targets are available to the layer rule.
+  LayerDependencyScope dependencyScope = LayerDependencyScope.importedFiles;
 
   /// Finds the first layer whose patterns match [relativePath].
-  String? layerOf(String relativePath) {
+  String? layerOf(String relativePath, {bool dependencyPaths = false}) {
     for (final entry in layers.entries) {
+      if (entry.value.usesDependencyPaths != dependencyPaths) {
+        continue;
+      }
       if (entry.value.pathPatterns.any((pattern) => pathMatches(relativePath, pattern))) {
         return entry.key;
       }
@@ -28,8 +33,33 @@ final class LayerConfiguration {
   /// Applies dependency scope and both outgoing and incoming restrictions.
   bool forbidsAccess(String sourceLayer, String? targetLayer) {
     if (targetLayer == null) {
-      return !onlyDependenciesInLayers;
+      return dependencyScope != LayerDependencyScope.declaredLayers;
     }
     return constraints.any((constraint) => constraint.forbidsAccess(sourceLayer, targetLayer));
+  }
+
+  /// Rejects scopes and source roles that cannot evaluate fallback layers.
+  void validate() {
+    final dependencyLayers = {
+      for (final entry in layers.entries)
+        if (entry.value.usesDependencyPaths) entry.key,
+    };
+    if (dependencyLayers.isEmpty) {
+      return;
+    }
+    if (dependencyScope != LayerDependencyScope.projectFiles) {
+      throw StateError('definedByDependencyPaths requires consideringAllDependencies().');
+    }
+    for (final constraint in constraints) {
+      final sources = constraint.direction == LayerConstraintDirection.access ? [constraint.layer] : constraint.layers;
+      for (final source in sources) {
+        if (dependencyLayers.contains(source)) {
+          throw StateError(
+            'Dependency layer "$source" cannot be used as a dependency source: '
+            'its files are not loaded. Use it as a target of dependency restrictions.',
+          );
+        }
+      }
+    }
   }
 }

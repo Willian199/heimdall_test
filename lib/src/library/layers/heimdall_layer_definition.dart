@@ -4,9 +4,9 @@ import 'package:meta/meta.dart';
 
 /// Fluent step used to assign path patterns to a layer.
 ///
-/// Obtained from `Heimdall.layers().layer(name)`. Calling [definedBy] registers
-/// the layer and returns the same builder so definitions and access restrictions
-/// can be chained. Naming a layer alone does not assign files to it.
+/// Obtained from `Heimdall.layers().layer(name)`. Calling [definedBy] or
+/// [definedByDependencyPaths] registers the layer and returns the same builder.
+/// Naming a layer alone does not assign files or dependency paths to it.
 final class HeimdallLayerDefinition {
   /// Creates a definition step sharing its originating builder's configuration.
   @internal
@@ -17,20 +17,28 @@ final class HeimdallLayerDefinition {
   final String _name;
   List<String> _pathPatterns = const [];
   bool _allowsEmpty = false;
+  bool _usesDependencyPaths = false;
 
-  /// Patterns assigned to this layer by [definedBy].
+  /// Patterns assigned to this layer's files or fallback dependency paths.
   @internal
   List<String> get pathPatterns => _pathPatterns;
 
-  /// Whether this layer's patterns may match no imported files.
+  /// Whether this layer may match no files or eligible fallback dependencies.
   @internal
   bool get allowsEmpty => _allowsEmpty;
 
-  /// Allows this layer's patterns to match no imported files.
+  /// Whether this layer classifies only non-imported fallback targets.
+  @internal
+  bool get usesDependencyPaths => _usesDependencyPaths;
+
+  /// Allows this layer to match no files or eligible fallback dependencies.
   ///
   /// Layers require at least one matching file by default. Call this before
-  /// [definedBy] to make only this layer optional. Dependency restrictions still
-  /// apply whenever its files exist.
+  /// [definedBy] to make only this layer optional. Before
+  /// [definedByDependencyPaths], permits no matching fallback dependencies.
+  /// Dependency restrictions and configuration validation still apply.
+  /// Throws [ArgumentError] if the layer has already been registered; a failed
+  /// redefinition must not change an existing layer's required-match behavior.
   ///
   /// ```dart
   /// Heimdall.layers()
@@ -39,6 +47,7 @@ final class HeimdallLayerDefinition {
   ///     .definedBy(['data/**']);
   /// ```
   HeimdallLayerDefinition allowEmpty() {
+    _ensureUnregistered();
     _allowsEmpty = true;
     return this;
   }
@@ -96,12 +105,47 @@ final class HeimdallLayerDefinition {
   ///     .check(project)
   ///     .assertNoFindings();
   /// ```
-  HeimdallLayers definedBy(List<String> pathPatterns) {
+  HeimdallLayers definedBy(List<String> pathPatterns) => _define(pathPatterns, dependencyPaths: false);
+
+  /// Classifies non-imported dependency targets by their import paths.
+  ///
+  /// Requires `consideringAllDependencies()`. Only the import-path fallback
+  /// inside the imported root can assign a target to this layer. Imported
+  /// targets are classified exclusively by [definedBy], even when their paths
+  /// match these patterns. Targets need not exist and are never read or parsed.
+  ///
+  /// Uses the same root-relative path patterns as [definedBy]. Among fallback
+  /// layers, the first matching definition wins. Requires at least one eligible
+  /// fallback dependency unless [allowEmpty] was called before this method.
+  ///
+  /// This layer can only be a dependency destination. Restrict its incoming
+  /// dependencies with `mayOnlyBeAccessedByLayers` or
+  /// `mayNotBeAccessedByAnyLayer`. Using it as a source, including in another
+  /// layer's incoming restriction list, throws [StateError] during `check()`.
+  /// An unused import can produce a finding because its path is the evidence.
+  ///
+  /// ```dart
+  /// Heimdall.layers()
+  ///     .layer('Domain').definedBy(['domain/**'])
+  ///     .layer('Generated').allowEmpty()
+  ///     .definedByDependencyPaths(['**/*.g.dart'])
+  ///     .whereLayer('Generated').mayNotBeAccessedByAnyLayer()
+  ///     .consideringAllDependencies()
+  ///     .asRule();
+  /// ```
+  HeimdallLayers definedByDependencyPaths(List<String> pathPatterns) => _define(pathPatterns, dependencyPaths: true);
+
+  HeimdallLayers _define(List<String> pathPatterns, {required bool dependencyPaths}) {
+    _ensureUnregistered();
+    _pathPatterns = List.unmodifiable(pathPatterns);
+    _usesDependencyPaths = dependencyPaths;
+    _configuration.layers[_name] = this;
+    return _builder;
+  }
+
+  void _ensureUnregistered() {
     if (_configuration.layers.containsKey(_name)) {
       throw ArgumentError.value(_name, 'name', 'A layer with this name has already been defined.');
     }
-    _pathPatterns = List.unmodifiable(pathPatterns);
-    _configuration.layers[_name] = this;
-    return _builder;
   }
 }

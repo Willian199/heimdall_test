@@ -12,11 +12,21 @@ import 'package:meta/meta.dart';
 ///
 /// "Itself" means the selected layer, not an individual class or object. For
 /// example, `User` using an imported `UserId` is an internal dependency when both
-/// declarations belong to `Domain`. Unused imports do not count as dependencies.
+/// declarations belong to `Domain`. Unused imports of already imported targets
+/// do not count as dependencies. In `consideringAllDependencies()`, non-imported
+/// local targets inside the root use their import path as evidence instead.
+/// The same access constraints apply to those fallback dependencies.
+///
+/// Layers defined by `definedByDependencyPaths` can only be destinations.
+/// Incoming restrictions on them can list conventional source layers. Outgoing
+/// restrictions on fallback layers, incoming lists containing fallback sources,
+/// and their `Itself` restrictions throw [StateError] during rule checking.
 ///
 /// Each call adds a restriction. A dependency must satisfy all applicable source
 /// and destination restrictions, regardless of the order in which they are added.
 /// Calls return the originating [HeimdallLayers] builder to continue the rule.
+/// Supplied layer-name lists are copied; later caller mutations do not change
+/// registered restrictions or the source-role validation of fallback layers.
 ///
 /// These methods restrict access between declared layers. References to imported
 /// declarations outside those layers produce findings by default; use
@@ -53,7 +63,7 @@ final class HeimdallLayerGate {
   /// Allows `Application -> Application` and `Application -> Domain`; rejects
   /// `Application -> Infrastructure`. Other applicable restrictions still apply.
   HeimdallLayers mayOnlyAccessLayers(List<String> layerNames) {
-    _configuration.constraints.add(LayerConstraint.onlyAccess(_name, layerNames));
+    _configuration.constraints.add(LayerConstraint.onlyAccess(_name, List.unmodifiable(layerNames)));
     return _builder;
   }
 
@@ -121,7 +131,7 @@ final class HeimdallLayerGate {
   /// Allows `Domain -> Domain` and `Application -> Domain`; rejects
   /// `Infrastructure -> Domain`. Other applicable restrictions still apply.
   HeimdallLayers mayOnlyBeAccessedByLayers(List<String> layerNames) {
-    _configuration.constraints.add(LayerConstraint.onlyBeAccessedBy(_name, layerNames));
+    _configuration.constraints.add(LayerConstraint.onlyBeAccessedBy(_name, List.unmodifiable(layerNames)));
     return _builder;
   }
 

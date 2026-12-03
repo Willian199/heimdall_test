@@ -1,7 +1,19 @@
 import 'package:heimdall_test/src/core.dart';
 import 'package:heimdall_test/src/library/layers/layer_configuration.dart';
 import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
+import 'package:heimdall_test/src/util/enum/layer_dependency_scope.dart';
 import 'package:meta/meta.dart';
+import 'package:path/path.dart' as p;
+
+/// A local import whose non-imported target is inside the imported root.
+@internal
+typedef LayerPathDependency = ({
+  HeimdallSourceFile file,
+  ImportDirective directive,
+  String targetUri,
+  String sourceLayer,
+  String? targetLayer,
+});
 
 /// Evaluates declaration dependencies against a layer builder's configuration.
 @internal
@@ -14,6 +26,50 @@ final class LayerRuleEvaluator {
   /// Selects declarations assigned to a declared layer.
   Iterable<HeimdallDeclaration> selectDeclarations(HeimdallProject project) =>
       project.declarations.where((declaration) => _configuration.layerOf(declaration.relativePath) != null);
+
+  /// Finds eligible paths once per source import, without reading destinations.
+  Iterable<LayerPathDependency> pathDependencies(HeimdallProject project) sync* {
+    if (_configuration.dependencyScope != LayerDependencyScope.projectFiles) {
+      return;
+    }
+    final root = p.normalize(project.rootPath);
+    for (final file in project.files) {
+      final sourceLayer = _configuration.layerOf(file.relativePath);
+      if (sourceLayer == null) {
+        continue;
+      }
+      final resolver = DependencyResolver(project.filesByPath, project.packageOf(file));
+      for (final directive in file.importDirectives) {
+        final seen = <(String, String?)>{};
+        for (final uri in directive.targetUris) {
+          final path = resolver.resolveLocalUri(file, uri);
+          if (path == null || project.filesByPath.containsKey(path) || !p.isWithin(root, path)) {
+            continue;
+          }
+          final relativePath = normalizePath(p.relative(path, from: root));
+          final targetLayer = _configuration.layerOf(relativePath, dependencyPaths: true);
+          if (seen.add((uri, targetLayer))) {
+            yield (file: file, directive: directive, targetUri: uri, sourceLayer: sourceLayer, targetLayer: targetLayer);
+          }
+        }
+      }
+    }
+  }
+
+  /// Uses the same access constraints for import-path evidence.
+  Iterable<HeimdallValidationInfo> checkPathDependencies(Iterable<LayerPathDependency> dependencies) sync* {
+    for (final dependency in dependencies) {
+      if (!_configuration.forbidsAccess(dependency.sourceLayer, dependency.targetLayer)) {
+        continue;
+      }
+      final access = dependency.targetLayer == null ? 'accesses undeclared layer' : 'may not access ${dependency.targetLayer}';
+      yield HeimdallValidationInfo(
+        filePath: dependency.file.absolutePath,
+        line: dependency.directive.line,
+        message: 'Layer ${dependency.sourceLayer} $access via ${dependency.targetUri} (import path fallback)',
+      );
+    }
+  }
 
   /// Reports forbidden crossings at the directive introducing the dependency.
   HeimdallFindings<HeimdallDeclaration> checkDeclaration(

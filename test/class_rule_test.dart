@@ -815,12 +815,12 @@ void main() {
       final second = allClassesRule.freeze(store: store).check(project);
       final third = allClassesRule.freeze(store: store).check(project);
 
-      expect(first.findings, hasLength(1));
-      expect(second.findings, isNotEmpty);
-      expect(second.findings.join('\n'), contains('Entity'));
-      expect(second.findings.join('\n'), isNot(contains('User')));
-      expect(third.findings.join('\n'), contains('Entity'));
-      expect(third.findings.join('\n'), isNot(contains('User')));
+      expect(first.findings.single.message, 'User should end with Repository');
+      for (final report in [second, third]) {
+        final messages = report.findings.map((finding) => finding.message);
+        expect(messages, contains('Entity should end with Repository'));
+        expect(messages, isNot(contains('User should end with Repository')));
+      }
     });
 
     test('freeze respects known empty-selection findings', () {

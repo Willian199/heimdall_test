@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/core/finding_paths.dart';
+import 'package:heimdall_test/src/core/freeze/finding_paths.dart';
 
 void main(List<String> arguments) {
   final project = const HeimdallFileImporter(

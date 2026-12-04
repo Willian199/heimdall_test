@@ -125,9 +125,17 @@ void main() {
   }
 
   test('relationship any does not merge partial coverage from different methods', () {
-    expect(stateFields().should().haveMatchingParameterInAnyMethod(['copyFirst', 'copySecond']).check(project).findings, hasLength(2));
+    final parameters = stateFields().should().haveMatchingParameterInAnyMethod(['copyFirst', 'copySecond']).check(project).findings.single;
+    expect(parameters.alternatives.map((alternative) => alternative.findings.single.message), [
+      'VariantState.second should have a matching parameter in copyFirst',
+      'VariantState.first should have a matching parameter in copySecond',
+    ]);
     stateFields().should().haveMatchingParameterInNoMethods(['copyFirst', 'copySecond']).check(project).assertNoFindings();
-    expect(stateFields().should().beIncludedInReturnedListOfAnyMethod(['firstProps', 'secondProps']).check(project).findings, hasLength(2));
+    final lists = stateFields().should().beIncludedInReturnedListOfAnyMethod(['firstProps', 'secondProps']).check(project).findings.single;
+    expect(lists.alternatives.map((alternative) => alternative.findings.single.message), [
+      'VariantState.second should be included in a returned list of firstProps',
+      'VariantState.first should be included in a returned list of secondProps',
+    ]);
     stateFields().should().beIncludedInReturnedListOfNoMethods(['firstProps', 'secondProps']).check(project).assertNoFindings();
     expect(
       stateFields().should().haveMatchingParameterInAllMethods(['copyBoth', 'copyFirst']).check(project).findings.single.message,

@@ -46,6 +46,7 @@ extension ClassResideInPathShouldRules on ClassShouldBuilder {
       HeimdallCondition.anyOf(
         patternList.map(_classShouldResideInPath),
         description: 'reside in any path ${patternList.join(', ')}',
+        failureMessage: (item) => '${item.name} should reside in any path ${patternList.join(', ')} (actual: ${item.relativePath})',
       ),
     );
   }

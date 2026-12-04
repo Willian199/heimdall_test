@@ -1,13 +1,15 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/core/behavior_rule/freeze_identity.dart';
-import 'package:heimdall_test/src/core/behavior_rule/freeze_store.dart';
-import 'package:heimdall_test/src/core/finding_paths.dart';
+import 'package:heimdall_test/src/core/freeze/finding_paths.dart';
+import 'package:heimdall_test/src/core/freeze/freeze_identity.dart';
+import 'package:heimdall_test/src/core/freeze/freeze_matching.dart';
+import 'package:heimdall_test/src/core/freeze/freeze_store.dart';
 
 /// Reports violations that exceed a rule's recorded baseline.
 ///
 /// The first writable check records current occurrences and still returns them.
-/// Later checks suppress only the recorded count for each identity: accepting
-/// one occurrence never hides a second. New violations are not auto-accepted.
+/// Later checks suppress accepted occurrences, including composite findings with
+/// fewer causes. Accepting one occurrence never hides a second. New causes and
+/// violations are not auto-accepted.
 ///
 /// Supply [storePath] for a JSON file or [store] for another storage backend.
 /// Each independently checked rule needs its own baseline. Changes to identity
@@ -119,21 +121,12 @@ final class FreezingHeimdallRule<T> {
       onMissingIdentity: onMissingIdentity,
       identityProvider: identityProvider,
     );
-    final remaining = {for (final entry in known ?? <FreezeEntry>[]) entry.key: entry.count};
-    final next = <String, FreezeEntry>{};
-    final newFindings = <HeimdallValidationInfo>[];
-    for (final finding in report.findings) {
-      final entry = identities.entryFor(finding);
-      final available = remaining[entry.key] ?? 0;
-      if (available == 0) {
-        newFindings.add(finding);
-      } else {
-        remaining[entry.key] = available - 1;
-      }
-      if (writable && (known == null || available > 0)) {
-        next.update(entry.key, (previous) => previous.withCount(previous.count + 1), ifAbsent: () => entry);
-      }
-    }
+    final match = const FreezeMatcher().match(report.findings.map(identities.entryFor).toList(), known);
+    final next = match.next;
+    final newFindings = [
+      for (var index = 0; index < report.findings.length; index++)
+        if (!match.accepted.contains(index)) report.findings[index],
+    ];
     if (writable && (baseline == null || !_sameEntries(baseline.entries, next))) {
       if (baseline == null) {
         codec.write(next.values.toList(), FreezeScope.fromProject(project, paths));

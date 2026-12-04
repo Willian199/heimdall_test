@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/core/behavior_rule/freeze_store.dart';
-import 'package:heimdall_test/src/core/finding_paths.dart';
+import 'package:heimdall_test/src/core/freeze/finding_paths.dart';
+import 'package:heimdall_test/src/core/freeze/freeze_store.dart';
 import 'package:meta/meta.dart';
 
 /// Builds occurrence identities from portable locations and snapshot syntax.
@@ -29,9 +29,14 @@ final class FreezeIdentityResolver {
   final FreezeIdentityProvider? identityProvider;
   final FindingPaths _paths;
   final _syntax = <HeimdallSourceFile, _FreezeSyntaxIndex>{};
-  final _tokenKeys = <AstNode, List<Object>>{};
+  final _tokenKeys = <(AstNode, int), List<Object>>{};
 
   FreezeEntry entryFor(HeimdallValidationInfo finding) {
+    final identity = _identityFor(finding);
+    return FreezeEntry(jsonEncode(identity.key), identity.path);
+  }
+
+  ({List<Object?> key, String? path}) _identityFor(HeimdallValidationInfo finding) {
     final custom = identityProvider?.call(finding, project);
     for (final value in [custom?.diagnosticId, custom?.symbolId, custom?.targetId]) {
       if (value != null && value.trim().isEmpty) {
@@ -39,6 +44,7 @@ final class FreezeIdentityResolver {
       }
     }
     final selected = algorithmsByDiagnostic[custom?.diagnosticId] ?? algorithm;
+    final hasAlternatives = finding.alternatives.isNotEmpty;
     final needsSyntax = selected == FreezeAlgorithm.tokens || selected == FreezeAlgorithm.structural;
     final location = finding.filePath;
     final resolved = location == null ? null : _paths.resolve(location, findSource: needsSyntax || selected == FreezeAlgorithm.sourceLine);
@@ -69,23 +75,38 @@ final class FreezeIdentityResolver {
       FreezeAlgorithm.exactLocation => [line, finding.column],
       FreezeAlgorithm.ignoreLocation => const <Object>[],
       FreezeAlgorithm.sourceLine => start == null ? null : file!.content.substring(start, lineEnd).trim(),
-      FreezeAlgorithm.tokens => node == null ? null : _tokens(node, file!),
+      FreezeAlgorithm.tokens => node == null ? null : _tokens(node, file!, group: hasAlternatives),
       FreezeAlgorithm.structural => _structure(node, file, custom),
     };
-    if (context == null && onMissingIdentity == FreezeIdentityFallback.fail) {
+    // File-level groups can derive source context from their children. Leaves
+    // without context still obey the configured fallback policy.
+    if (context == null && !hasAlternatives && onMissingIdentity == FreezeIdentityFallback.fail) {
       throw StateError(
         'Cannot compute ${selected.name} freeze identity for $finding. Supply a custom identityProvider or select exactLocation fallback.',
       );
     }
-    final key = jsonEncode([
-      if (context == null) FreezeAlgorithm.exactLocation.name else selected.name,
+    final key = <Object?>[
+      if (context == null && !hasAlternatives) FreezeAlgorithm.exactLocation.name else selected.name,
       _paths.scopeRoot,
       ...base,
-      context ?? [line, finding.column],
-    ]);
+      context ?? (hasAlternatives ? null : [line, finding.column]),
+      if (hasAlternatives)
+        [
+          for (final alternative in finding.alternatives) _alternativeKeys(alternative),
+        ],
+    ];
     // Project-level findings have no individual file coverage to preserve.
     final coverage = path != null && path != '.' ? path : null;
-    return FreezeEntry(key, coverage);
+    return (key: key, path: coverage);
+  }
+
+  List<List<Object?>> _alternativeKeys(HeimdallFindingAlternative alternative) {
+    final keys = [for (final detail in alternative.findings) _identityFor(detail).key];
+    if (keys.length < 2) {
+      return keys;
+    }
+    final encoded = [for (final key in keys) (key: key, text: jsonEncode(key))]..sort((left, right) => left.text.compareTo(right.text));
+    return [for (final identity in encoded) identity.key];
   }
 
   Object? _structure(AstNode? node, HeimdallSourceFile? file, FreezeIdentity? custom) {
@@ -134,7 +155,7 @@ final class FreezeIdentityResolver {
     _ => null,
   };
 
-  List<Object> _tokens(AstNode node, HeimdallSourceFile file) => _tokenKeys.putIfAbsent(node, () {
+  List<Object> _tokens(AstNode node, HeimdallSourceFile file, {bool group = false}) {
     final end = switch (node) {
       ClassDeclaration(:final body) => body.offset,
       MixinDeclaration(:final body) => body.offset,
@@ -142,40 +163,45 @@ final class FreezeIdentityResolver {
       ExtensionDeclaration(:final body) => body.offset,
       ExtensionTypeDeclaration(:final body) => body.offset,
       MethodDeclaration(:final body) => body.offset,
+      // Initializers are executable causes, not part of a group's declaration
+      // identity. Individual constructor diagnostics retain their full context.
+      ConstructorDeclaration(:final parameters) when group => parameters.end,
       ConstructorDeclaration(:final body) => body.offset,
       FunctionDeclaration(:final functionExpression) => functionExpression.body.offset,
       _ => node.end,
     };
-    final result = <Object>[];
-    int? previousEnd;
-    for (Token? token = node.beginToken; token != null && !token.isEof && token.offset < end; token = token.next) {
-      if (token.isSynthetic) {
-        continue;
-      }
-      final comments = <Token>[];
-      for (Token? comment = token.precedingComments; comment != null; comment = comment.next) {
-        comments.add(comment);
-      }
-      if (!ignoreWhitespace && previousEnd != null) {
-        var position = previousEnd;
-        final gap = StringBuffer();
-        for (final comment in comments) {
-          if (comment.offset >= position && comment.end <= token.offset) {
-            gap.write(file.content.substring(position, comment.offset));
-            position = comment.end;
-          }
+    return _tokenKeys.putIfAbsent((node, end), () {
+      final result = <Object>[];
+      int? previousEnd;
+      for (Token? token = node.beginToken; token != null && !token.isEof && token.offset < end; token = token.next) {
+        if (token.isSynthetic) {
+          continue;
         }
-        gap.write(file.content.substring(position, token.offset));
-        result.add(['whitespace', gap.toString()]);
+        final comments = <Token>[];
+        for (Token? comment = token.precedingComments; comment != null; comment = comment.next) {
+          comments.add(comment);
+        }
+        if (!ignoreWhitespace && previousEnd != null) {
+          var position = previousEnd;
+          final gap = StringBuffer();
+          for (final comment in comments) {
+            if (comment.offset >= position && comment.end <= token.offset) {
+              gap.write(file.content.substring(position, comment.offset));
+              position = comment.end;
+            }
+          }
+          gap.write(file.content.substring(position, token.offset));
+          result.add(['whitespace', gap.toString()]);
+        }
+        if (!ignoreComments) {
+          result.addAll(comments.map((comment) => ['comment', comment.lexeme]));
+        }
+        result.add(['token', token.lexeme]);
+        previousEnd = token.end;
       }
-      if (!ignoreComments) {
-        result.addAll(comments.map((comment) => ['comment', comment.lexeme]));
-      }
-      result.add(['token', token.lexeme]);
-      previousEnd = token.end;
-    }
-    return result;
-  });
+      return result;
+    });
+  }
 }
 
 bool _isWhitespace(int character) => character == 32 || character == 9 || character == 10 || character == 13;

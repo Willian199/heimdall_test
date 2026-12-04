@@ -8,7 +8,15 @@ final class HeimdallValidationInfo {
     this.filePath,
     this.line,
     this.column,
-  });
+  }) : alternatives = const [];
+
+  HeimdallValidationInfo._({
+    required this.message,
+    required Iterable<HeimdallFindingAlternative> alternatives,
+    this.filePath,
+    this.line,
+    this.column,
+  }) : alternatives = List.unmodifiable(alternatives);
 
   /// Creates a finding with the source location of a Heimdall subject.
   ///
@@ -21,48 +29,23 @@ final class HeimdallValidationInfo {
   /// Add new subject types here when new Heimdall rule families are introduced.
   factory HeimdallValidationInfo.forSubject(
     Object? subject,
-    String message,
-  ) {
-    if (subject is HeimdallDeclaration) {
-      final location = subject.location;
-
-      return HeimdallValidationInfo(
-        filePath: subject.sourcePath,
-        line: location.lineNumber,
-        column: location.columnNumber,
-        message: message,
-      );
-    }
-    if (subject is HeimdallMember) {
-      final location = subject.location;
-
-      return HeimdallValidationInfo(
-        filePath: subject.sourcePath,
-        line: location.lineNumber,
-        column: location.columnNumber,
-        message: message,
-      );
-    }
-    if (subject is HeimdallSourceFile) {
-      return HeimdallValidationInfo(
-        filePath: subject.absolutePath,
-        message: message,
-      );
-    }
-    if (subject is HeimdallProject) {
-      return HeimdallValidationInfo(
-        filePath: subject.packageRootPath,
-        message: message,
-      );
-    }
-    // Subject type is not mapped — finding will have no source location.
-    // If this appears in reports, add the missing type to HeimdallValidationInfo.forSubject.
-    assert(
-      false,
-      'HeimdallValidationInfo.forSubject: unmapped subject type ${subject.runtimeType}. '
-      'Add it to forSubject to include source location in findings.',
+    String message, {
+    Iterable<HeimdallFindingAlternative> alternatives = const [],
+  }) {
+    final (filePath, line, column) = switch (subject) {
+      HeimdallDeclaration() => (subject.sourcePath, subject.location.lineNumber, subject.location.columnNumber),
+      HeimdallMember() => (subject.sourcePath, subject.location.lineNumber, subject.location.columnNumber),
+      HeimdallSourceFile() => (subject.absolutePath, null, null),
+      HeimdallProject() => (subject.packageRootPath, null, null),
+      _ => (null, null, null),
+    };
+    return HeimdallValidationInfo._(
+      filePath: filePath,
+      line: line,
+      column: column,
+      message: message,
+      alternatives: alternatives,
     );
-    return HeimdallValidationInfo(message: message);
   }
 
   /// Problem description.
@@ -77,13 +60,20 @@ final class HeimdallValidationInfo {
   /// Related source column, when available.
   final int? column;
 
-  /// Returns this finding with a different [message], preserving location.
+  /// Failed alternatives explaining this finding, in evaluation order.
+  ///
+  /// These details are expanded by `assertNoFindings(verbose: true)` and do not
+  /// count as separate report findings. [toString] includes only the summary.
+  final List<HeimdallFindingAlternative> alternatives;
+
+  /// Returns this finding with a different [message], preserving its details.
   HeimdallValidationInfo withMessage(String message) {
-    return HeimdallValidationInfo(
+    return HeimdallValidationInfo._(
       filePath: filePath,
       line: line,
       column: column,
       message: message,
+      alternatives: alternatives,
     );
   }
 
@@ -98,4 +88,17 @@ final class HeimdallValidationInfo {
         : '$filePath:$line:$column: ';
     return '$location$message';
   }
+}
+
+/// Diagnostics explaining why one alternative of a condition failed.
+final class HeimdallFindingAlternative {
+  /// Captures the alternative's description and an immutable list of findings.
+  HeimdallFindingAlternative({required this.description, required Iterable<HeimdallValidationInfo> findings})
+    : findings = List.unmodifiable(findings);
+
+  /// Description of the alternative condition.
+  final String description;
+
+  /// Failures within this alternative, including any nested disjunctions.
+  final List<HeimdallValidationInfo> findings;
 }

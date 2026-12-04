@@ -47,6 +47,389 @@ void main() {
       expect(saved(), jsonDecode(frozen.store.read()!));
     });
 
+    test('nested alternative findings stay frozen across line shifts', () {
+      final prohibited = importsRule().condition;
+      final rule = Heimdall.files().should().satisfy(prohibited.or(prohibited).or(prohibited));
+      final frozen = rule.freeze(store: baseline, onMissingIdentity: FreezeIdentityFallback.fail);
+      final first = frozen.check(project('original'));
+      expect(first.findings, hasLength(1));
+      expect(first.findings.single.alternatives.first.findings.single.alternatives, hasLength(2));
+      final before = baseline.content;
+      for (final variant in ['original', 'shifted', 'shifted_twice']) {
+        expect(frozen.check(project(variant)).findings, isEmpty);
+      }
+      expect(baseline.content, before);
+      expect(baseline.writes, 1);
+      expect(baseline.content, isNot(contains(project('original').rootPath)));
+    });
+
+    test('fixing a constructor initializer keeps the remaining alternative causes frozen', () {
+      final rule = Heimdall.constructors().should().notContainExpression('bad()').or().notContainExpression('bad');
+      final frozen = rule.freeze(store: baseline, onMissingIdentity: FreezeIdentityFallback.fail);
+      final initial = frozen.check(project('initializer_before')).findings.single;
+      expect(initial.alternatives.map((alternative) => alternative.findings.length), [2, 2]);
+      final current = rule.check(project('initializer_fixed')).findings.single;
+      expect(current.alternatives.map((alternative) => alternative.findings.length), [1, 1]);
+      expect(frozen.check(project('initializer_fixed')).findings, isEmpty);
+      expect(frozen.check(project('initializer_fixed')).findings, isEmpty);
+      expect(frozen.check(project('initializer_before')).findings, hasLength(1));
+    });
+
+    test('constructor group identities still detect signature changes', () {
+      final frozen =
+          Heimdall.constructors()
+              .should()
+              .notContainExpression('bad()')
+              .or()
+              .notContainExpression('bad')
+              .freeze(store: baseline, onMissingIdentity: FreezeIdentityFallback.fail)
+            ..check(project('initializer_fixed'));
+      expect(frozen.check(project('initializer_signature')).findings, hasLength(1));
+    });
+
+    for (final groupFirst in [false, true]) {
+      test('constructor tokens distinguish group and leaf context (groupFirst: $groupFirst)', () {
+        final group = Heimdall.constructors().should().notContainExpression('bad()').or().notContainExpression('bad').condition;
+        final leaf = HeimdallCondition<HeimdallMember>('always fail', (member, _) => HeimdallFindings(subject: member, passed: false));
+        final frozen = Heimdall.constructors()
+            .should()
+            .satisfy(groupFirst ? group.and(leaf) : leaf.and(group))
+            .freeze(store: baseline, onMissingIdentity: FreezeIdentityFallback.fail);
+        expect(frozen.check(project('initializer_before')).findings, hasLength(2));
+        expect(frozen.check(project('initializer_fixed')).findings.single.message, 'should always fail');
+      });
+    }
+
+    test('large duplicate atomic reports consume only the accepted count', () {
+      var count = 8000;
+      final rule = Heimdall.files().should().satisfy(
+        HeimdallCondition('duplicates', (file, _) {
+          return HeimdallFindings(
+            subject: file,
+            passed: false,
+            findings: [
+              for (var index = 0; index < count; index++) HeimdallValidationInfo.forSubject(file, 'same diagnostic'),
+            ],
+          );
+        }),
+      );
+      final frozen = rule.freeze(store: baseline, algorithm: FreezeAlgorithm.ignoreLocation);
+      expect(frozen.check(project('original')).findings, hasLength(count));
+      count = 16000;
+      expect(frozen.check(project('original')).findings, hasLength(8000));
+      expect(entries().single['count'], 8000);
+      count = 4000;
+      expect(frozen.check(project('original')).findings, isEmpty);
+      expect(entries().single['count'], 4000);
+      count = 8000;
+      expect(frozen.check(project('original')).findings, hasLength(4000));
+    });
+
+    test('a new cause in a nested alternative is not hidden by a frozen summary', () {
+      var message = 'original cause';
+      final changing = HeimdallCondition<HeimdallSourceFile>('changing alternative', (file, _) {
+        return HeimdallFindings(
+          subject: file,
+          passed: false,
+          findings: [HeimdallValidationInfo(filePath: file.absolutePath, line: 1, column: 8, message: message)],
+        );
+      });
+      final prohibited = importsRule().condition;
+      final rule = Heimdall.files().should().satisfy(changing.or(prohibited).or(prohibited));
+      final frozen = rule.freeze(store: baseline, onMissingIdentity: FreezeIdentityFallback.fail);
+      final initial = frozen.check(project('original')).findings.single;
+      final readOnly = rule.freeze(store: baseline, onMissingIdentity: FreezeIdentityFallback.fail, updateMode: FreezeUpdateMode.readOnly);
+      final before = baseline.content;
+      expect(frozen.check(project('original')).findings, isEmpty);
+      message = 'new cause';
+      final changed = readOnly.check(project('original')).findings.single;
+      expect(changed.message, initial.message);
+      expect(changed.toString(), initial.toString());
+      expect(changed.alternatives.first.findings.single.alternatives.first.findings.single.message, 'new cause');
+      expect(baseline.content, before);
+      message = 'original cause';
+      expect(frozen.check(project('original')).findings, isEmpty);
+    });
+
+    test('alternative findings normalize child paths and use child identity providers', () {
+      var pathStyle = 'absolute';
+      final diagnosticIds = <String>[];
+      final condition = HeimdallCondition<HeimdallSourceFile>('alternative', (file, _) {
+        return HeimdallFindings(
+          subject: file,
+          passed: false,
+          findings: [
+            HeimdallValidationInfo(
+              filePath: switch (pathStyle) {
+                'relative' => 'legacy.dart',
+                'backslashes' => r'.\legacy.dart',
+                'uri' => Uri.file(file.absolutePath).toString(),
+                _ => file.absolutePath,
+              },
+              line: 1,
+              column: 8,
+              message: 'child diagnostic',
+            ),
+          ],
+        );
+      });
+      final rule = Heimdall.files().should().satisfy(HeimdallCondition.anyOf([condition]));
+      final frozen = rule.freeze(
+        store: baseline,
+        identityProvider: (finding, _) {
+          diagnosticIds.add(finding.message);
+          return FreezeIdentity(diagnosticId: finding.alternatives.isEmpty ? 'child' : 'group');
+        },
+        identityVersion: '1',
+        algorithmsByDiagnostic: {'child': FreezeAlgorithm.structural},
+        onMissingIdentity: FreezeIdentityFallback.fail,
+      );
+      expect(frozen.check(project('original')).findings, hasLength(1));
+      final before = baseline.content;
+      for (final style in ['relative', 'backslashes', 'uri']) {
+        pathStyle = style;
+        expect(frozen.check(project('original')).findings, isEmpty);
+      }
+      expect(diagnosticIds, contains('child diagnostic'));
+      expect(diagnosticIds, contains('should alternative'));
+      expect(baseline.content, before);
+    });
+
+    test('alternative children still require source context in strict freeze mode', () {
+      final unlocated = HeimdallCondition<HeimdallSourceFile>(
+        'unlocated alternative',
+        (file, _) => HeimdallFindings(
+          subject: file,
+          passed: false,
+          findings: const [HeimdallValidationInfo(message: 'unlocated cause')],
+        ),
+      );
+      final rule = Heimdall.files().should().satisfy(HeimdallCondition.anyOf([unlocated]));
+      final frozen = rule.freeze(store: baseline, onMissingIdentity: FreezeIdentityFallback.fail);
+      expect(() => frozen.check(project('original')), throwsStateError);
+      expect(baseline.content, isNull);
+    });
+
+    for (final algorithm in FreezeAlgorithm.values) {
+      test('${algorithm.name} accepts group context from its alternatives', () {
+        final condition = importsRule().condition;
+        final frozen = Heimdall.files()
+            .should()
+            .satisfy(condition.or(condition))
+            .freeze(store: baseline, algorithm: algorithm, onMissingIdentity: FreezeIdentityFallback.fail);
+        expect(frozen.check(project('original')).findings, hasLength(1));
+        expect(frozen.check(project('original')).findings, isEmpty);
+        expect(baseline.writes, 1);
+      });
+    }
+
+    test('malformed alternative identities are rejected without updating storage', () {
+      final condition = importsRule().condition;
+      final frozen = Heimdall.files().should().satisfy(condition.or(condition)).freeze(store: baseline)..check(project('original'));
+      final valid = saved();
+      final entry = entries().single as Map<String, dynamic>;
+      final identity = jsonDecode(entry['key'] as String) as List;
+      final child = ((identity[6] as List).first as List)[0] as List;
+      final writes = baseline.writes;
+      for (final alternatives in [
+        <Object>[],
+        ['invalid branch'],
+        [<Object>[]],
+        [
+          [
+            [...child]..[2] = r'C:\outside\legacy.dart',
+          ],
+        ],
+        [
+          [
+            [...child]..[1] = 'other-root',
+          ],
+        ],
+        [
+          [
+            [...child]..[5] = null,
+          ],
+        ],
+      ]) {
+        baseline.content = jsonEncode({
+          ...valid,
+          'entries': [
+            {
+              ...entry,
+              'key': jsonEncode([...identity]..[6] = alternatives),
+            },
+          ],
+        });
+        final malformed = baseline.content;
+        expect(() => frozen.check(project('original')), throwsFormatException);
+        expect(baseline.content, malformed);
+        expect(baseline.writes, writes);
+      }
+    });
+
+    for (final nested in [false, true]) {
+      for (final mode in FreezeUpdateMode.values) {
+        test('${mode.name} accepts fewer causes in ${nested ? 'nested' : 'flat'} alternatives', () {
+          var causes = [
+            ['A', 'B'],
+          ];
+          final rule = _alternativeRule(() => causes, nested: nested);
+          rule.freeze(store: baseline).check(project('original'));
+          final before = baseline.content;
+          final frozen = rule.freeze(store: baseline, updateMode: mode);
+          causes = [
+            ['A'],
+          ];
+          expect(frozen.check(project('original')).findings, isEmpty);
+          expect(frozen.check(project('original')).findings, isEmpty);
+          if (mode == FreezeUpdateMode.readOnly) {
+            expect(baseline.content, before);
+          } else {
+            expect(baseline.content, isNot(before));
+          }
+          causes = [
+            ['A', 'B'],
+          ];
+          expect(frozen.check(project('original')).findings.length, mode == FreezeUpdateMode.readOnly ? 0 : 1);
+        });
+      }
+
+      test('new ${nested ? 'nested' : 'flat'} causes do not discard the accepted baseline', () {
+        var causes = [
+          ['A', 'B'],
+        ];
+        final rule = _alternativeRule(() => causes, nested: nested);
+        final frozen = rule.freeze(store: baseline)..check(project('original'));
+        final before = baseline.content;
+        causes = [
+          ['A', 'B', 'C'],
+        ];
+        expect(frozen.check(project('original')).findings, hasLength(1));
+        expect(frozen.check(project('original')).findings, hasLength(1));
+        expect(baseline.content, before);
+        causes = [
+          ['A', 'B'],
+        ];
+        expect(frozen.check(project('original')).findings, isEmpty);
+        causes = [];
+        expect(frozen.check(project('original')).findings, isEmpty);
+        expect(entries(), isEmpty);
+        causes = [
+          ['A', 'B'],
+        ];
+        expect(frozen.check(project('original')).findings, hasLength(1));
+      });
+
+      test('${nested ? 'nested' : 'flat'} matches reassign overlapping accepted groups', () {
+        var causes = [
+          ['A', 'B'],
+          ['A', 'C'],
+        ];
+        final frozen = _alternativeRule(() => causes, nested: nested).freeze(store: baseline)..check(project('original'));
+        causes = [
+          ['A'],
+          ['B'],
+        ];
+        expect(frozen.check(project('original')).findings, isEmpty);
+        expect(frozen.check(project('original')).findings, isEmpty);
+      });
+
+      test('partial exact ${nested ? 'nested' : 'flat'} matches do not reserve candidates before reassignment', () {
+        var causes = [
+          ['A', 'B'],
+          ['A'],
+        ];
+        final frozen = _alternativeRule(() => causes, nested: nested).freeze(store: baseline)..check(project('original'));
+        causes = [
+          ['A'],
+          ['B'],
+        ];
+        expect(frozen.check(project('original')).findings, isEmpty);
+      });
+
+      test('${nested ? 'nested' : 'flat'} cause counts cannot be reused', () {
+        var causes = [
+          ['A', 'B'],
+        ];
+        final frozen = _alternativeRule(() => causes, nested: nested).freeze(store: baseline)..check(project('original'));
+        final before = baseline.content;
+        causes = [
+          ['A', 'A'],
+        ];
+        expect(frozen.check(project('original')).findings, hasLength(1));
+        expect(baseline.content, before);
+        causes = [
+          ['A'],
+          ['A'],
+        ];
+        expect(frozen.check(project('original')).findings, hasLength(1));
+        expect(frozen.check(project('original')).findings, hasLength(1));
+        expect(baseline.content, before);
+        causes = [
+          ['A'],
+        ];
+        expect(frozen.check(project('original')).findings, isEmpty);
+      });
+
+      test('reordering ${nested ? 'nested' : 'flat'} causes does not rewrite the baseline', () {
+        var causes = [
+          ['A', 'A', 'B'],
+        ];
+        final frozen = _alternativeRule(() => causes, nested: nested).freeze(store: baseline)..check(project('original'));
+        final before = baseline.content;
+        causes = [
+          ['B', 'A', 'A'],
+        ];
+        expect(frozen.check(project('original')).findings, isEmpty);
+        expect(baseline.content, before);
+        expect(baseline.writes, 1);
+      });
+    }
+
+    test('ambiguous composite matching consumes saved capacities only once', () {
+      var causes = [
+        ['A', 'B'],
+        ['A', 'B'],
+        ['A', 'C'],
+      ];
+      final frozen = _alternativeRule(() => causes).freeze(store: baseline)..check(project('original'));
+      final before = baseline.content;
+      causes = [
+        ['A'],
+        ['A'],
+        ['B'],
+        ['B'],
+      ];
+      expect(frozen.check(project('original')).findings, hasLength(1));
+      expect(frozen.check(project('original')).findings, hasLength(1));
+      expect(baseline.content, before);
+    });
+
+    test('custom identities ignore presentation-only changes in alternative descriptions', () {
+      HeimdallRule<HeimdallSourceFile> rule(String description) {
+        final condition = HeimdallCondition<HeimdallSourceFile>(description, (file, _) {
+          return HeimdallFindings(
+            subject: file,
+            passed: false,
+            findings: [HeimdallValidationInfo(filePath: file.absolutePath, line: 1, column: 8, message: 'stable diagnostic')],
+          );
+        });
+        return Heimdall.files().should().satisfy(HeimdallCondition.anyOf([condition]));
+      }
+
+      FreezingHeimdallRule<HeimdallSourceFile> frozen(String description) => rule(description).freeze(
+        store: baseline,
+        algorithm: FreezeAlgorithm.ignoreLocation,
+        identityProvider: (finding, _) => FreezeIdentity(diagnosticId: finding.alternatives.isEmpty ? 'stable.child' : 'stable.group'),
+        identityVersion: '1',
+      );
+      expect(frozen('old display text').check(project('original')).findings, hasLength(1));
+      final before = baseline.content;
+      expect(frozen('old display text').check(project('original')).findings, isEmpty);
+      expect(frozen('new display text').check(project('original')).findings, isEmpty);
+      expect(baseline.content, before);
+    });
+
     for (final algorithm in FreezeAlgorithm.values) {
       final name = algorithm.name;
       test('$name survives relocation but treats a changed import root as a new finding', () {
@@ -651,4 +1034,23 @@ void main() {
       expect(frozen.check(project('original')).findings, isEmpty);
     });
   });
+}
+
+HeimdallRule<HeimdallSourceFile> _alternativeRule(List<List<String>> Function() causes, {bool nested = false}) {
+  final condition = HeimdallCondition<HeimdallSourceFile>('grouped requirements', (file, project) {
+    HeimdallCondition<HeimdallSourceFile> failing(String description, List<String> messages) => HeimdallCondition(description, (item, _) {
+      return HeimdallFindings(
+        subject: item,
+        passed: false,
+        findings: [for (final message in messages) HeimdallValidationInfo(filePath: item.absolutePath, line: 1, column: 8, message: message)],
+      );
+    });
+
+    final findings = [
+      for (final messages in causes())
+        failing('first requirement', messages).or(failing('second requirement', ['fixed cause'])).check(file, project).single,
+    ];
+    return HeimdallFindings(subject: file, passed: findings.isEmpty, findings: findings);
+  });
+  return Heimdall.files().should().satisfy(nested ? HeimdallCondition.anyOf([condition]) : condition);
 }

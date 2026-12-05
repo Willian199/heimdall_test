@@ -47,7 +47,7 @@ extension ClassCodeUnitCountPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for class executable code-unit count rules.
 extension ClassCodeUnitCountShouldRules on ClassShouldBuilder {
   /// Requires classes to declare exactly [count] executable code units.
-  HeimdallRule<CompilationUnitMember> haveCodeUnitCount(int count) {
+  HeimdallRule<HeimdallDeclaration> haveCodeUnitCount(int count) {
     return satisfy(
       declarationCondition(
         'have code unit count $count',
@@ -57,7 +57,7 @@ extension ClassCodeUnitCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes not to declare exactly [count] executable code units.
-  HeimdallRule<CompilationUnitMember> haveCodeUnitCountOtherThan(int count) {
+  HeimdallRule<HeimdallDeclaration> haveCodeUnitCountOtherThan(int count) {
     return satisfy(
       declarationCondition(
         'not have code unit count $count',
@@ -67,7 +67,7 @@ extension ClassCodeUnitCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes to declare more than [count] executable code units.
-  HeimdallRule<CompilationUnitMember> haveMoreThanCodeUnits(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMoreThanCodeUnits(int count) {
     return satisfy(
       declarationCondition(
         'have more than $count code units',
@@ -77,7 +77,7 @@ extension ClassCodeUnitCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes to declare [count] or fewer executable code units.
-  HeimdallRule<CompilationUnitMember> haveAtMostCodeUnits(int count) {
+  HeimdallRule<HeimdallDeclaration> haveAtMostCodeUnits(int count) {
     return satisfy(
       declarationCondition(
         'have at most $count code units',
@@ -87,6 +87,6 @@ extension ClassCodeUnitCountShouldRules on ClassShouldBuilder {
   }
 }
 
-int _codeUnitCount(CompilationUnitMember item) {
+int _codeUnitCount(HeimdallDeclaration item) {
   return item.methods.length + item.constructorCount;
 }

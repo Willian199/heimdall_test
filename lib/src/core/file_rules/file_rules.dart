@@ -3,7 +3,7 @@ import 'package:heimdall_test/heimdall_test.dart';
 /// DSL entry point for source-file rules.
 ///
 /// This rule family evaluates the files imported into [HeimdallProject.files].
-final class FileRules implements HeimdallRules<FilePredicateBuilder, FileShouldBuilder> {
+final class FileRules {
   /// Creates a file rule entry point.
   const FileRules({required this.inverted});
 
@@ -11,10 +11,8 @@ final class FileRules implements HeimdallRules<FilePredicateBuilder, FileShouldB
   final bool inverted;
 
   /// Starts selecting files with predicates.
-  @override
   FilePredicateBuilder that() => FilePredicateBuilder(inverted: inverted);
 
   /// Starts asserting conditions over all imported files.
-  @override
-  FileShouldBuilder should() => FilePredicateBuilder(inverted: inverted).should();
+  FileShouldBuilder should() => FileShouldBuilder(predicate: FilePredicateBuilder.alwaysFile, inverted: inverted);
 }

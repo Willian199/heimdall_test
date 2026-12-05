@@ -3,9 +3,9 @@ import 'package:test/test.dart';
 
 void main() {
   late HeimdallProject project;
-  final importedFoo = HeimdallPredicate<CompilationUnitMember>(
+  final importedFoo = HeimdallPredicate<HeimdallDeclaration>(
     'are the imported Foo declaration',
-    (item, _) => item.name == 'Foo' && item.relativePath.endsWith('foo.dart'),
+    (item, project) => item.name == 'Foo' && item.relativePath.endsWith('foo.dart'),
   );
 
   setUpAll(() {
@@ -171,9 +171,9 @@ void main() {
     'StaticInitializerDependencyConsumer',
   ]) {
     test('$consumer retains dependencies from conditional import branches', () {
-      final alternateBranchFoo = HeimdallPredicate<CompilationUnitMember>(
+      final alternateBranchFoo = HeimdallPredicate<HeimdallDeclaration>(
         'are Foo from the alternate conditional branch',
-        (item, _) => item.name == 'Foo' && item.relativePath.endsWith('foo_web.dart'),
+        (item, project) => item.name == 'Foo' && item.relativePath.endsWith('foo_web.dart'),
       );
       final report = Heimdall.classes().that().haveTypeName(consumer).should().dependOnClassesThat(alternateBranchFoo).check(project);
 

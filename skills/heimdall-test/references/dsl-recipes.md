@@ -45,7 +45,7 @@ The `noFiles()`, `noClasses()`, and other `no...` entry points invert the final 
 
 ## Paths and incremental adoption
 
-Use `/` in patterns. `*` stays inside one path segment; `**` crosses segments; `..service..` matches a segment named `service`. A plain multi-segment pattern beginning at the checked path's first segment is an exact match; use `data/**` for descendants. `pathMatches(...)` can verify a pattern against an actual `relativePath`.
+Use `/` in patterns. `*` stays inside one path segment; `**` crosses segments; `..service..` matches a segment named `service`. After normalization, simple patterns without `/`, `.` or `*` use `contains` on the list of path segments: `data` behaves like `..data..`, selecting `features/data/user.dart` but excluding `database/user.dart` and `metadata.dart`. Plain patterns containing `/` or `.` require equality with the full relative path: `data/repository` excludes descendants and `user.dart` excludes `domain/user.dart`. Use `data/**` for descendants of the root's `data/`, `**/data/repository/**` for that directory sequence's descendants at any depth, and `**/user.dart` for that complete file name. Wildcards and `..` patterns take precedence over plain matching. `pathMatches(...)` can verify a pattern against an actual `relativePath`.
 
 To adopt a rule gradually while keeping a baseline of existing violations:
 

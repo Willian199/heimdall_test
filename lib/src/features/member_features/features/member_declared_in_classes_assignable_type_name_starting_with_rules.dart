@@ -1,7 +1,7 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_type_queries.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesAssignableStartingWithPredicateRules on MemberPredicateBuilder {
@@ -52,17 +52,17 @@ extension MemberDeclaredInClassesAssignableStartingWithPredicateRules on MemberP
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesAssignableStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that assignable to type name starting with [prefix].
-  HeimdallRule<ClassMember> beDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
     return beDeclaredInClassesThat(_classAssignableToTypeNameStartingWith(prefix));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesAssignableToTypeNameStartingWith`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
     return satisfy(_memberShouldNotBeDeclaredInClassesAssignableToTypeNameStartingWith(prefix));
   }
 
   /// Requires members to be declared in classes that assignable to type name starting with any value in [prefixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesAssignableToTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -73,7 +73,7 @@ extension MemberDeclaredInClassesAssignableStartingWithShouldRules on MemberShou
   }
 
   /// Requires members to be declared in classes that assignable to type name starting with every value in [prefixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesAssignableToTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWithAllOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -84,7 +84,7 @@ extension MemberDeclaredInClassesAssignableStartingWithShouldRules on MemberShou
   }
 
   /// Requires members to be declared in classes that assignable to type name starting with none of [prefixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesAssignableToTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -95,29 +95,25 @@ extension MemberDeclaredInClassesAssignableStartingWithShouldRules on MemberShou
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classAssignableToTypeNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallDeclaration> _classAssignableToTypeNameStartingWith(String prefix) {
   return HeimdallPredicate(
     'assignable to type name starting with $prefix',
-    (item, project) => isAssignableToTypeNamedWhere(
-      item,
-      project,
-      (typeName) => typeName.startsWith(prefix),
-    ),
+    (item, project) => item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
   );
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
   final classPredicate = _classAssignableToTypeNameStartingWith(prefix);
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
   final classPredicate = _classAssignableToTypeNameStartingWith(prefix);
   return HeimdallPredicate(
     'not be declared in classes assignable to type name starting with $prefix',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

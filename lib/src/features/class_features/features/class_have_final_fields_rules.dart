@@ -49,17 +49,17 @@ extension ClassHaveFinalFieldsPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for classes that must expose only final fields.
 extension ClassHaveFinalFieldsShouldRules on ClassShouldBuilder {
   /// Requires matching classes to declare only final fields.
-  HeimdallRule<CompilationUnitMember> haveOnlyFinalFields() {
+  HeimdallRule<HeimdallDeclaration> haveOnlyFinalFields() {
     return satisfy(_classShouldHaveOnlyFinalFields());
   }
 
   /// Requires no fields or at least one non-final field.
-  HeimdallRule<CompilationUnitMember> notHaveOnlyFinalFields() {
+  HeimdallRule<HeimdallDeclaration> notHaveOnlyFinalFields() {
     return satisfy(_classShouldNotHaveOnlyFinalFields());
   }
 
   /// Requires every field in [fieldNames] to be final.
-  HeimdallRule<CompilationUnitMember> haveFinalFieldsNamedAllOf(
+  HeimdallRule<HeimdallDeclaration> haveFinalFieldsNamedAllOf(
     Iterable<String> fieldNames,
   ) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
@@ -72,7 +72,7 @@ extension ClassHaveFinalFieldsShouldRules on ClassShouldBuilder {
   }
 
   /// Requires at least one field in [fieldNames] to be final.
-  HeimdallRule<CompilationUnitMember> haveFinalFieldNamedAnyOf(
+  HeimdallRule<HeimdallDeclaration> haveFinalFieldNamedAnyOf(
     Iterable<String> fieldNames,
   ) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
@@ -85,7 +85,7 @@ extension ClassHaveFinalFieldsShouldRules on ClassShouldBuilder {
   }
 
   /// Requires none of [fieldNames] to be final.
-  HeimdallRule<CompilationUnitMember> haveNoFinalFieldsNamed(
+  HeimdallRule<HeimdallDeclaration> haveNoFinalFieldsNamed(
     Iterable<String> fieldNames,
   ) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
@@ -98,8 +98,8 @@ extension ClassHaveFinalFieldsShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldHaveOnlyFinalFields() {
-  return HeimdallCondition('have only final fields', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveOnlyFinalFields() {
+  return HeimdallCondition('have only final fields', (item, project) {
     final fields = item.fields;
     final findings = fields.isEmpty
         ? [
@@ -127,8 +127,8 @@ HeimdallCondition<CompilationUnitMember> _classShouldHaveOnlyFinalFields() {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotHaveOnlyFinalFields() {
-  return HeimdallCondition('not have only final fields', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveOnlyFinalFields() {
+  return HeimdallCondition('not have only final fields', (item, project) {
     final fields = item.fields;
     final findings = fields.isEmpty || fields.any((member) => !member.isFinal)
         ? const <HeimdallValidationInfo>[]
@@ -147,10 +147,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotHaveOnlyFinalFields() {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldHaveFinalField(
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveFinalField(
   String fieldName,
 ) {
-  return HeimdallCondition('have final field $fieldName', (item, _) {
+  return HeimdallCondition('have final field $fieldName', (item, project) {
     final findings = _hasFinalField(item, fieldName)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -168,36 +168,36 @@ HeimdallCondition<CompilationUnitMember> _classShouldHaveFinalField(
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _classHasOnlyFinalFields() {
+HeimdallPredicate<HeimdallDeclaration> _classHasOnlyFinalFields() {
   return HeimdallPredicate(
     'have only final fields',
-    (item, _) {
+    (item, project) {
       final fields = item.fields;
       return fields.isNotEmpty && fields.every((member) => member.isFinal);
     },
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotHaveOnlyFinalFields() {
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveOnlyFinalFields() {
   return HeimdallPredicate(
     'not have only final fields',
-    (item, _) {
+    (item, project) {
       final fields = item.fields;
       return fields.isEmpty || fields.any((member) => !member.isFinal);
     },
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classHasFinalField(
+HeimdallPredicate<HeimdallDeclaration> _classHasFinalField(
   String fieldName,
 ) {
   return HeimdallPredicate(
     'have final field $fieldName',
-    (item, _) => _hasFinalField(item, fieldName),
+    (item, project) => _hasFinalField(item, fieldName),
   );
 }
 
-bool _hasFinalField(CompilationUnitMember item, String fieldName) {
+bool _hasFinalField(HeimdallDeclaration item, String fieldName) {
   return item.fields.any(
     (field) =>
         field.isFinal &&

@@ -1,0 +1,3 @@
+name: scoped_layers_fixture
+environment:
+  sdk: ^3.11.0

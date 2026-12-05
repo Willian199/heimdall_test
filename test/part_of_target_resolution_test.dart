@@ -12,9 +12,9 @@ void main() {
     final partOf = piece.partOfDirectives.single;
 
     expect(project.parseErrors, isEmpty);
-    expect(part.targetFile, same(piece));
+    expect(project.dependencyOf(part).targetFile, same(piece));
     expect(partOf.targetUri, 'uri_owner.dart');
-    expect(partOf.targetFile, same(owner));
-    expect(partOf.targetFiles, contains(owner));
+    expect(project.dependencyOf(partOf).targetFile, same(owner));
+    expect(project.dependencyOf(partOf).targetFiles, contains(owner));
   });
 }

@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for exact member name rules.
 extension MemberHaveNamePredicateRules on MemberPredicateBuilder {
@@ -53,12 +53,12 @@ extension MemberHaveNamePredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for exact member name rules.
 extension MemberHaveNameShouldRules on MemberShouldBuilder {
   /// Requires member names to equal [name].
-  HeimdallRule<ClassMember> haveName(String name) {
+  HeimdallRule<HeimdallMember> haveName(String name) {
     return satisfy(_memberShouldHaveName(name));
   }
 
   /// Requires members not to satisfy `haveName`.
-  HeimdallRule<ClassMember> haveNameDifferentFrom(String name) {
+  HeimdallRule<HeimdallMember> haveNameDifferentFrom(String name) {
     return satisfy(
       prohibitedMemberCondition(
         'have name $name',
@@ -68,7 +68,7 @@ extension MemberHaveNameShouldRules on MemberShouldBuilder {
   }
 
   /// Requires member names to equal at least one name in [names].
-  HeimdallRule<ClassMember> haveNameEqualToAnyOf(Iterable<String> names) {
+  HeimdallRule<HeimdallMember> haveNameEqualToAnyOf(Iterable<String> names) {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -79,7 +79,7 @@ extension MemberHaveNameShouldRules on MemberShouldBuilder {
   }
 
   /// Requires member names to equal every name in [names].
-  HeimdallRule<ClassMember> haveNameEqualToAllOf(Iterable<String> names) {
+  HeimdallRule<HeimdallMember> haveNameEqualToAllOf(Iterable<String> names) {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.allOf(
@@ -90,7 +90,7 @@ extension MemberHaveNameShouldRules on MemberShouldBuilder {
   }
 
   /// Requires member names to equal none of [names].
-  HeimdallRule<ClassMember> haveNameEqualToNoneOf(Iterable<String> names) {
+  HeimdallRule<HeimdallMember> haveNameEqualToNoneOf(Iterable<String> names) {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -101,11 +101,11 @@ extension MemberHaveNameShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _memberHasName(String name) {
+HeimdallPredicate<HeimdallMember> _memberHasName(String name) {
   return HeimdallPredicate('have name $name', (item, _) => item.name == name);
 }
 
-HeimdallCondition<ClassMember> _memberShouldHaveName(String name) {
+HeimdallCondition<HeimdallMember> _memberShouldHaveName(String name) {
   return HeimdallCondition('have name $name', (item, _) {
     final findings = item.name == name
         ? const <HeimdallValidationInfo>[]

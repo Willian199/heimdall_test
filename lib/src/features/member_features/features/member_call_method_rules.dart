@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
 
 /// Predicate-side DSL for executable method call rules.
 extension MemberCallMethodPredicateRules on MemberPredicateBuilder {
@@ -55,10 +56,10 @@ extension MemberCallMethodPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for executable method call rules.
 extension MemberCallMethodShouldRules on MemberShouldBuilder {
   /// Requires executable members to call [methodName].
-  HeimdallRule<ClassMember> callMethod(String methodName) => satisfy(_memberShouldCallMethod(methodName));
+  HeimdallRule<HeimdallMember> callMethod(String methodName) => satisfy(_memberShouldCallMethod(methodName));
 
   /// Requires members not to satisfy `callMethod`.
-  HeimdallRule<ClassMember> notCallMethod(String methodName) {
+  HeimdallRule<HeimdallMember> notCallMethod(String methodName) {
     return satisfy(
       prohibitedMemberCondition(
         'call method $methodName',
@@ -68,7 +69,7 @@ extension MemberCallMethodShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to call every method in [methodNames].
-  HeimdallRule<ClassMember> callAllMethods(Iterable<String> methodNames) {
+  HeimdallRule<HeimdallMember> callAllMethods(Iterable<String> methodNames) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
       HeimdallCondition.allOf(
@@ -79,7 +80,7 @@ extension MemberCallMethodShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to call at least one method in [methodNames].
-  HeimdallRule<ClassMember> callAnyMethod(Iterable<String> methodNames) {
+  HeimdallRule<HeimdallMember> callAnyMethod(Iterable<String> methodNames) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -90,7 +91,7 @@ extension MemberCallMethodShouldRules on MemberShouldBuilder {
   }
 
   /// Requires executable members to call none of [methodNames].
-  HeimdallRule<ClassMember> callNoMethods(Iterable<String> methodNames) {
+  HeimdallRule<HeimdallMember> callNoMethods(Iterable<String> methodNames) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -101,7 +102,7 @@ extension MemberCallMethodShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldCallMethod(String methodName) {
+HeimdallCondition<HeimdallMember> _memberShouldCallMethod(String methodName) {
   return HeimdallCondition('call method $methodName', (item, project) {
     final findings = _memberCallsMethod(item, methodName, project)
         ? const <HeimdallValidationInfo>[]
@@ -120,7 +121,7 @@ HeimdallCondition<ClassMember> _memberShouldCallMethod(String methodName) {
   });
 }
 
-HeimdallPredicate<ClassMember> _memberMatchesCallMethod(String methodName) {
+HeimdallPredicate<HeimdallMember> _memberMatchesCallMethod(String methodName) {
   return HeimdallPredicate(
     'call method $methodName',
     (item, project) => _memberCallsMethod(item, methodName, project),
@@ -128,6 +129,6 @@ HeimdallPredicate<ClassMember> _memberMatchesCallMethod(String methodName) {
 }
 
 /// Returns `true` when [member] calls [methodName].
-bool _memberCallsMethod(ClassMember member, String methodName, HeimdallProject project) {
-  return memberHasMethodInvocationWhere(member, (name) => name == methodName, project: project);
+bool _memberCallsMethod(HeimdallMember member, String methodName, HeimdallProject project) {
+  return member.node.hasMethodInvocationWhere((name) => name == methodName, project: project);
 }

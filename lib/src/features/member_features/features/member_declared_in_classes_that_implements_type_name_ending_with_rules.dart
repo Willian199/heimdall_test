@@ -1,7 +1,7 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatImplementsEndingWithPredicateRules on MemberPredicateBuilder {
@@ -62,21 +62,21 @@ extension MemberDeclaredInClassesThatImplementsEndingWithPredicateRules on Membe
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatImplementsEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that implement a type whose name ends with [suffix].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatImplementTypeNameEndingWith(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementTypeNameEndingWith(
     String suffix,
   ) {
     return beDeclaredInClassesThat(classImplementsTypeNameEndingWith(suffix));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatImplementTypeNameEndingWith`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesThatImplementTypeNameEndingWith(
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatImplementTypeNameEndingWith(
     String suffix,
   ) {
     return satisfy(_memberShouldNotBeDeclaredInClassesThatImplementTypeNameEndingWith(suffix));
   }
 
   /// Requires members to be declared in classes that implement a type name ending with any suffix in [suffixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatImplementTypeNameEndingWithAnyOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementTypeNameEndingWithAnyOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -89,7 +89,7 @@ extension MemberDeclaredInClassesThatImplementsEndingWithShouldRules on MemberSh
   }
 
   /// Requires members to be declared in classes that implement type names ending with every suffix in [suffixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatImplementTypeNameEndingWithAllOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementTypeNameEndingWithAllOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -102,7 +102,7 @@ extension MemberDeclaredInClassesThatImplementsEndingWithShouldRules on MemberSh
   }
 
   /// Requires members to be declared in classes that implement no type name ending with [suffixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatImplementTypeNameEndingWithNoneOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementTypeNameEndingWithNoneOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -115,22 +115,22 @@ extension MemberDeclaredInClassesThatImplementsEndingWithShouldRules on MemberSh
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesThatImplementTypeNameEndingWith(
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatImplementTypeNameEndingWith(
   String suffix,
 ) {
   final classPredicate = classImplementsTypeNameEndingWith(suffix);
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesThatImplementTypeNameEndingWith(
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatImplementTypeNameEndingWith(
   String suffix,
 ) {
   final classPredicate = classImplementsTypeNameEndingWith(suffix);
   return HeimdallPredicate(
     'not be declared in classes that implement type name ending with $suffix',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

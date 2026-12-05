@@ -47,7 +47,7 @@ extension ClassMethodCountPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for class method-count rules.
 extension ClassMethodCountShouldRules on ClassShouldBuilder {
   /// Requires classes to declare exactly [count] methods.
-  HeimdallRule<CompilationUnitMember> haveMethodCount(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMethodCount(int count) {
     return satisfy(
       declarationCondition(
         'have method count $count',
@@ -57,7 +57,7 @@ extension ClassMethodCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes not to declare exactly [count] methods.
-  HeimdallRule<CompilationUnitMember> haveMethodCountOtherThan(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMethodCountOtherThan(int count) {
     return satisfy(
       declarationCondition(
         'not have method count $count',
@@ -67,7 +67,7 @@ extension ClassMethodCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes to declare more than [count] methods.
-  HeimdallRule<CompilationUnitMember> haveMoreThanMethods(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMoreThanMethods(int count) {
     return satisfy(
       declarationCondition(
         'have more than $count methods',
@@ -77,7 +77,7 @@ extension ClassMethodCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes to declare [count] or fewer methods.
-  HeimdallRule<CompilationUnitMember> haveAtMostMethods(int count) {
+  HeimdallRule<HeimdallDeclaration> haveAtMostMethods(int count) {
     return satisfy(
       declarationCondition(
         'have at most $count methods',

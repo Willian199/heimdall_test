@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/executable_syntax_queries.dart';
+import 'package:heimdall_test/src/features/helpers/syntax_condition.dart';
+import 'package:heimdall_test/src/util/analysis/executable_syntax_queries.dart';
 
 /// Predicate-side call method rules.
 extension MemberCallMethodWithArgumentsPredicateRules on MemberPredicateBuilder {
@@ -114,7 +115,7 @@ extension MemberCallMethodWithArgumentsPredicateRules on MemberPredicateBuilder 
 /// Should-side call method rules.
 extension MemberCallMethodWithArgumentsShouldRules on MemberShouldBuilder {
   /// Matches the specified syntax.
-  HeimdallRule<ClassMember> callMethodWithArguments(
+  HeimdallRule<HeimdallMember> callMethodWithArguments(
     String methodName, {
     String? receiver,
     Map<String, String> namedArguments = const {},
@@ -131,7 +132,7 @@ extension MemberCallMethodWithArgumentsShouldRules on MemberShouldBuilder {
   );
 
   /// Rejects the specified syntax.
-  HeimdallRule<ClassMember> notCallMethodWithArguments(
+  HeimdallRule<HeimdallMember> notCallMethodWithArguments(
     String methodName, {
     String? receiver,
     Map<String, String> namedArguments = const {},
@@ -149,7 +150,7 @@ extension MemberCallMethodWithArgumentsShouldRules on MemberShouldBuilder {
   );
 
   /// Matches all of [methodNames], using the same argument filters.
-  HeimdallRule<ClassMember> callAllMethodsWithArguments(
+  HeimdallRule<HeimdallMember> callAllMethodsWithArguments(
     Iterable<String> methodNames, {
     String? receiver,
     Map<String, String> namedArguments = const {},
@@ -173,7 +174,7 @@ extension MemberCallMethodWithArgumentsShouldRules on MemberShouldBuilder {
   }
 
   /// Matches any of [methodNames], using the same argument filters.
-  HeimdallRule<ClassMember> callAnyMethodWithArguments(
+  HeimdallRule<HeimdallMember> callAnyMethodWithArguments(
     Iterable<String> methodNames, {
     String? receiver,
     Map<String, String> namedArguments = const {},
@@ -197,7 +198,7 @@ extension MemberCallMethodWithArgumentsShouldRules on MemberShouldBuilder {
   }
 
   /// Matches none of [methodNames], using the same argument filters.
-  HeimdallRule<ClassMember> callNoMethodsWithArguments(
+  HeimdallRule<HeimdallMember> callNoMethodsWithArguments(
     Iterable<String> methodNames, {
     String? receiver,
     Map<String, String> namedArguments = const {},
@@ -221,7 +222,7 @@ extension MemberCallMethodWithArgumentsShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallPredicate<ClassMember> _matches(
+HeimdallPredicate<HeimdallMember> _matches(
   String methodName, {
   String? receiver,
   Map<String, String> namedArguments = const {},
@@ -243,7 +244,7 @@ HeimdallPredicate<ClassMember> _matches(
   );
 }
 
-HeimdallCondition<ClassMember> _requires(
+HeimdallCondition<HeimdallMember> _requires(
   String methodName, {
   String? receiver,
   Map<String, String> namedArguments = const {},

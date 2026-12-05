@@ -1,0 +1,6 @@
+name: review_app
+environment:
+  sdk: ^3.11.0
+dependencies:
+  review_reference:
+    path: ../reference

@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_location_queries.dart';
 
 /// Predicate-side DSL for const constructor rules.
 extension ClassDeclareConstConstructorPredicateRules on ClassPredicateBuilder {
@@ -15,7 +14,7 @@ extension ClassDeclareConstConstructorPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'not declare const constructor $name',
-        (item, _) => !_declaresConstConstructor(item, name),
+        (item, project) => !_declaresConstConstructor(item, name),
       ),
     );
   }
@@ -59,21 +58,21 @@ extension ClassDeclareConstConstructorShouldRules on ClassShouldBuilder {
   /// Requires matching classes to declare a `const` constructor named [name].
   ///
   /// Defaults to `new`, the unnamed default constructor.
-  HeimdallRule<CompilationUnitMember> declareConstConstructor({
+  HeimdallRule<HeimdallDeclaration> declareConstConstructor({
     String name = 'new',
   }) {
     return satisfy(_classShouldDeclareConstConstructor(name: name));
   }
 
   /// Requires matching classes to not declare a `const` constructor named [name].
-  HeimdallRule<CompilationUnitMember> notDeclareConstConstructor({
+  HeimdallRule<HeimdallDeclaration> notDeclareConstConstructor({
     String name = 'new',
   }) {
     return satisfy(_classShouldNotDeclareConstConstructor(name: name));
   }
 
   /// Requires matching classes to declare every `const` constructor in [names].
-  HeimdallRule<CompilationUnitMember> declareAllConstConstructors(
+  HeimdallRule<HeimdallDeclaration> declareAllConstConstructors(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -86,7 +85,7 @@ extension ClassDeclareConstConstructorShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to declare at least one `const` constructor in [names].
-  HeimdallRule<CompilationUnitMember> declareAnyConstConstructor(
+  HeimdallRule<HeimdallDeclaration> declareAnyConstConstructor(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -99,7 +98,7 @@ extension ClassDeclareConstConstructorShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to declare none of the `const` constructors in [names].
-  HeimdallRule<CompilationUnitMember> declareNoConstConstructors(
+  HeimdallRule<HeimdallDeclaration> declareNoConstConstructors(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -112,10 +111,10 @@ extension ClassDeclareConstConstructorShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldDeclareConstConstructor({
+HeimdallCondition<HeimdallDeclaration> _classShouldDeclareConstConstructor({
   String name = 'new',
 }) {
-  return HeimdallCondition('declare const constructor $name', (item, _) {
+  return HeimdallCondition('declare const constructor $name', (item, project) {
     final findings = _declaresConstConstructor(item, name)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -134,13 +133,13 @@ HeimdallCondition<CompilationUnitMember> _classShouldDeclareConstConstructor({
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotDeclareConstConstructor({
+HeimdallCondition<HeimdallDeclaration> _classShouldNotDeclareConstConstructor({
   String name = 'new',
 }) {
-  return HeimdallCondition('not declare const constructor $name', (item, _) {
+  return HeimdallCondition('not declare const constructor $name', (item, project) {
     final findings = _matchingConstConstructors(item, name).map(
       (constructor) {
-        final location = constructorLocation(constructor);
+        final location = constructor.nameLocation;
         return HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: location.line,
@@ -158,19 +157,19 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotDeclareConstConstructor(
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDeclaresConstConstructor({
+HeimdallPredicate<HeimdallDeclaration> _classDeclaresConstConstructor({
   String name = 'new',
 }) {
   return HeimdallPredicate(
     'declare const constructor $name',
-    (item, _) => _declaresConstConstructor(item, name),
+    (item, project) => _declaresConstConstructor(item, name),
   );
 }
 
-bool _declaresConstConstructor(CompilationUnitMember item, String name) {
-  if (item is ExtensionTypeDeclaration &&
-      item.primaryConstructor.constKeyword != null &&
-      (item.primaryConstructor.constructorName?.name.lexeme ?? 'new') == name) {
+bool _declaresConstConstructor(HeimdallDeclaration item, String name) {
+  if (item.node is ExtensionTypeDeclaration &&
+      (item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.constKeyword != null &&
+      ((item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.constructorName?.name.lexeme ?? 'new') == name) {
     return true;
   }
 
@@ -180,7 +179,7 @@ bool _declaresConstConstructor(CompilationUnitMember item, String name) {
 }
 
 Iterable<ConstructorDeclaration> _matchingConstConstructors(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   String name,
 ) {
   return item.constructors.where(

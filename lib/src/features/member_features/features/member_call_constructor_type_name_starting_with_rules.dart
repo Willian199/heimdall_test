@@ -1,12 +1,13 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/core/non_empty_iterable.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_project.dart';
+import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
 extension MemberCallConstructorTypeNameStartingWithPredicateRules on MemberPredicateBuilder {
@@ -57,17 +58,17 @@ extension MemberCallConstructorTypeNameStartingWithPredicateRules on MemberPredi
 /// Condition-side DSL for member pattern rules.
 extension MemberCallConstructorTypeNameStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to call constructor type name starting with [prefix].
-  HeimdallRule<ClassMember> callConstructorTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameStartingWith(String prefix) {
     return satisfy(_callConstructorTypeNameStartingWithCondition(prefix));
   }
 
   /// Requires members not to satisfy `callConstructorTypeNameStartingWith`.
-  HeimdallRule<ClassMember> notCallConstructorTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> notCallConstructorTypeNameStartingWith(String prefix) {
     return satisfy(_memberShouldNotCallConstructorTypeNameStartingWith(prefix));
   }
 
   /// Requires members to call constructor type name starting with every value in [prefixes].
-  HeimdallRule<ClassMember> callConstructorTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameStartingWithAllOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -78,7 +79,7 @@ extension MemberCallConstructorTypeNameStartingWithShouldRules on MemberShouldBu
   }
 
   /// Requires members to call constructor type name starting with at least one value in [prefixes].
-  HeimdallRule<ClassMember> callConstructorTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -89,7 +90,7 @@ extension MemberCallConstructorTypeNameStartingWithShouldRules on MemberShouldBu
   }
 
   /// Requires members to call constructor type name starting with none of [prefixes].
-  HeimdallRule<ClassMember> callConstructorTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -100,32 +101,32 @@ extension MemberCallConstructorTypeNameStartingWithShouldRules on MemberShouldBu
   }
 }
 
-HeimdallCondition<ClassMember> _callConstructorTypeNameStartingWithCondition(String prefix) {
+HeimdallCondition<HeimdallMember> _callConstructorTypeNameStartingWithCondition(String prefix) {
   return memberCondition(
     'call constructor type name starting with $prefix',
     (item, project) => _memberCallsConstructorTypeName(item, prefix, project),
   );
 }
 
-bool _memberCallsConstructorTypeName(ClassMember item, String prefix, HeimdallProject project) {
-  return memberHasConstructorCallWhere(item, project, (typeName) => typeName.startsWith(prefix));
+bool _memberCallsConstructorTypeName(HeimdallMember item, String prefix, HeimdallProject project) {
+  return item.node.hasConstructorCallWhere(project, (typeName) => typeName.startsWith(prefix));
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotCallConstructorTypeNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotCallConstructorTypeNameStartingWith(String prefix) {
   return prohibitedMemberCondition(
     'call constructor type name starting with $prefix',
     (item, project) => _memberCallsConstructorTypeName(item, prefix, project),
   );
 }
 
-HeimdallPredicate<ClassMember> _callConstructorTypeNameStartingWithPredicate(String prefix) {
+HeimdallPredicate<HeimdallMember> _callConstructorTypeNameStartingWithPredicate(String prefix) {
   return HeimdallPredicate(
     'call constructor type name starting with $prefix',
     (item, project) => _memberCallsConstructorTypeName(item, prefix, project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotCallConstructorTypeNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotCallConstructorTypeNameStartingWith(String prefix) {
   return HeimdallPredicate(
     'not call constructor type name starting with $prefix',
     (item, project) => !_memberCallsConstructorTypeName(item, prefix, project),

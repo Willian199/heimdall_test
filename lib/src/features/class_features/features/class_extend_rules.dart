@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/generic_assignability_queries.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
+import 'package:heimdall_test/src/util/extension/assignability/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for class inheritance rules.
 extension ClassExtendPredicateRules on ClassPredicateBuilder {
@@ -14,7 +14,7 @@ extension ClassExtendPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'not extend $typeName',
-        (item, project) => !instantiatedTypeHasRelationship(item, typeName, project, relationship: 'extends'),
+        (item, project) => !item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'extends'),
       ),
     );
   }
@@ -56,17 +56,17 @@ extension ClassExtendPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for class inheritance rules.
 extension ClassExtendShouldRules on ClassShouldBuilder {
   /// Requires matching classes to extend [typeName].
-  HeimdallRule<CompilationUnitMember> extend(String typeName) {
+  HeimdallRule<HeimdallDeclaration> extend(String typeName) {
     return satisfy(_classShouldExtend(typeName));
   }
 
   /// Requires matching classes to not extend [typeName].
-  HeimdallRule<CompilationUnitMember> notExtend(String typeName) {
+  HeimdallRule<HeimdallDeclaration> notExtend(String typeName) {
     return satisfy(_classShouldNotExtend(typeName));
   }
 
   /// Requires matching classes to extend at least one type in [typeNames].
-  HeimdallRule<CompilationUnitMember> extendAnyOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallDeclaration> extendAnyOf(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -77,7 +77,7 @@ extension ClassExtendShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to extend every type in [typeNames].
-  HeimdallRule<CompilationUnitMember> extendAllOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallDeclaration> extendAllOf(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
@@ -88,7 +88,7 @@ extension ClassExtendShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to extend none of [typeNames].
-  HeimdallRule<CompilationUnitMember> extendNoneOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallDeclaration> extendNoneOf(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -99,9 +99,9 @@ extension ClassExtendShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldExtend(String typeName) {
+HeimdallCondition<HeimdallDeclaration> _classShouldExtend(String typeName) {
   return HeimdallCondition('extend $typeName', (item, project) {
-    final findings = instantiatedTypeHasRelationship(item, typeName, project, relationship: 'extends')
+    final findings = item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'extends')
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -118,9 +118,9 @@ HeimdallCondition<CompilationUnitMember> _classShouldExtend(String typeName) {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotExtend(String typeName) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotExtend(String typeName) {
   return HeimdallCondition('not extend $typeName', (item, project) {
-    final findings = !instantiatedTypeHasRelationship(item, typeName, project, relationship: 'extends')
+    final findings = !item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'extends')
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

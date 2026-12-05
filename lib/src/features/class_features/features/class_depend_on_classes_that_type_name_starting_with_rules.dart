@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/class_features/helpers/class_dependency_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_dependency_queries.dart';
 
 /// Predicate-side DSL for dependency target type name prefix rules.
 extension ClassDependOnClassesThatTypeNameStartingWithPredicateRules on ClassPredicateBuilder {
@@ -19,20 +18,9 @@ extension ClassDependOnClassesThatTypeNameStartingWithPredicateRules on ClassPre
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
-    final predicates = prefixList.map(_targetTypeNameStartsWith).toList();
     return satisfy(
       HeimdallPredicate.allOf(
-        [
-          HeimdallPredicate(
-            'depend on all classes with type name starting with ${prefixList.join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicates.every(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        prefixList.map(_targetTypeNameStartsWith).map(classDependsOnTarget),
         description: 'depend on all classes with type name starting with ${prefixList.join(', ')}',
       ),
     );
@@ -43,20 +31,9 @@ extension ClassDependOnClassesThatTypeNameStartingWithPredicateRules on ClassPre
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
-    final predicates = prefixList.map(_targetTypeNameStartsWith).toList();
     return satisfy(
       HeimdallPredicate.anyOf(
-        [
-          HeimdallPredicate(
-            'depend on any class with type name starting with ${prefixList.join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicates.any(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        prefixList.map(_targetTypeNameStartsWith).map(classDependsOnTarget),
         description: 'depend on any class with type name starting with ${prefixList.join(', ')}',
       ),
     );
@@ -67,22 +44,9 @@ extension ClassDependOnClassesThatTypeNameStartingWithPredicateRules on ClassPre
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
-    final predicates = prefixList.map(_targetTypeNameStartsWith).toList();
     return satisfy(
       HeimdallPredicate.noneOf(
-        [
-          HeimdallPredicate(
-            'depend on any class with type name starting with ${prefixList.join(', ')}',
-            (item, project) {
-              final dependencies = declarationDependenciesFrom(item, project);
-              return dependencies.any(
-                (dependency) => predicates.any(
-                  (predicate) => predicate.test(dependency.target, project),
-                ),
-              );
-            },
-          ),
-        ],
+        prefixList.map(_targetTypeNameStartsWith).map(classDependsOnTarget),
         description: 'depend on no class with type name starting with ${prefixList.join(', ')}',
       ),
     );
@@ -92,21 +56,21 @@ extension ClassDependOnClassesThatTypeNameStartingWithPredicateRules on ClassPre
 /// Condition-side DSL for dependency target type name prefix rules.
 extension ClassDependOnClassesThatTypeNameStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to depend on a class whose type name starts with [prefix].
-  HeimdallRule<CompilationUnitMember> dependOnClassesWithTypeNameStartingWith(
+  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeNameStartingWith(
     String prefix,
   ) {
     return satisfy(classShouldDependOnTarget(_targetTypeNameStartsWith(prefix)));
   }
 
   /// Requires matching classes to not depend on a class whose type name starts with [prefix].
-  HeimdallRule<CompilationUnitMember> notDependOnClassesWithTypeNameStartingWith(
+  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeNameStartingWith(
     String prefix,
   ) {
     return satisfy(classShouldNotDependOnTarget(_targetTypeNameStartsWith(prefix)));
   }
 
   /// Requires matching classes to depend on every target prefix in [prefixes].
-  HeimdallRule<CompilationUnitMember> dependOnAllClassesWithTypeNameStartingWith(
+  HeimdallRule<HeimdallDeclaration> dependOnAllClassesWithTypeNameStartingWith(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -119,7 +83,7 @@ extension ClassDependOnClassesThatTypeNameStartingWithShouldRules on ClassShould
   }
 
   /// Requires matching classes to depend on at least one target prefix in [prefixes].
-  HeimdallRule<CompilationUnitMember> dependOnAnyClassesWithTypeNameStartingWith(
+  HeimdallRule<HeimdallDeclaration> dependOnAnyClassesWithTypeNameStartingWith(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -132,7 +96,7 @@ extension ClassDependOnClassesThatTypeNameStartingWithShouldRules on ClassShould
   }
 
   /// Requires matching classes to depend on none of [prefixes].
-  HeimdallRule<CompilationUnitMember> dependOnNoClassesWithTypeNameStartingWith(
+  HeimdallRule<HeimdallDeclaration> dependOnNoClassesWithTypeNameStartingWith(
     Iterable<String> prefixes,
   ) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -145,7 +109,7 @@ extension ClassDependOnClassesThatTypeNameStartingWithShouldRules on ClassShould
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _targetTypeNameStartsWith(
+HeimdallPredicate<HeimdallDeclaration> _targetTypeNameStartsWith(
   String prefix,
 ) {
   return HeimdallPredicate(

@@ -22,7 +22,7 @@ void main() {
         .notBeIncludedInReturnedListOf('props')
         .check(project);
 
-    expect(valueField.returnedListFieldNames, isNot(contains('value')));
+    expect(project.memberOf(valueField).returnedListFieldNames, isNot(contains('value')));
     expect(report.findings, isEmpty);
   });
 
@@ -46,7 +46,7 @@ void main() {
         .notPassMatchingParameterToReturnedConstructorIn('copy')
         .check(project);
 
-    expect(valueField.forwardedConstructorFieldNames, isEmpty);
+    expect(project.memberOf(valueField).forwardedConstructorFieldNames, isEmpty);
     expect(report.findings, isEmpty);
   });
 

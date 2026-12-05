@@ -1,7 +1,7 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatImplementsPredicateRules on MemberPredicateBuilder {
@@ -58,17 +58,17 @@ extension MemberDeclaredInClassesThatImplementsPredicateRules on MemberPredicate
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatImplementsShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that implement [typeName].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatImplement(String typeName) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplement(String typeName) {
     return beDeclaredInClassesThat(classImplements(typeName));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatImplement`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesThatImplement(String typeName) {
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatImplement(String typeName) {
     return satisfy(_memberShouldNotBeDeclaredInClassesThatImplement(typeName));
   }
 
   /// Requires members to be declared in classes that implement any type in [typeNames].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatImplementAnyOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementAnyOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -81,7 +81,7 @@ extension MemberDeclaredInClassesThatImplementsShouldRules on MemberShouldBuilde
   }
 
   /// Requires members to be declared in classes that implement every type in [typeNames].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatImplementAllOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementAllOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -94,7 +94,7 @@ extension MemberDeclaredInClassesThatImplementsShouldRules on MemberShouldBuilde
   }
 
   /// Requires members to be declared in classes that implement none of [typeNames].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatImplementNoneOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementNoneOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -107,18 +107,18 @@ extension MemberDeclaredInClassesThatImplementsShouldRules on MemberShouldBuilde
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesThatImplement(String typeName) {
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatImplement(String typeName) {
   final classPredicate = classImplements(typeName);
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesThatImplement(String typeName) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatImplement(String typeName) {
   final classPredicate = classImplements(typeName);
   return HeimdallPredicate(
     'not be declared in classes that implement $typeName',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

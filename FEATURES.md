@@ -76,7 +76,9 @@
 - `heimdallLayers`
 - `layer`
 - `definedBy`
+- `definedByDependencyPaths`
 - `consideringOnlyDependenciesInLayers`
+- `consideringOnlyImportedDependencies`
 - `consideringAllDependencies`
 - `whereLayer`
 - `mayOnlyAccessLayers`

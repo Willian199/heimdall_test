@@ -49,17 +49,17 @@ extension ClassHaveStaticMembersPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for static member rules.
 extension ClassHaveStaticMembersShouldRules on ClassShouldBuilder {
   /// Requires matching classes to declare only static fields and methods.
-  HeimdallRule<CompilationUnitMember> haveOnlyStaticMembers() {
+  HeimdallRule<HeimdallDeclaration> haveOnlyStaticMembers() {
     return satisfy(_classShouldHaveOnlyStaticMembers());
   }
 
   /// Requires matching classes to have at least one non-static field or method.
-  HeimdallRule<CompilationUnitMember> notHaveOnlyStaticMembers() {
+  HeimdallRule<HeimdallDeclaration> notHaveOnlyStaticMembers() {
     return satisfy(_classShouldNotHaveOnlyStaticMembers());
   }
 
   /// Requires every member in [memberNames] to be static.
-  HeimdallRule<CompilationUnitMember> haveStaticMembersNamedAllOf(
+  HeimdallRule<HeimdallDeclaration> haveStaticMembersNamedAllOf(
     Iterable<String> memberNames,
   ) {
     final memberList = memberNames.toNonEmptyList('memberNames');
@@ -72,7 +72,7 @@ extension ClassHaveStaticMembersShouldRules on ClassShouldBuilder {
   }
 
   /// Requires at least one member in [memberNames] to be static.
-  HeimdallRule<CompilationUnitMember> haveStaticMemberNamedAnyOf(
+  HeimdallRule<HeimdallDeclaration> haveStaticMemberNamedAnyOf(
     Iterable<String> memberNames,
   ) {
     final memberList = memberNames.toNonEmptyList('memberNames');
@@ -85,7 +85,7 @@ extension ClassHaveStaticMembersShouldRules on ClassShouldBuilder {
   }
 
   /// Requires none of [memberNames] to be static.
-  HeimdallRule<CompilationUnitMember> haveNoStaticMembersNamed(
+  HeimdallRule<HeimdallDeclaration> haveNoStaticMembersNamed(
     Iterable<String> memberNames,
   ) {
     final memberList = memberNames.toNonEmptyList('memberNames');
@@ -98,8 +98,8 @@ extension ClassHaveStaticMembersShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldHaveOnlyStaticMembers() {
-  return HeimdallCondition('have only static members', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveOnlyStaticMembers() {
+  return HeimdallCondition('have only static members', (item, project) {
     final members = item.members.where(_isStaticEligibleMember).toList();
     final findings = members.isEmpty
         ? [
@@ -127,8 +127,8 @@ HeimdallCondition<CompilationUnitMember> _classShouldHaveOnlyStaticMembers() {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotHaveOnlyStaticMembers() {
-  return HeimdallCondition('not have only static members', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveOnlyStaticMembers() {
+  return HeimdallCondition('not have only static members', (item, project) {
     final members = item.members.where(_isStaticEligibleMember).toList();
     final findings = members.isEmpty || members.any((member) => !member.isStatic)
         ? const <HeimdallValidationInfo>[]
@@ -147,10 +147,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotHaveOnlyStaticMembers() 
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldHaveStaticMember(
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveStaticMember(
   String memberName,
 ) {
-  return HeimdallCondition('have static member $memberName', (item, _) {
+  return HeimdallCondition('have static member $memberName', (item, project) {
     final findings = _hasStaticMember(item, memberName)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -168,36 +168,36 @@ HeimdallCondition<CompilationUnitMember> _classShouldHaveStaticMember(
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _classHasOnlyStaticMembers() {
+HeimdallPredicate<HeimdallDeclaration> _classHasOnlyStaticMembers() {
   return HeimdallPredicate(
     'have only static members',
-    (item, _) {
+    (item, project) {
       final members = item.members.where(_isStaticEligibleMember);
       return members.isNotEmpty && members.every((member) => member.isStatic);
     },
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotHaveOnlyStaticMembers() {
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveOnlyStaticMembers() {
   return HeimdallPredicate(
     'not have only static members',
-    (item, _) {
+    (item, project) {
       final members = item.members.where(_isStaticEligibleMember);
       return members.isEmpty || members.any((member) => !member.isStatic);
     },
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classHasStaticMember(
+HeimdallPredicate<HeimdallDeclaration> _classHasStaticMember(
   String memberName,
 ) {
   return HeimdallPredicate(
     'have static member $memberName',
-    (item, _) => _hasStaticMember(item, memberName),
+    (item, project) => _hasStaticMember(item, memberName),
   );
 }
 
-bool _hasStaticMember(CompilationUnitMember item, String memberName) {
+bool _hasStaticMember(HeimdallDeclaration item, String memberName) {
   return item.members.where(_isStaticEligibleMember).any(
     (member) {
       if (!member.isStatic) {

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:heimdall_test/src/mapper/importer/path_matcher.dart';
+import 'package:heimdall_test/heimdall_test.dart';
 
 /// Filter applied before a Dart file is parsed by Heimdall.
 ///
@@ -15,22 +15,73 @@ import 'package:heimdall_test/src/mapper/importer/path_matcher.dart';
 /// ).importPath();
 /// ```
 abstract interface class ImportOption {
-  /// Stable key used by the importer cache.
+  /// Describes this filter's behavior in an imported project's cache key.
+  ///
+  /// Equivalent configurations should use equal keys; filters that select
+  /// different files must use different keys to avoid sharing a snapshot.
   String get cacheKey;
 
-  /// Returns `true` when [absolutePath] should be imported.
+  /// Whether the discovered file at [absolutePath] may enter the project.
+  ///
+  /// [absolutePath] is a filesystem path, not a package URI. The importer
+  /// requires every configured option to accept the file before parsing it.
   bool includes(String absolutePath);
 }
 
 /// Import option evaluated relative to the package root by the importer.
 abstract interface class PackageRelativeImportOption implements ImportOption {
-  /// Returns whether [relativePath] should be included.
+  /// Whether [relativePath], measured from the package root, may be imported.
+  ///
+  /// The importer uses this method instead of [includes] for package-relative
+  /// options, so scanning a subdirectory does not change their package boundary.
   bool includesRelativePath(String relativePath);
+}
+
+/// Optional directory pruning in addition to the ordinary per-file filter.
+/// File predicates are never called with directory paths.
+abstract interface class DirectoryImportOption implements ImportOption {
+  /// Whether discovery should enter this absolute directory path.
+  bool includesDirectory(String absolutePath);
+}
+
+/// Excludes directory names before traversing their contents.
+///
+/// For example, `ExcludeDirectoriesImportOption(['build', '.dart_tool'])`
+/// skips those directory segments. No directories are excluded by default.
+final class ExcludeDirectoriesImportOption implements DirectoryImportOption {
+  /// Copies and validates literal directory names, without separators or globs.
+  factory ExcludeDirectoriesImportOption(Iterable<String> names) {
+    final values = names.toSet().toList()..sort();
+    for (final name in values) {
+      if (name.isEmpty || name == '.' || name == '..' || name.contains('/') || name.contains(r'\') || name.contains('*')) {
+        throw ArgumentError.value(name, 'names', 'Expected a literal directory name');
+      }
+    }
+    return ExcludeDirectoriesImportOption._(List.unmodifiable(values));
+  }
+
+  const ExcludeDirectoriesImportOption._(this.names);
+
+  /// Immutable directory names excluded at any depth.
+  final List<String> names;
+
+  @override
+  String get cacheKey => 'exclude-directories:${jsonEncode(names)}';
+
+  @override
+  bool includesDirectory(String absolutePath) => !normalizePath(absolutePath).split('/').any(names.contains);
+
+  @override
+  bool includes(String absolutePath) {
+    final segments = normalizePath(absolutePath).split('/');
+    return !segments.take(segments.length - 1).any(names.contains);
+  }
 }
 
 /// Includes every discovered `.dart` file.
 ///
-/// Use this option when no generated-file or test-file filtering is desired.
+/// Use this option alone when no generated-file or test-file filtering is desired.
+/// It cannot override an exclusion made by another option in the same list.
 final class IncludeAllImportOption implements ImportOption {
   /// Creates an option that includes every discovered Dart file.
   const IncludeAllImportOption();
@@ -45,12 +96,15 @@ final class IncludeAllImportOption implements ImportOption {
 /// Excludes test files from the analysis scope.
 ///
 /// A file is excluded when it is under `/test/` or ends with `_test.dart`.
-final class ExcludeTestsImportOption implements PackageRelativeImportOption {
+final class ExcludeTestsImportOption implements PackageRelativeImportOption, DirectoryImportOption {
   /// Creates an option that excludes test files.
   const ExcludeTestsImportOption();
 
   @override
   String get cacheKey => 'exclude-tests';
+
+  @override
+  bool includesDirectory(String absolutePath) => normalizePath(absolutePath).split('/').last != 'test';
 
   @override
   bool includes(String absolutePath) => includesRelativePath(absolutePath);
@@ -88,7 +142,9 @@ final class IncludeLibraryImportOption implements PackageRelativeImportOption {
 final class ExcludeGeneratedDartImportOption implements ImportOption {
   /// Creates an option that excludes generated Dart files.
   ///
-  /// [additionalSuffixes] adds literal, case-sensitive suffixes to the defaults.
+  /// [additionalSuffixes] adds literal, case-sensitive suffixes to the defaults;
+  /// it does not replace them. For example, `.mapper.dart` excludes generated
+  /// mapper files. The list is copied and exposed as an immutable snapshot.
   /// Suffixes must be non-empty; checked on construction with assertions enabled.
   ExcludeGeneratedDartImportOption({List<String> additionalSuffixes = const []})
     : assert(!additionalSuffixes.contains(''), 'additionalSuffixes must not contain empty suffixes.'),
@@ -105,7 +161,7 @@ final class ExcludeGeneratedDartImportOption implements ImportOption {
     '.mocks.dart',
   ];
 
-  /// Extra file suffixes to exclude alongside the built-in generated suffixes.
+  /// Immutable additional suffixes excluded alongside the five built-in suffixes.
   final List<String> additionalSuffixes;
 
   @override
@@ -122,12 +178,19 @@ final class ExcludeGeneratedDartImportOption implements ImportOption {
 final class PathPredicateImportOption implements ImportOption {
   /// Creates a path predicate import option.
   ///
-  /// Supplying [cacheKey] is recommended when the importer cache is enabled.
+  /// [predicate] receives an absolute discovered file path and returns `true`
+  /// to retain it. It runs before parsing and combines with other filters by AND.
+  ///
+  /// [cacheKey] is an optional stable name for the predicate's behavior. Equal
+  /// keys permit snapshot reuse across different predicate function instances.
+  /// Without a key, function identity distinguishes predicates. Use different
+  /// keys when captured values change which files the predicate accepts.
   const PathPredicateImportOption(this.predicate, {String? cacheKey}) : _cacheKey = cacheKey;
 
   /// Function that decides whether an absolute path should be included.
   final bool Function(String absolutePath) predicate;
 
+  /// Explicit behavior key; null selects the predicate's function identity.
   final String? _cacheKey;
 
   @override

@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_location_queries.dart';
 
 /// Predicate-side DSL for declared constructor rules.
 extension ClassDeclareConstructorPredicateRules on ClassPredicateBuilder {
@@ -13,7 +12,7 @@ extension ClassDeclareConstructorPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'not declare constructor $name',
-        (item, _) => !_declaresConstructor(item, name),
+        (item, project) => !_declaresConstructor(item, name),
       ),
     );
   }
@@ -55,21 +54,21 @@ extension ClassDeclareConstructorPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for declared constructor rules.
 extension ClassDeclareConstructorShouldRules on ClassShouldBuilder {
   /// Requires matching classes to declare a constructor named [name].
-  HeimdallRule<CompilationUnitMember> declareConstructor({
+  HeimdallRule<HeimdallDeclaration> declareConstructor({
     String name = 'new',
   }) {
     return satisfy(_classShouldDeclareConstructor(name: name));
   }
 
   /// Requires matching classes to not declare a constructor named [name].
-  HeimdallRule<CompilationUnitMember> notDeclareConstructor({
+  HeimdallRule<HeimdallDeclaration> notDeclareConstructor({
     String name = 'new',
   }) {
     return satisfy(_classShouldNotDeclareConstructor(name: name));
   }
 
   /// Requires matching classes to declare every constructor in [names].
-  HeimdallRule<CompilationUnitMember> declareAllConstructors(
+  HeimdallRule<HeimdallDeclaration> declareAllConstructors(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -82,7 +81,7 @@ extension ClassDeclareConstructorShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to declare at least one constructor in [names].
-  HeimdallRule<CompilationUnitMember> declareAnyConstructor(
+  HeimdallRule<HeimdallDeclaration> declareAnyConstructor(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -95,7 +94,7 @@ extension ClassDeclareConstructorShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to declare none of the constructors in [names].
-  HeimdallRule<CompilationUnitMember> declareNoConstructors(
+  HeimdallRule<HeimdallDeclaration> declareNoConstructors(
     Iterable<String> names,
   ) {
     final nameList = names.toNonEmptyList('names');
@@ -108,10 +107,10 @@ extension ClassDeclareConstructorShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldDeclareConstructor({
+HeimdallCondition<HeimdallDeclaration> _classShouldDeclareConstructor({
   String name = 'new',
 }) {
-  return HeimdallCondition('declare constructor $name', (item, _) {
+  return HeimdallCondition('declare constructor $name', (item, project) {
     final findings = _declaresConstructor(item, name)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -130,13 +129,13 @@ HeimdallCondition<CompilationUnitMember> _classShouldDeclareConstructor({
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotDeclareConstructor({
+HeimdallCondition<HeimdallDeclaration> _classShouldNotDeclareConstructor({
   String name = 'new',
 }) {
-  return HeimdallCondition('not declare constructor $name', (item, _) {
+  return HeimdallCondition('not declare constructor $name', (item, project) {
     final findings = _matchingConstructors(item, name).map(
       (constructor) {
-        final location = constructorLocation(constructor);
+        final location = constructor.nameLocation;
         return HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: location.line,
@@ -154,17 +153,18 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotDeclareConstructor({
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDeclaresConstructor({
+HeimdallPredicate<HeimdallDeclaration> _classDeclaresConstructor({
   String name = 'new',
 }) {
   return HeimdallPredicate(
     'declare constructor $name',
-    (item, _) => _declaresConstructor(item, name),
+    (item, project) => _declaresConstructor(item, name),
   );
 }
 
-bool _declaresConstructor(CompilationUnitMember item, String name) {
-  if (item is ExtensionTypeDeclaration && (item.primaryConstructor.constructorName?.name.lexeme ?? 'new') == name) {
+bool _declaresConstructor(HeimdallDeclaration item, String name) {
+  if (item.node is ExtensionTypeDeclaration &&
+      ((item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.constructorName?.name.lexeme ?? 'new') == name) {
     return true;
   }
 
@@ -174,7 +174,7 @@ bool _declaresConstructor(CompilationUnitMember item, String name) {
 }
 
 Iterable<ConstructorDeclaration> _matchingConstructors(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   String name,
 ) {
   return item.constructors.where(

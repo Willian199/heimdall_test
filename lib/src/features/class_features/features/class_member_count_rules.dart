@@ -47,7 +47,7 @@ extension ClassMemberCountPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for class member-count rules.
 extension ClassMemberCountShouldRules on ClassShouldBuilder {
   /// Requires classes to declare exactly [count] members.
-  HeimdallRule<CompilationUnitMember> haveMemberCount(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMemberCount(int count) {
     return satisfy(
       declarationCondition(
         'have member count $count',
@@ -57,7 +57,7 @@ extension ClassMemberCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes not to declare exactly [count] members.
-  HeimdallRule<CompilationUnitMember> haveMemberCountOtherThan(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMemberCountOtherThan(int count) {
     return satisfy(
       declarationCondition(
         'not have member count $count',
@@ -67,7 +67,7 @@ extension ClassMemberCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes to declare more than [count] members.
-  HeimdallRule<CompilationUnitMember> haveMoreThanMembers(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMoreThanMembers(int count) {
     return satisfy(
       declarationCondition(
         'have more than $count members',
@@ -77,7 +77,7 @@ extension ClassMemberCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes to declare [count] or fewer members.
-  HeimdallRule<CompilationUnitMember> haveAtMostMembers(int count) {
+  HeimdallRule<HeimdallDeclaration> haveAtMostMembers(int count) {
     return satisfy(
       declarationCondition(
         'have at most $count members',

@@ -1,43 +1,131 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
-import 'package:analyzer/dart/ast/ast.dart';
-import 'package:heimdall_test/src/mapper/importer/dart_sdk_path.dart';
-import 'package:heimdall_test/src/mapper/importer/reference_import_options.dart';
+import 'package:heimdall_test/heimdall_test.dart';
+import 'package:meta/meta.dart';
+import 'package:path/path.dart' as p;
 
 /// One lazy SDK/package library reader owned by an imported project snapshot.
 ///
 /// Consultation ASTs and indexes remain here, separate from validation files,
-/// declarations, namespaces and dependency graphs. No transitive imports or
-/// exports are loaded implicitly. Analyzer sessions are disposed after parsing.
+/// declarations, namespaces and dependency graphs. The first content query
+/// prepares every configured library in one collection, then disposes it.
+/// Only parsed units remain in the snapshot; no live session is retained.
 final class ReferenceLibraryImporter {
   /// Creates a query-only importer in the package's analysis context.
-  ReferenceLibraryImporter(this._packageRoot, this.options);
+  /// [packageRoot] is the absolute directory used for package URI resolution;
+  /// [options] controls allowed libraries and the optional SDK directory. Contents
+  /// are read only when queried and remain associated with this snapshot.
+  ReferenceLibraryImporter(String packageRoot, this.options) : _packageRoot = packageRoot;
 
   final String _packageRoot;
+
+  late final String _contextPath = _analysisContextPath();
+
+  String _analysisContextPath() {
+    final metadata = p.join(_packageRoot, 'pubspec.yaml');
+    // A file retains package resolution without scanning nested package roots.
+    return File(metadata).existsSync() ? metadata : _packageRoot;
+  }
 
   /// Immutable allowlist used by this snapshot.
   final ReferenceImportOptions options;
 
   late final _libraries = <String, ReferenceLibrary>{};
+  Map<String, List<CompilationUnit>>? _units;
+
+  List<CompilationUnit> _parse(String uri) {
+    final units = _units ??= _prepare(uri);
+    return units[uri] ?? const [];
+  }
+
+  Map<String, List<CompilationUnit>> _prepare(String requestedUri) {
+    final batch = <String, List<CompilationUnit>>{};
+    AnalysisContextCollection? collection;
+    try {
+      collection = AnalysisContextCollection(
+        includedPaths: [_contextPath],
+        sdkPath: resolveDartSdkPath(Platform.resolvedExecutable, sdkPath: options.sdkPath),
+      );
+      final session = collection.contextFor(_contextPath).currentSession;
+      final pending = ListQueue<String>()
+        ..add(requestedUri)
+        ..addAll(options.sdkLibraries)
+        ..addAll(options.packageLibraries);
+      for (final package in options.packages) {
+        final path = session.uriConverter.uriToPath(Uri.parse('package:$package/'));
+        if (path == null || !Directory(path).existsSync()) {
+          continue;
+        }
+        final libraries = [
+          for (final file in Directory(path).listSync(recursive: true, followLinks: false).whereType<File>())
+            if (file.path.endsWith('.dart'))
+              Uri(
+                scheme: 'package',
+                pathSegments: [
+                  package,
+                  ...p.split(p.relative(file.path, from: path)),
+                ],
+              ).toString(),
+        ]..sort();
+        pending.addAll(libraries);
+      }
+      while (pending.isNotEmpty) {
+        final current = pending.removeFirst();
+        if (batch.containsKey(current)) {
+          continue;
+        }
+        final path = session.uriConverter.uriToPath(Uri.parse(current));
+        final parsed = path == null ? null : session.getParsedLibrary(path);
+        final units = batch[current] = parsed is ParsedLibraryResult
+            ? List<CompilationUnit>.unmodifiable([for (final unit in parsed.units) unit.unit])
+            : const [];
+        for (final directive in units.expand((unit) => unit.directives)) {
+          if (directive is ImportDirective || directive is ExportDirective) {
+            for (final target in (directive as UriBasedDirective).targetUris) {
+              final targetUri = Uri.tryParse(target);
+              if (targetUri == null) {
+                continue;
+              }
+              final resolved = Uri.parse(current).resolveUri(targetUri).toString();
+              if (options.allows(resolved)) {
+                pending.add(resolved);
+              }
+            }
+          }
+        }
+      }
+      // Publish one complete snapshot. Later queries, including disconnected
+      // libraries and missing URIs, never need another analysis collection.
+      return Map<String, List<CompilationUnit>>.unmodifiable(batch);
+    } finally {
+      unawaited(collection?.dispose());
+    }
+  }
 
   /// Returns a lazy handle to an allowed library, without reading it yet.
   ///
   /// Returns null for denied URIs. Allowed but unavailable libraries have no
   /// units. Those results are cached too; use a fresh project after changes.
+  /// [uri] is an exact `dart:` or `package:` library URI. Returning a handle
+  /// does not read source files or follow the library's imports and exports.
   ReferenceLibrary? library(String uri) {
     if (!options.allows(uri)) {
       return null;
     }
-    return _libraries.putIfAbsent(uri, () => ReferenceLibrary._(uri, _packageRoot, options.sdkPath));
+    return _libraries.putIfAbsent(uri, () => ReferenceLibrary._(uri, this));
   }
 
   /// Whether an allowed SDK type or its ancestors declares [member].
   ///
   /// Package homonyms cannot mask SDK types. This preserves the native-member
   /// lookup used by extension queries while sharing the library import/cache.
+  /// [type] is an unqualified class name and [member] is an instance member's
+  /// identifier. Checks written parent types in allowed SDK libraries, including
+  /// inherited `Object` members. Unknown types return false.
   bool hasSdkInstanceMember(String type, String member) {
     final visited = <String>{};
     bool visit(String name) {
@@ -61,43 +149,24 @@ final class ReferenceLibraryImporter {
 
 /// Parsed consultation library, identified by its full URI rather than a name.
 final class ReferenceLibrary {
-  ReferenceLibrary._(this.uri, this._packageRoot, this._sdkPath);
+  ReferenceLibrary._(this.uri, this.importer);
 
-  final String _packageRoot;
-  final String? _sdkPath;
+  /// Reader retaining the originating package's URI configuration and allowlist.
+  @internal
+  final ReferenceLibraryImporter importer;
 
   /// Library identity, including SDK library or package name and library path.
   final String uri;
 
   /// Parsed library and part units for future type-aware queries.
   /// These nodes have no Heimdall validation context attached.
-  late final List<CompilationUnit> units = _readUnits();
+  late final List<CompilationUnit> units = importer._parse(uri);
 
   /// Classes indexed once when this library is first consulted.
   late final Map<String, ReferenceType> types = Map.unmodifiable({
     for (final unit in units)
       for (final declaration in unit.declarations.whereType<ClassDeclaration>()) declaration.namePart.typeName.lexeme: ReferenceType._(declaration),
   });
-
-  List<CompilationUnit> _readUnits() {
-    final sdkPath = resolveDartSdkPath(Platform.resolvedExecutable, sdkPath: _sdkPath);
-    final collection = AnalysisContextCollection(includedPaths: [_packageRoot], sdkPath: sdkPath);
-    try {
-      final session = collection.contextFor(_packageRoot).currentSession;
-      final path = session.uriConverter.uriToPath(Uri.parse(uri));
-      if (path == null) {
-        return const [];
-      }
-      final parsed = session.getParsedLibrary(path);
-      if (parsed is! ParsedLibraryResult) {
-        return const [];
-      }
-      return List.unmodifiable([for (final unit in parsed.units) unit.unit]);
-    } finally {
-      // Parsing is synchronous; no analysis session survives in the snapshot.
-      unawaited(collection.dispose());
-    }
-  }
 }
 
 /// Preprocessed class metadata shared by consultation queries.

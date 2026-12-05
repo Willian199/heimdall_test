@@ -1,7 +1,7 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatHaveMixinEndingWithPredicateRules on MemberPredicateBuilder {
@@ -62,21 +62,21 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithPredicateRules on Member
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatHaveMixinEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that mix in a type whose name ends with [suffix].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWith(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWith(
     String suffix,
   ) {
     return beDeclaredInClassesThat(classMixesInTypeNameEndingWith(suffix));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatApplyMixinTypeNameEndingWith`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesThatApplyMixinTypeNameEndingWith(
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatApplyMixinTypeNameEndingWith(
     String suffix,
   ) {
     return satisfy(_memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameEndingWith(suffix));
   }
 
   /// Requires members to be declared in classes that mix in a type name ending with any suffix in [suffixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWithAnyOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWithAnyOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -89,7 +89,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithShouldRules on MemberSho
   }
 
   /// Requires members to be declared in classes that mix in type names ending with every suffix in [suffixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWithAllOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWithAllOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -102,7 +102,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithShouldRules on MemberSho
   }
 
   /// Requires members to be declared in classes that mix in no type name ending with [suffixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWithNoneOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWithNoneOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -115,22 +115,22 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithShouldRules on MemberSho
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameEndingWith(
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameEndingWith(
   String suffix,
 ) {
   final classPredicate = classMixesInTypeNameEndingWith(suffix);
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameEndingWith(
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameEndingWith(
   String suffix,
 ) {
   final classPredicate = classMixesInTypeNameEndingWith(suffix);
   return HeimdallPredicate(
     'not be declared in classes that have mixin type name ending with $suffix',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

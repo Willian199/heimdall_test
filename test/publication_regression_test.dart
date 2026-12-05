@@ -1,7 +1,7 @@
-import 'dart:io';
-
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:test/test.dart';
+
+import 'support/memory_freeze_store.dart';
 
 void main() {
   const importer = HeimdallFileImporter(useCache: false);
@@ -35,21 +35,13 @@ void main() {
     }
   });
 
-  test('freeze survives relocation and import-root changes while reporting new findings', () {
-    const storePath = '$fixture/freeze/heimdall_baseline_test.json';
-    final store = File(storePath);
-    if (store.existsSync()) {
-      store.deleteSync();
-    }
-    addTearDown(() {
-      if (store.existsSync()) {
-        store.deleteSync();
-      }
-    });
-    final rule = Heimdall.classes().should().beFinal().freeze(storePath: storePath);
+  test('freeze survives relocation and reports changed import roots and new findings', () {
+    final store = MemoryFreezeStore();
+    final rule = Heimdall.classes().should().beFinal().freeze(store: store);
     final original = importer.importPath('$fixture/freeze/original/lib');
     expect(rule.check(original).findings, hasLength(1));
-    expect(rule.check(importer.importPath('$fixture/freeze/copy')).findings, isEmpty);
+    expect(rule.check(importer.importPath('$fixture/freeze/copy/lib')).findings, isEmpty);
+    expect(rule.check(importer.importPath('$fixture/freeze/copy')).findings, hasLength(1));
     final changed = importer.importPath('$fixture/freeze/changed/lib');
     expect(rule.check(changed).findings, hasLength(1));
     expect(rule.check(changed).findings, hasLength(1));

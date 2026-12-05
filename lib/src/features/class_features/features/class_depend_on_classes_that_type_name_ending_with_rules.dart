@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/class_features/helpers/class_dependency_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_dependency_queries.dart';
 
 /// Predicate-side DSL for dependency target type name suffix rules.
 extension ClassDependOnClassesThatTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
@@ -19,20 +18,9 @@ extension ClassDependOnClassesThatTypeNameEndingWithPredicateRules on ClassPredi
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
-    final predicates = suffixList.map(_targetTypeNameEndsWith).toList();
     return satisfy(
       HeimdallPredicate.allOf(
-        [
-          HeimdallPredicate(
-            'depend on all classes with type name ending with ${suffixList.join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicates.every(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        suffixList.map(_targetTypeNameEndsWith).map(classDependsOnTarget),
         description: 'depend on all classes with type name ending with ${suffixList.join(', ')}',
       ),
     );
@@ -43,20 +31,9 @@ extension ClassDependOnClassesThatTypeNameEndingWithPredicateRules on ClassPredi
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
-    final predicates = suffixList.map(_targetTypeNameEndsWith).toList();
     return satisfy(
       HeimdallPredicate.anyOf(
-        [
-          HeimdallPredicate(
-            'depend on any class with type name ending with ${suffixList.join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicates.any(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        suffixList.map(_targetTypeNameEndsWith).map(classDependsOnTarget),
         description: 'depend on any class with type name ending with ${suffixList.join(', ')}',
       ),
     );
@@ -67,22 +44,9 @@ extension ClassDependOnClassesThatTypeNameEndingWithPredicateRules on ClassPredi
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
-    final predicates = suffixList.map(_targetTypeNameEndsWith).toList();
     return satisfy(
       HeimdallPredicate.noneOf(
-        [
-          HeimdallPredicate(
-            'depend on any class with type name ending with ${suffixList.join(', ')}',
-            (item, project) {
-              final dependencies = declarationDependenciesFrom(item, project);
-              return dependencies.any(
-                (dependency) => predicates.any(
-                  (predicate) => predicate.test(dependency.target, project),
-                ),
-              );
-            },
-          ),
-        ],
+        suffixList.map(_targetTypeNameEndsWith).map(classDependsOnTarget),
         description: 'depend on no class with type name ending with ${suffixList.join(', ')}',
       ),
     );
@@ -92,21 +56,21 @@ extension ClassDependOnClassesThatTypeNameEndingWithPredicateRules on ClassPredi
 /// Condition-side DSL for dependency target type name suffix rules.
 extension ClassDependOnClassesThatTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to depend on a class whose type name ends with [suffix].
-  HeimdallRule<CompilationUnitMember> dependOnClassesWithTypeNameEndingWith(
+  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeNameEndingWith(
     String suffix,
   ) {
     return satisfy(classShouldDependOnTarget(_targetTypeNameEndsWith(suffix)));
   }
 
   /// Requires matching classes to not depend on a class whose type name ends with [suffix].
-  HeimdallRule<CompilationUnitMember> notDependOnClassesWithTypeNameEndingWith(
+  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeNameEndingWith(
     String suffix,
   ) {
     return satisfy(classShouldNotDependOnTarget(_targetTypeNameEndsWith(suffix)));
   }
 
   /// Requires matching classes to depend on every target suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> dependOnAllClassesWithTypeNameEndingWith(
+  HeimdallRule<HeimdallDeclaration> dependOnAllClassesWithTypeNameEndingWith(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -119,7 +83,7 @@ extension ClassDependOnClassesThatTypeNameEndingWithShouldRules on ClassShouldBu
   }
 
   /// Requires matching classes to depend on at least one target suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> dependOnAnyClassesWithTypeNameEndingWith(
+  HeimdallRule<HeimdallDeclaration> dependOnAnyClassesWithTypeNameEndingWith(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -132,7 +96,7 @@ extension ClassDependOnClassesThatTypeNameEndingWithShouldRules on ClassShouldBu
   }
 
   /// Requires matching classes to depend on none of [suffixes].
-  HeimdallRule<CompilationUnitMember> dependOnNoClassesWithTypeNameEndingWith(
+  HeimdallRule<HeimdallDeclaration> dependOnNoClassesWithTypeNameEndingWith(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -145,7 +109,7 @@ extension ClassDependOnClassesThatTypeNameEndingWithShouldRules on ClassShouldBu
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _targetTypeNameEndsWith(
+HeimdallPredicate<HeimdallDeclaration> _targetTypeNameEndsWith(
   String suffix,
 ) {
   return HeimdallPredicate(

@@ -14,7 +14,7 @@ void main() {
       expect(project.parseErrors, isEmpty);
       final source = project.fileByRelativePath('features/a/consumer.dart')!;
       final directive = source.importDirectives.last;
-      expect(directive.resolvedTargets, hasLength(directive.targetUris.length));
+      expect(project.dependencyOf(directive).resolvedTargets, hasLength(directive.targetUris.length));
       final report = Heimdall.layers()
           .layer('A')
           .definedBy(['features/a/**'])

@@ -1,53 +1,48 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/core/rule_chain.dart';
 import 'package:heimdall_test/src/features/file_features/helpers/public_class_name_mismatch.dart';
 
 /// Fluent predicate builder for source-file rules.
 ///
 /// Each predicate narrows the files that the later condition chain will
 /// validate. The default selection is every imported file.
-final class FilePredicateBuilder implements HeimdallPredicateBuilder<HeimdallSourceFile, FilePredicateBuilder, FileShouldBuilder> {
+final class FilePredicateBuilder {
   /// Creates a file predicate builder.
   FilePredicateBuilder({required this.inverted});
 
   /// Whether generated rules should invert their final condition.
   final bool inverted;
-  HeimdallPredicate<HeimdallSourceFile> _predicate = alwaysFile;
-  bool _useOr = false;
-  bool _negateNext = false;
+  final _chain = PredicateChain<HeimdallSourceFile>(alwaysFile);
 
-  @override
+  /// Combines the next predicate with logical `and`.
   FilePredicateBuilder and() {
-    _useOr = false;
+    _chain.and();
     return this;
   }
 
-  @override
+  /// Combines the next predicate with logical `or`.
   FilePredicateBuilder or() {
-    _useOr = true;
+    _chain.or();
     return this;
   }
 
-  @override
+  /// Negates only the next predicate added to this chain.
   FilePredicateBuilder not() {
-    assert(!_negateNext, 'not() called twice in sequence');
-    _negateNext = true;
+    _chain.negate();
     return this;
   }
 
-  @override
+  /// Adds a custom predicate to the selection.
   FilePredicateBuilder satisfy(
     HeimdallPredicate<HeimdallSourceFile> predicate,
   ) {
-    final nextPredicate = _negateNext ? predicate.not() : predicate;
-    _predicate = _predicate == alwaysFile && !_useOr ? nextPredicate : (_useOr ? _predicate.or(nextPredicate) : _predicate.and(nextPredicate));
-    _useOr = false;
-    _negateNext = false;
+    _chain.add(predicate);
     return this;
   }
 
-  @override
+  /// Starts the condition chain for the selected files.
   FileShouldBuilder should() {
-    return FileShouldBuilder(predicate: _predicate, inverted: inverted);
+    return FileShouldBuilder(predicate: _chain.predicate, inverted: inverted);
   }
 
   /// Selects files that declare at most one public class.
@@ -60,7 +55,7 @@ final class FilePredicateBuilder implements HeimdallPredicateBuilder<HeimdallSou
   /// This is useful for policies such as "legacy path must not contain files".
   /// Call `.allowEmpty()` on the returned rule when absence is expected.
   HeimdallRule<HeimdallSourceFile> shouldNotExist() {
-    final filePredicate = _predicate;
+    final filePredicate = _chain.predicate;
     return HeimdallRule(
       descriptionPrefix: _fileRulePrefix(
         inverted: inverted,

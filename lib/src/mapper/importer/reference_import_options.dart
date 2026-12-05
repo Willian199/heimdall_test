@@ -2,23 +2,44 @@ import 'dart:convert';
 
 import 'package:path/path.dart' as p;
 
+abstract final class _RegexPatterns {
+  static final packageName = RegExp(r'^[a-z_][a-z0-9_]*$');
+}
+
 const _defaultSdkLibraries = ['dart:core', 'dart:async', 'dart:collection', 'dart:typed_data'];
 
 /// Allowlist for lazy, query-only library imports.
 ///
-/// These libraries never become validation subjects. Selecting a package permits
-/// queries for its libraries; it does not eagerly scan the package or implicitly
-/// permit its dependencies. Parts are read as part of their owning library.
+/// These libraries never become validation subjects. The first content query
+/// prepares the configured SDK libraries, exact package libraries and Dart files
+/// in selected packages together. Dependencies still require explicit permission.
+/// Parts are read as part of their owning library.
 final class ReferenceImportOptions {
   /// Creates an immutable allowlist. Library entries must be `dart:` or
   /// `package:` URIs; package entries are package names, not paths.
+  ///
+  /// [sdkLibraries] permits exact SDK library URIs. The default includes
+  /// `dart:core`, `dart:async`, `dart:collection` and `dart:typed_data`.
+  /// [packageLibraries] permits exact package library URIs, for example
+  /// `package:collection/collection.dart`; its default is empty.
+  /// [packages] permits every valid library URI within the named packages,
+  /// for example `collection`, and defaults to empty.
+  /// [sdkPath] optionally selects a Dart SDK directory. When omitted, the
+  /// reader locates the SDK from the running Dart or Flutter executable.
+  ///
+  /// Input collections are copied, deduplicated and made immutable. Malformed
+  /// URIs or package names throw [ArgumentError]. Permissions are checked for
+  /// each consulted import/export URI; allowing a facade alone does not permit
+  /// all of its dependencies.
   factory ReferenceImportOptions({
     Iterable<String> sdkLibraries = _defaultSdkLibraries,
     Iterable<String> packageLibraries = const [],
     Iterable<String> packages = const [],
     String? sdkPath,
   }) {
+    // Preserve SDK lookup priority while discarding duplicate library entries.
     final sdk = sdkLibraries.toSet().toList();
+    // Stable ordering gives equivalent package configurations identical keys.
     final libraries = packageLibraries.toSet().toList()..sort();
     final names = packages.toSet().toList()..sort();
     for (final value in sdk) {
@@ -32,7 +53,7 @@ final class ReferenceImportOptions {
       }
     }
     for (final name in names) {
-      if (!_packageName.hasMatch(name)) {
+      if (!_RegexPatterns.packageName.hasMatch(name)) {
         throw ArgumentError.value(name, 'packages', 'Expected a package name');
       }
     }
@@ -44,36 +65,45 @@ final class ReferenceImportOptions {
     );
   }
 
-  /// Preserves the SDK libraries used for native member queries by default.
+  /// Permits the four default SDK libraries and no package libraries.
+  ///
+  /// The SDK directory is detected only when a permitted source is first read.
   const ReferenceImportOptions.defaults() : sdkLibraries = _defaultSdkLibraries, packageLibraries = const [], packages = const [], sdkPath = null;
 
-  /// Disables all external library reading.
+  /// Disables SDK and package consultation without affecting project source files.
   const ReferenceImportOptions.none() : sdkLibraries = const [], packageLibraries = const [], packages = const [], sdkPath = null;
 
   const ReferenceImportOptions._({required this.sdkLibraries, required this.packageLibraries, required this.packages, required this.sdkPath});
 
-  static final _packageName = RegExp(r'^[a-z_][a-z0-9_]*$');
-
-  /// Exact SDK library URIs available for consultation.
+  /// Exact permitted `dart:` URIs, in query lookup order.
   final List<String> sdkLibraries;
 
-  /// Exact package library URIs available for consultation.
+  /// Exact permitted `package:` URIs, including each library's `.dart` path.
   final List<String> packageLibraries;
 
-  /// Packages whose libraries may be consulted on demand.
+  /// Package names whose libraries are prepared at the first content query.
   final List<String> packages;
 
-  /// Explicit Dart SDK directory, overriding automatic Dart/Flutter detection.
+  /// Explicit Dart SDK root directory, overriding automatic Dart/Flutter detection.
+  ///
+  /// The configurable factory stores an absolute normalized path. This is the
+  /// directory containing the SDK's `lib` folder, rather than the `dart` binary.
   final String? sdkPath;
 
-  /// Stable cache identity, independent of allowlist ordering and duplicates.
+  /// Import-cache key for this allowlist and SDK path.
+  ///
+  /// Equivalent sets of permissions share a key regardless of input ordering;
+  /// changing permissions or the SDK directory creates a separate snapshot.
   String get cacheKey {
     // Lookup order may prioritize common libraries; cache identity is unordered.
     final sdk = sdkLibraries.toList()..sort();
     return jsonEncode([sdk, packageLibraries, packages, sdkPath]);
   }
 
-  /// Whether [value] is a valid, explicitly permitted library URI.
+  /// Whether the library URI [value] is well-formed and permitted.
+  ///
+  /// SDK URIs require an exact entry. Package URIs match either an exact library
+  /// entry or a permitted package name. File URIs and malformed paths are denied.
   bool allows(String value) {
     if (_validLibrary(value, 'dart')) {
       return sdkLibraries.contains(value);
@@ -94,7 +124,7 @@ final class ReferenceImportOptions {
       return false;
     }
     return scheme == 'dart'
-        ? segments.length == 1 && RegExp(r'^[a-z_][a-z0-9_]*$').hasMatch(segments.single)
-        : segments.length > 1 && _packageName.hasMatch(segments.first) && segments.last.endsWith('.dart');
+        ? segments.length == 1 && _RegexPatterns.packageName.hasMatch(segments.single)
+        : segments.length > 1 && _RegexPatterns.packageName.hasMatch(segments.first) && segments.last.endsWith('.dart');
   }
 }

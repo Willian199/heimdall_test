@@ -1,240 +1,209 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/line_info.dart';
-import 'package:heimdall_test/src/features/queries/type_annotation_queries.dart';
-import 'package:heimdall_test/src/mapper/model/executable_ast_index.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_declaration.dart';
-import 'package:heimdall_test/src/mapper/model/member_relationship_index.dart';
-import 'package:heimdall_test/src/mapper/model/returned_constructor_parameter_index.dart';
+import 'package:heimdall_test/heimdall_test.dart';
 
-final _contexts = Expando<_MemberContext>('heimdall.memberContext');
+/// One imported member retaining its original analyzer node and declaration.
+/// Source context and lazy indexes belong to this object and its project.
+final class HeimdallMember {
+  /// Associates the original analyzer node with its imported declaration.
+  ///
+  /// [node] must be declared inside [declaration]. Source paths and line
+  /// information come from the declaration's file; neither is copied into the
+  /// AST. Prefer `project.memberOf(node)` to reuse the canonical member object.
+  HeimdallMember(this.node, this.declaration, {VariableDeclaration? variable})
+    : variable =
+          variable ??
+          (node is FieldDeclaration
+              ? node.fields.variables.length == 1
+                    ? node.fields.variables.single
+                    : throw ArgumentError('A multi-variable field requires an individual variable.')
+              : null) {
+    if (this.variable != null && (node is! FieldDeclaration || !(node as FieldDeclaration).fields.variables.contains(this.variable))) {
+      throw ArgumentError('The variable must belong to the supplied field declaration.');
+    }
+  }
 
-/// Adds Heimdall convenience metadata to [ClassMember].
-///
-/// The member remains the real analyzer node. This extension only exposes
-/// helpers for naming, modifiers, ownership, and source location.
-///
-/// Example:
-/// ```dart
-/// final mutableFields = declaration.members.where(
-///   (member) => member.isField && !member.isFinal,
-/// );
-/// ```
-extension HeimdallMember on ClassMember {
+  /// Original analyzer member node.
+  final ClassMember node;
+
+  /// Individual field variable, or null for methods and constructors.
+  /// The original shared [FieldDeclaration] remains available through [node].
+  final VariableDeclaration? variable;
+
+  /// Imported declaration and shared source file owning this member.
+  final HeimdallDeclaration declaration;
+
   /// Human-readable member name.
   ///
-  /// Multi-variable fields are returned as a comma-separated textual list.
-  String get name => _context.name;
+  /// Each variable in a field declaration has its own member and name.
+  String get name => variable?.name.lexeme ?? node.name;
 
   /// One-based line where the member starts.
   int get line => location.lineNumber;
 
   /// Analyzer source location where the member starts.
-  CharacterLocation get location => _context.location;
+  CharacterLocation get location => declaration.file.lineInfo.getLocation(variable?.name.offset ?? node.offset);
 
   /// Source location for [sourceOffset] inside the member file.
+  /// [sourceOffset] is zero-based within the whole file, not relative to this
+  /// member. The returned line and column are one-based.
   ({int line, int column}) sourceLocationAt(int sourceOffset) {
-    final location = _context.lineInfo.getLocation(sourceOffset);
+    final location = declaration.file.lineInfo.getLocation(sourceOffset);
     return (line: location.lineNumber, column: location.columnNumber);
   }
 
   /// Declaration that owns this member.
-  CompilationUnitMember get owner => _context.owner;
+  CompilationUnitMember get owner => declaration.node;
 
   /// Name of the declaration that owns this member.
   String get ownerName => owner.name;
 
   /// Absolute path of the source file.
-  String get sourcePath => _context.sourcePath;
+  String get sourcePath => declaration.sourcePath;
 
   /// Path relative to the imported root.
-  String get relativePath => _context.relativePath;
+  String get relativePath => declaration.relativePath;
 
   /// Textual method return type or field type, when available.
-  String? get type => _context.type;
+  String? get type => node.type;
 
   /// Parameters declared by executable members.
-  List<FormalParameter> get parameters => _context.parameters;
+  late final List<FormalParameter> parameters = node.parameters;
 
   /// AST roots that can contain executable references inside this member.
   /// Includes parameter defaults, constructor initializers, and bodies.
-  List<AstNode> get executableRoots => _context.executableRoots;
+  late final List<AstNode> executableRoots = variable == null ? node.executableRoots : [?variable!.initializer];
 
   /// Cached expressions in this member's executable roots.
-  List<Expression> get executableExpressions => _context.executableExpressions;
+  late final List<Expression> executableExpressions = ExecutableAstIndex(executableRoots).expressions;
 
   /// Cached names of this member's parameters.
-  Set<String> get parameterNames => _context.parameterNames;
+  late final Set<String> parameterNames = Set.unmodifiable(parameters.map((parameter) => parameter.name?.lexeme).whereType<String>());
 
   /// Direct field entries in returned list literals, excluding shadowed locals.
-  Set<String> get returnedListFieldNames => _context.returnedListFieldNames;
+  late final Set<String> returnedListFieldNames = _relationshipIndex?.returnedListFields ?? const {};
 
   /// Direct field names included in every returned list of this member.
-  Set<String> get returnedListFieldNamesInEveryReturn => _context.returnedListFieldNamesInEveryReturn;
+  late final Set<String> returnedListFieldNamesInEveryReturn = _relationshipIndex?.returnedListFieldsInEveryReturn ?? const {};
 
   /// Matching parameters forwarded to named arguments of a returned
   /// constructor in every return of this method.
-  Set<String> get forwardedConstructorFieldNames => _context.forwardedConstructorFieldNames;
+  late final Set<String> forwardedConstructorFieldNames = isMethod
+      ? ReturnedConstructorParameterIndex(executableRoots, owner: owner, parameterNames: parameterNames).fieldsUpdatedInEveryReturn
+      : const {};
 
-  /// `true` para [FieldDeclaration].
-  bool get isField => _context.isField;
+  late final MemberRelationshipIndex? _relationshipIndex = isMethod ? MemberRelationshipIndex(executableRoots) : null;
 
-  /// `true` para [MethodDeclaration].
-  bool get isMethod => _context.isMethod;
+  /// `true` for [FieldDeclaration].
+  bool get isField => node.isField;
 
-  /// `true` para [ConstructorDeclaration].
-  bool get isConstructor => _context.isConstructor;
+  /// `true` for [MethodDeclaration].
+  bool get isMethod => node.isMethod;
+
+  /// `true` for [ConstructorDeclaration].
+  bool get isConstructor => node.isConstructor;
 
   /// `true` for static fields or methods.
-  bool get isStatic => _context.isStatic;
+  bool get isStatic => node.isStatic;
 
   /// `true` for fields declared as `final`.
-  bool get isFinal => _context.isFinal;
+  bool get isFinal => node.isFinal;
 
   /// `true` for fields or constructors declared as `const`.
-  bool get isConst => _context.isConst;
+  bool get isConst => node.isConst;
 
   /// `true` for factory constructors.
-  bool get isFactory => _context.isFactory;
+  bool get isFactory => node.isFactory;
 
   /// Annotation type names declared on this member.
-  List<String> get annotations => _context.annotations;
+  late final List<String> annotations = node.annotations;
 
   /// Annotation nodes declared on this member.
-  List<Annotation> get annotationNodes => _context.annotationNodes;
+  late final List<Annotation> annotationNodes = node.annotationNodes;
 
   /// `true` when the name starts with `_`.
-  bool get isPrivate => _context.isPrivate;
+  bool get isPrivate => name.startsWith('_');
 
   /// `true` when the name does not start with `_`.
   bool get isPublic => !isPrivate;
+}
 
-  _MemberContext get _context {
-    final context = _contexts[this];
-    if (context == null) {
-      throw StateError('ClassMember has no Heimdall member context attached.');
+/// Syntax queries that work on parsed and consultation ASTs alike.
+extension HeimdallMemberSyntax on ClassMember {
+  /// Human-readable member name.
+  String get name => syntaxName;
+
+  /// Location of this member in its compilation unit.
+  CharacterLocation get location => (root as CompilationUnit).lineInfo.getLocation(offset);
+
+  /// One-based source line.
+  int get line => location.lineNumber;
+
+  /// Location for an offset in the same source file.
+  ({int line, int column}) sourceLocationAt(int sourceOffset) {
+    final location = (root as CompilationUnit).lineInfo.getLocation(sourceOffset);
+    return (line: location.lineNumber, column: location.columnNumber);
+  }
+
+  /// Enclosing top-level declaration.
+  /// Throws [StateError] if this node is detached from a declaration.
+  CompilationUnitMember get owner {
+    for (var ancestor = parent; ancestor != null; ancestor = ancestor.parent) {
+      if (ancestor is CompilationUnitMember) {
+        return ancestor;
+      }
     }
-    return context;
-  }
-}
-
-/// Attaches source context to a [ClassMember].
-///
-/// Called by the importer so [HeimdallMember.line] can point at the correct
-/// source line.
-void attachMemberContext({
-  required ClassMember node,
-  required CompilationUnitMember owner,
-  required String sourcePath,
-  required String relativePath,
-  required LineInfo lineInfo,
-}) {
-  if (_contexts[node] != null) {
-    throw StateError('ClassMember already has Heimdall member context attached.');
-  }
-  _contexts[node] = _MemberContext(
-    node: node,
-    owner: owner,
-    sourcePath: sourcePath,
-    relativePath: relativePath,
-    lineInfo: lineInfo,
-  );
-}
-
-final class _MemberContext {
-  _MemberContext({
-    required ClassMember node,
-    required this.owner,
-    required this.sourcePath,
-    required this.relativePath,
-    required this.lineInfo,
-  }) : name = _nameOf(node),
-       location = lineInfo.getLocation(node.offset),
-       type = _typeOf(node),
-       isField = node is FieldDeclaration,
-       isMethod = node is MethodDeclaration,
-       isConstructor = node is ConstructorDeclaration,
-       isStatic = node is FieldDeclaration ? node.isStatic : node is MethodDeclaration && node.isStatic,
-       isFinal = node is FieldDeclaration && node.fields.isFinal,
-       isConst = node is FieldDeclaration ? node.fields.isConst : node is ConstructorDeclaration && node.constKeyword != null,
-       isFactory = node is ConstructorDeclaration && node.factoryKeyword != null,
-       annotationNodes = List.unmodifiable(node.metadata),
-       parameters = List.unmodifiable(_parametersOf(node)),
-       executableRoots = List.unmodifiable(_executableRootsOf(node)) {
-    annotations = List.unmodifiable(
-      annotationNodes.map((annotation) => annotation.name.name),
-    );
-    isPrivate = name.startsWith('_');
+    throw StateError('ClassMember has no enclosing declaration.');
   }
 
-  final CompilationUnitMember owner;
-  final String sourcePath;
-  final String relativePath;
-  final LineInfo lineInfo;
-  final String name;
-  final CharacterLocation location;
-  final String? type;
-  final bool isField;
-  final bool isMethod;
-  final bool isConstructor;
-  final bool isStatic;
-  final bool isFinal;
-  final bool isConst;
-  final bool isFactory;
-  late final List<String> annotations;
-  final List<Annotation> annotationNodes;
-  final List<FormalParameter> parameters;
-  final List<AstNode> executableRoots;
-  late final List<Expression> executableExpressions = ExecutableAstIndex(executableRoots).expressions;
-  late final Set<String> parameterNames = Set.unmodifiable(parameters.map((parameter) => parameter.name?.lexeme).whereType<String>());
-  late final MemberRelationshipIndex? _relationshipIndex = isMethod ? MemberRelationshipIndex(executableRoots) : null;
-  late final Set<String> returnedListFieldNames = _relationshipIndex?.returnedListFields ?? const {};
-  late final Set<String> returnedListFieldNamesInEveryReturn = isMethod ? _relationshipIndex!.returnedListFieldsInEveryReturn : const {};
-  late final Set<String> forwardedConstructorFieldNames = isMethod
-      ? ReturnedConstructorParameterIndex(executableRoots, ownerName: owner.name, parameterNames: parameterNames).fieldsUpdatedInEveryReturn
-      : const {};
-  late final bool isPrivate;
-}
+  /// Owning declaration's name.
+  String get ownerName => owner.name;
 
-String _nameOf(ClassMember member) {
-  if (member is FieldDeclaration) {
-    return member.fields.variables.map((variable) => variable.name.lexeme).join(', ');
-  }
-  if (member is MethodDeclaration) {
-    return member.name.lexeme;
-  }
-  if (member is ConstructorDeclaration) {
-    return member.name?.lexeme ?? 'new';
-  }
-  return member.toSource().split(RegExp(r'\s+')).take(3).join(' ');
-}
+  /// Explicit return type or field type.
+  String? get type => explicitTypeName;
 
-String? _typeOf(ClassMember member) {
-  if (member is MethodDeclaration) {
-    return typeAnnotationName(member.returnType);
-  }
-  if (member is FieldDeclaration) {
-    return typeAnnotationName(member.fields.type);
-  }
-  return null;
-}
+  /// Parameters of an executable member.
+  List<FormalParameter> get parameters => List.unmodifiable(formalParameters);
 
-List<FormalParameter> _parametersOf(ClassMember member) {
-  return switch (member) {
-    MethodDeclaration(:final parameters) => parameters?.parameters ?? const <FormalParameter>[],
-    ConstructorDeclaration(:final parameters) => parameters.parameters,
-    _ => const <FormalParameter>[],
+  /// Roots containing executable references.
+  List<AstNode> get executableRoots => List.unmodifiable(executableSyntaxRoots);
+
+  /// Whether this is a field declaration.
+  bool get isField => this is FieldDeclaration;
+
+  /// Whether this is a method declaration.
+  bool get isMethod => this is MethodDeclaration;
+
+  /// Whether this is a constructor declaration.
+  bool get isConstructor => this is ConstructorDeclaration;
+
+  /// Whether this field or method is static.
+  bool get isStatic => switch (this) {
+    FieldDeclaration(:final isStatic) || MethodDeclaration(:final isStatic) => isStatic,
+    _ => false,
   };
-}
 
-List<AstNode> _executableRootsOf(ClassMember member) {
-  if (member is MethodDeclaration) {
-    return [?member.parameters, member.body];
-  }
-  if (member is ConstructorDeclaration) {
-    return [member.parameters, ...member.initializers, member.body];
-  }
-  if (member is FieldDeclaration) {
-    return member.fields.variables.map((variable) => variable.initializer).whereType<Expression>().toList();
-  }
-  return const [];
+  /// Whether this field is final.
+  bool get isFinal => this is FieldDeclaration && (this as FieldDeclaration).fields.isFinal;
+
+  /// Whether this field or constructor is const.
+  bool get isConst => switch (this) {
+    FieldDeclaration(:final fields) => fields.isConst,
+    ConstructorDeclaration(:final constKeyword) => constKeyword != null,
+    _ => false,
+  };
+
+  /// Whether this constructor is a factory.
+  bool get isFactory => this is ConstructorDeclaration && (this as ConstructorDeclaration).factoryKeyword != null;
+
+  /// Annotation type names.
+  List<String> get annotations => List.unmodifiable(metadata.map((annotation) => annotation.name.name));
+
+  /// Annotation nodes.
+  List<Annotation> get annotationNodes => List.unmodifiable(metadata);
+
+  /// Whether the member name starts with an underscore.
+  bool get isPrivate => name.startsWith('_');
+
+  /// Whether the member name is public.
+  bool get isPublic => !isPrivate;
 }

@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/mapper/importer/dart_sdk_path.dart';
 import 'package:test/test.dart';
 
 void main() {

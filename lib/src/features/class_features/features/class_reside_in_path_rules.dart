@@ -33,12 +33,12 @@ extension ClassResideInPathPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for declaration path rules.
 extension ClassResideInPathShouldRules on ClassShouldBuilder {
   /// Requires matching classes to reside in a path matching [pattern].
-  HeimdallRule<CompilationUnitMember> resideInPath(String pattern) {
+  HeimdallRule<HeimdallDeclaration> resideInPath(String pattern) {
     return satisfy(_classShouldResideInPath(pattern));
   }
 
   /// Requires matching classes to reside in at least one path matching [patterns].
-  HeimdallRule<CompilationUnitMember> resideInAnyPath(
+  HeimdallRule<HeimdallDeclaration> resideInAnyPath(
     Iterable<String> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -46,12 +46,13 @@ extension ClassResideInPathShouldRules on ClassShouldBuilder {
       HeimdallCondition.anyOf(
         patternList.map(_classShouldResideInPath),
         description: 'reside in any path ${patternList.join(', ')}',
+        failureMessage: (item) => '${item.name} should reside in any path ${patternList.join(', ')} (actual: ${item.relativePath})',
       ),
     );
   }
 
   /// Requires matching classes to reside in every path matching [patterns].
-  HeimdallRule<CompilationUnitMember> resideInAllPaths(
+  HeimdallRule<HeimdallDeclaration> resideInAllPaths(
     Iterable<String> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -64,17 +65,17 @@ extension ClassResideInPathShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classResideInPath(String pattern) {
+HeimdallPredicate<HeimdallDeclaration> _classResideInPath(String pattern) {
   return HeimdallPredicate(
     'reside in path $pattern',
-    (item, _) => pathMatches(item.relativePath, pattern),
+    (item, project) => pathMatches(item.relativePath, pattern),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldResideInPath(
+HeimdallCondition<HeimdallDeclaration> _classShouldResideInPath(
   String pattern,
 ) {
-  return HeimdallCondition('reside in path $pattern', (item, _) {
+  return HeimdallCondition('reside in path $pattern', (item, project) {
     final findings = pathMatches(item.relativePath, pattern)
         ? const <HeimdallValidationInfo>[]
         : [

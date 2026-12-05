@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/class_features/helpers/class_dependency_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_dependency_queries.dart';
+import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
 
 /// Predicate-side DSL for dependency target type name regex rules.
 extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredicateBuilder {
@@ -19,20 +19,9 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
-    final predicates = patternList.map(_targetTypeNameMatches).toList();
     return satisfy(
       HeimdallPredicate.allOf(
-        [
-          HeimdallPredicate(
-            'depend on all classes with type name matching ${patternList.join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicates.every(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        patternList.map(_targetTypeNameMatches).map(classDependsOnTarget),
         description: 'depend on all classes with type name matching ${patternList.join(', ')}',
       ),
     );
@@ -43,20 +32,9 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
-    final predicates = patternList.map(_targetTypeNameMatches).toList();
     return satisfy(
       HeimdallPredicate.anyOf(
-        [
-          HeimdallPredicate(
-            'depend on any class with type name matching ${patternList.join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicates.any(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        patternList.map(_targetTypeNameMatches).map(classDependsOnTarget),
         description: 'depend on any class with type name matching ${patternList.join(', ')}',
       ),
     );
@@ -67,22 +45,9 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
-    final predicates = patternList.map(_targetTypeNameMatches).toList();
     return satisfy(
       HeimdallPredicate.noneOf(
-        [
-          HeimdallPredicate(
-            'depend on any class with type name matching ${patternList.join(', ')}',
-            (item, project) {
-              final dependencies = declarationDependenciesFrom(item, project);
-              return dependencies.any(
-                (dependency) => predicates.any(
-                  (predicate) => predicate.test(dependency.target, project),
-                ),
-              );
-            },
-          ),
-        ],
+        patternList.map(_targetTypeNameMatches).map(classDependsOnTarget),
         description: 'depend on no class with type name matching ${patternList.join(', ')}',
       ),
     );
@@ -92,21 +57,21 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
 /// Condition-side DSL for dependency target type name regex rules.
 extension ClassDependOnClassesThatTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to depend on a class whose type name matches [pattern].
-  HeimdallRule<CompilationUnitMember> dependOnClassesWithTypeNameMatching(
+  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeNameMatching(
     RegExp pattern,
   ) {
     return satisfy(_classShouldDependOnTarget(_targetTypeNameMatches(pattern)));
   }
 
   /// Requires matching classes to not depend on a class whose type name matches [pattern].
-  HeimdallRule<CompilationUnitMember> notDependOnClassesWithTypeNameMatching(
+  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeNameMatching(
     RegExp pattern,
   ) {
     return satisfy(_classShouldNotDependOnTarget(_targetTypeNameMatches(pattern)));
   }
 
   /// Requires matching classes to depend on every target pattern in [patterns].
-  HeimdallRule<CompilationUnitMember> dependOnAllClassesWithTypeNameMatching(
+  HeimdallRule<HeimdallDeclaration> dependOnAllClassesWithTypeNameMatching(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -119,7 +84,7 @@ extension ClassDependOnClassesThatTypeNameMatchingShouldRules on ClassShouldBuil
   }
 
   /// Requires matching classes to depend on at least one target pattern in [patterns].
-  HeimdallRule<CompilationUnitMember> dependOnAnyClassesWithTypeNameMatching(
+  HeimdallRule<HeimdallDeclaration> dependOnAnyClassesWithTypeNameMatching(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -132,7 +97,7 @@ extension ClassDependOnClassesThatTypeNameMatchingShouldRules on ClassShouldBuil
   }
 
   /// Requires matching classes to depend on none of [patterns].
-  HeimdallRule<CompilationUnitMember> dependOnNoClassesWithTypeNameMatching(
+  HeimdallRule<HeimdallDeclaration> dependOnNoClassesWithTypeNameMatching(
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -145,8 +110,8 @@ extension ClassDependOnClassesThatTypeNameMatchingShouldRules on ClassShouldBuil
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldDependOnTarget(
-  HeimdallPredicate<CompilationUnitMember> targetPredicate,
+HeimdallCondition<HeimdallDeclaration> _classShouldDependOnTarget(
+  HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallCondition('depend on classes with type name that ${targetPredicate.description}', (item, project) {
     final dependency = declarationDependenciesFrom(
@@ -178,8 +143,8 @@ HeimdallCondition<CompilationUnitMember> _classShouldDependOnTarget(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotDependOnTarget(
-  HeimdallPredicate<CompilationUnitMember> targetPredicate,
+HeimdallCondition<HeimdallDeclaration> _classShouldNotDependOnTarget(
+  HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallCondition('not depend on classes with type name that ${targetPredicate.description}', (item, project) {
     final findings = declarationDependenciesFrom(item, project).where((dependency) => targetPredicate.test(dependency.target, project)).map((
@@ -202,11 +167,11 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotDependOnTarget(
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _targetTypeNameMatches(
+HeimdallPredicate<HeimdallDeclaration> _targetTypeNameMatches(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'matches ${pattern.pattern}',
-    (item, _) => pattern.hasMatch(item.name),
+    (item, project) => pattern.hasMatch(item.name),
   );
 }

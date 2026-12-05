@@ -4,7 +4,7 @@ import 'package:heimdall_test/heimdall_test.dart';
 ///
 /// This rule family evaluates `HeimdallProject.typeDeclarations`, which
 /// includes classes, enums, mixins, extensions, and extension types.
-final class ClassRules implements HeimdallRules<ClassPredicateBuilder, ClassShouldBuilder> {
+final class ClassRules {
   /// Creates a class rule entry point.
   const ClassRules({required this.inverted});
 
@@ -12,10 +12,8 @@ final class ClassRules implements HeimdallRules<ClassPredicateBuilder, ClassShou
   final bool inverted;
 
   /// Starts selecting type declarations with predicates.
-  @override
   ClassPredicateBuilder that() => ClassPredicateBuilder(inverted: inverted);
 
   /// Starts asserting conditions over all type declarations.
-  @override
-  ClassShouldBuilder should() => ClassPredicateBuilder(inverted: inverted).should();
+  ClassShouldBuilder should() => ClassShouldBuilder(predicate: ClassPredicateBuilder.alwaysClass, inverted: inverted);
 }

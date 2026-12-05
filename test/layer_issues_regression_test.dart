@@ -37,7 +37,7 @@ void main() {
       for (final file in project.files) {
         for (final directive in file.importDirectives) {
           expect(
-            directive.resolvedTargets,
+            project.dependencyOf(directive).resolvedTargets,
             hasLength(directive.targetUris.length),
             reason: 'Every fixture import branch must resolve: ${file.relativePath}',
           );

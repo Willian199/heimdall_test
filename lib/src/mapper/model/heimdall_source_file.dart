@@ -1,10 +1,5 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/line_info.dart';
-import 'package:heimdall_test/src/mapper/model/executable_ast_index.dart';
-import 'package:heimdall_test/src/mapper/model/flow_promotion_index.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_declaration.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_dependency.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/heimdall_test.dart';
 import 'package:meta/meta.dart';
 
 /// Dart source file imported by Heimdall.
@@ -18,7 +13,24 @@ import 'package:meta/meta.dart';
 /// print(file?.declarations.length);
 /// ```
 final class HeimdallSourceFile {
-  /// Creates a source file model from imported Dart source data.
+  /// Creates a source snapshot without reading or parsing a file.
+  ///
+  /// [absolutePath] is the normalized filesystem path; [relativePath] is relative
+  /// to the importer's scan root. [content] is the source used to create the
+  /// analyzer nodes in [directives] and [declarations]. [dependencies] contains
+  /// the import, export, part and part-of directives relevant to project queries.
+  /// [parseErrors] contains syntax diagnostics from that same parse.
+  ///
+  /// Supply [unit] to retain the complete AST and [lineInfo] to reuse the parser's
+  /// source map. Otherwise line information is derived lazily from [content].
+  /// [classMembers] optionally supplies a precomputed member list; when omitted,
+  /// members are collected lazily from the file's type declarations.
+  ///
+  /// [isResolved] means a caller supplied a semantically resolved [unit]; it
+  /// defaults to false and requires a non-null unit when true. Optional
+  /// [analysisDiagnostics] belong to that resolver, not the default parser.
+  /// Input lists are copied into unmodifiable lists; the AST nodes are shared.
+  /// [package] records this file's own package when scanning multiple packages.
   HeimdallSourceFile({
     required this.absolutePath,
     required this.relativePath,
@@ -29,6 +41,7 @@ final class HeimdallSourceFile {
     required List<HeimdallParseError> parseErrors,
     this.unit,
     this.isResolved = false,
+    this.package,
     List<HeimdallAnalysisDiagnostic> analysisDiagnostics = const [],
     List<ClassMember>? classMembers,
     LineInfo? lineInfo,
@@ -47,6 +60,10 @@ final class HeimdallSourceFile {
   /// Path relative to the imported root.
   final String relativePath;
 
+  /// Package owning this file, including when a scan contains nested packages.
+  /// Manual snapshots may omit it and use their project's package metadata.
+  final HeimdallPackage? package;
+
   /// Source text loaded by `HeimdallFileImporter`.
   final String content;
 
@@ -62,7 +79,9 @@ final class HeimdallSourceFile {
   /// Cached expressions belonging to one top-level declaration of this file.
   ///
   /// Reuses the same AST traversal as [expressions], including nested closures,
-  /// defaults, and metadata. A declaration outside this file returns no items.
+  /// defaults, and metadata. [declaration] must be one of the original nodes in
+  /// [declarations]; another file's node or a nested node returns an empty list.
+  /// Results are cached and unmodifiable.
   List<Expression> expressionsInDeclaration(CompilationUnitMember declaration) => _executableAstIndex.expressionsFor(declaration);
 
   /// Parsed compilation unit. Callers that supply a resolved unit must also
@@ -108,29 +127,47 @@ final class HeimdallSourceFile {
   ]);
 
   /// Imports using a `dart:` URI.
-  late final List<ImportDirective> dartImports = List.unmodifiable(importDirectives.where(_hasDartUri));
+  late final List<ImportDirective> dartImports = List.unmodifiable(importDirectives.where((value) => value.hasDartUri));
 
   /// Imports using a `package:` URI.
-  late final List<ImportDirective> packageImports = List.unmodifiable(importDirectives.where(_hasPackageUri));
+  late final List<ImportDirective> packageImports = List.unmodifiable(importDirectives.where((value) => value.hasPackageUri));
 
   /// Imports using a relative file URI.
-  late final List<ImportDirective> relativeImports = List.unmodifiable(importDirectives.where(_hasRelativeUri));
+  late final List<ImportDirective> relativeImports = List.unmodifiable(importDirectives.where((value) => value.hasRelativeUri));
 
   /// Relative imports that go to a parent directory.
-  late final List<ImportDirective> relativeUpwardImports = List.unmodifiable(relativeImports.where(_hasUpwardRelativeUri));
+  late final List<ImportDirective> relativeUpwardImports = List.unmodifiable(relativeImports.where((value) => value.hasUpwardRelativeUri));
 
   /// Relative imports that stay in the current directory.
-  late final List<ImportDirective> relativeSameDirectoryImports = List.unmodifiable(relativeImports.where(_hasSameDirectoryRelativeUri));
+  late final List<ImportDirective> relativeSameDirectoryImports = List.unmodifiable(
+    relativeImports.where((value) => value.hasSameDirectoryRelativeUri),
+  );
 
   /// Imports resolved to an imported local file.
-  late final List<ImportDirective> resolvedImports = List.unmodifiable(importDirectives.where((directive) => directive.targetFiles.isNotEmpty));
+  ///
+  /// [project] supplies this snapshot's URI resolution. A directive qualifies
+  /// when any primary or conditional branch resolves to an imported file. The
+  /// unmodifiable result can overlap [unresolvedLocalImports] and [externalImports].
+  List<ImportDirective> resolvedImports(HeimdallProject project) =>
+      List.unmodifiable(importDirectives.where((directive) => project.dependencyOf(directive).targetFiles.isNotEmpty));
 
   /// Relative or package imports that were not resolved to an imported file.
-  late final List<ImportDirective> unresolvedLocalImports = List.unmodifiable(importDirectives.where(_isUnresolvedLocalDirective));
+  ///
+  /// [project] supplies the source set and package identity. Any unresolved local
+  /// branch is sufficient, even when another branch resolves successfully.
+  /// SDK imports are excluded. The returned list is unmodifiable.
+  List<ImportDirective> unresolvedLocalImports(HeimdallProject project) =>
+      List.unmodifiable(importDirectives.where((directive) => directive.isUnresolvedLocalDirective(project)));
 
   /// Imports that point outside the imported source set.
-  late final List<ImportDirective> externalImports = List.unmodifiable(
-    importDirectives.where((directive) => directive.targetUris.any((uri) => !directive.resolvedTargets.any((target) => target.uri == uri))),
+  ///
+  /// [project] supplies resolved targets. Any branch without an imported target
+  /// qualifies, including SDK and external package URIs. A directive may also
+  /// appear in [resolvedImports]. The returned list is unmodifiable.
+  List<ImportDirective> externalImports(HeimdallProject project) => List.unmodifiable(
+    importDirectives.where(
+      (directive) => directive.targetUris.any((uri) => !project.dependencyOf(directive).resolvedTargets.any((target) => target.uri == uri)),
+    ),
   );
 
   /// Imports with `deferred` loading.
@@ -143,33 +180,55 @@ final class HeimdallSourceFile {
   late final List<ImportDirective> combinatorImports = List.unmodifiable(importDirectives.where((directive) => directive.combinators.isNotEmpty));
 
   /// Exports using a `dart:` URI.
-  late final List<ExportDirective> dartExports = List.unmodifiable(exportDirectives.where(_hasDartUri));
+  late final List<ExportDirective> dartExports = List.unmodifiable(exportDirectives.where((value) => value.hasDartUri));
 
   /// Exports using a `package:` URI.
-  late final List<ExportDirective> packageExports = List.unmodifiable(exportDirectives.where(_hasPackageUri));
+  late final List<ExportDirective> packageExports = List.unmodifiable(exportDirectives.where((value) => value.hasPackageUri));
 
   /// Exports using a relative file URI.
-  late final List<ExportDirective> relativeExports = List.unmodifiable(exportDirectives.where(_hasRelativeUri));
+  late final List<ExportDirective> relativeExports = List.unmodifiable(exportDirectives.where((value) => value.hasRelativeUri));
 
   /// Exports resolved to an imported local file.
-  late final List<ExportDirective> resolvedExports = List.unmodifiable(exportDirectives.where((directive) => directive.targetFiles.isNotEmpty));
+  ///
+  /// Uses [project]'s resolved targets and includes directives with at least one
+  /// imported URI branch. Returns an unmodifiable list.
+  List<ExportDirective> resolvedExports(HeimdallProject project) =>
+      List.unmodifiable(exportDirectives.where((directive) => project.dependencyOf(directive).targetFiles.isNotEmpty));
 
   /// Relative or package exports that were not resolved to an imported file.
-  late final List<ExportDirective> unresolvedLocalExports = List.unmodifiable(exportDirectives.where(_isUnresolvedLocalDirective));
+  ///
+  /// Uses [project]'s source set. Includes a directive if any local URI branch is
+  /// unresolved, even when another resolves. Returns an unmodifiable list.
+  List<ExportDirective> unresolvedLocalExports(HeimdallProject project) =>
+      List.unmodifiable(exportDirectives.where((directive) => directive.isUnresolvedLocalDirective(project)));
 
   /// Exports that point outside the imported source set.
-  late final List<ExportDirective> externalExports = List.unmodifiable(
-    exportDirectives.where((directive) => directive.targetUris.any((uri) => !directive.resolvedTargets.any((target) => target.uri == uri))),
+  ///
+  /// Uses [project]'s resolved targets. Includes a directive if any URI branch
+  /// lacks an imported target; this can overlap [resolvedExports]. Returns an
+  /// unmodifiable list.
+  List<ExportDirective> externalExports(HeimdallProject project) => List.unmodifiable(
+    exportDirectives.where(
+      (directive) => directive.targetUris.any((uri) => !project.dependencyOf(directive).resolvedTargets.any((target) => target.uri == uri)),
+    ),
   );
 
   /// Exports with `show` or `hide` combinators.
   late final List<ExportDirective> combinatorExports = List.unmodifiable(exportDirectives.where((directive) => directive.combinators.isNotEmpty));
 
   /// Part directives resolved to imported part files.
-  late final List<PartDirective> resolvedParts = List.unmodifiable(partDirectives.where((directive) => directive.targetFiles.isNotEmpty));
+  ///
+  /// [project] supplies the imported source set. Files outside that snapshot are
+  /// excluded even if their URI has a local path. Returns an unmodifiable list.
+  List<PartDirective> resolvedParts(HeimdallProject project) =>
+      List.unmodifiable(partDirectives.where((directive) => project.dependencyOf(directive).targetFiles.isNotEmpty));
 
   /// Part directives not resolved to imported part files.
-  late final List<PartDirective> unresolvedParts = List.unmodifiable(partDirectives.where((directive) => directive.targetFiles.isEmpty));
+  ///
+  /// [project] supplies the imported source set. Returns an unmodifiable list
+  /// of directives whose target is unavailable in that snapshot.
+  List<PartDirective> unresolvedParts(HeimdallProject project) =>
+      List.unmodifiable(partDirectives.where((directive) => project.dependencyOf(directive).targetFiles.isEmpty));
 
   /// URI branches from the cached import, export, part and part-of collections.
   ///
@@ -317,12 +376,12 @@ final class HeimdallSourceFile {
 
   /// Individual public top-level variables declared in this file.
   late final List<VariableDeclaration> publicTopLevelVariableDeclarations = List.unmodifiable([
-    for (final declaration in topLevelVariables) ...declaration.variables.variables.where(_isPublicVariable),
+    for (final declaration in topLevelVariables) ...declaration.variables.variables.where((value) => value.isPublicDeclaration),
   ]);
 
   /// Individual private top-level variables declared in this file.
   late final List<VariableDeclaration> privateTopLevelVariableDeclarations = List.unmodifiable([
-    for (final declaration in topLevelVariables) ...declaration.variables.variables.where(_isPrivateVariable),
+    for (final declaration in topLevelVariables) ...declaration.variables.variables.where((value) => value.isPrivateDeclaration),
   ]);
 
   /// Top-level declarations that have annotations.
@@ -373,23 +432,27 @@ final class HeimdallSourceFile {
   ///
   /// For multi-variable declarations, prefer [publicFieldVariables] and
   /// [privateFieldVariables] when a rule needs per-field visibility.
-  late final List<FieldDeclaration> publicFields = List.unmodifiable(fields.where((field) => field.fields.variables.any(_isPublicVariable)));
+  late final List<FieldDeclaration> publicFields = List.unmodifiable(
+    fields.where((field) => field.fields.variables.any((value) => value.isPublicDeclaration)),
+  );
 
   /// Private field declarations in this file.
   ///
   /// A declaration with both public and private variables appears in both
   /// [publicFields] and [privateFields]. Use [publicFieldVariables] and
   /// [privateFieldVariables] for exact per-field checks.
-  late final List<FieldDeclaration> privateFields = List.unmodifiable(fields.where((field) => field.fields.variables.any(_isPrivateVariable)));
+  late final List<FieldDeclaration> privateFields = List.unmodifiable(
+    fields.where((field) => field.fields.variables.any((value) => value.isPrivateDeclaration)),
+  );
 
   /// Individual public field variables in this file.
   late final List<VariableDeclaration> publicFieldVariables = List.unmodifiable([
-    for (final field in fields) ...field.fields.variables.where(_isPublicVariable),
+    for (final field in fields) ...field.fields.variables.where((value) => value.isPublicDeclaration),
   ]);
 
   /// Individual private field variables in this file.
   late final List<VariableDeclaration> privateFieldVariables = List.unmodifiable([
-    for (final field in fields) ...field.fields.variables.where(_isPrivateVariable),
+    for (final field in fields) ...field.fields.variables.where((value) => value.isPrivateDeclaration),
   ]);
 
   /// Static field declarations in this file.
@@ -419,10 +482,10 @@ final class HeimdallSourceFile {
   ]);
 
   /// Public constructor declarations in this file.
-  late final List<ConstructorDeclaration> publicConstructors = List.unmodifiable(constructors.where(_isPublicConstructor));
+  late final List<ConstructorDeclaration> publicConstructors = List.unmodifiable(constructors.where((value) => value.isPublicConstructor));
 
   /// Private constructor declarations in this file.
-  late final List<ConstructorDeclaration> privateConstructors = List.unmodifiable(constructors.where(_isPrivateConstructor));
+  late final List<ConstructorDeclaration> privateConstructors = List.unmodifiable(constructors.where((value) => value.isPrivateConstructor));
 
   /// Const constructor declarations in this file.
   late final List<ConstructorDeclaration> constConstructors = List.unmodifiable(
@@ -441,9 +504,12 @@ final class HeimdallSourceFile {
   final List<Directive> dependencies;
 
   /// Dependency directives resolved to imported local files.
-  late final List<Directive> resolvedDependencies = List.unmodifiable(
-    dependencies.where((directive) => directive.targetFiles.isNotEmpty),
-  );
+  ///
+  /// Uses [project]'s resolution of [dependencies]. At least one URI branch must
+  /// target an imported file. The result is unmodifiable and includes resolved
+  /// part-of directives, which describe ownership rather than reverse imports.
+  List<Directive> resolvedDependencies(HeimdallProject project) =>
+      List.unmodifiable(dependencies.where((directive) => project.dependencyOf(directive).targetFiles.isNotEmpty));
 
   /// Parse errors, when the analyzer reported any.
   final List<HeimdallParseError> parseErrors;
@@ -456,6 +522,9 @@ final class HeimdallSourceFile {
   bool get hasErrors => parseErrors.isNotEmpty;
 
   /// Returns the one-based line and column for [offset] inside this file.
+  ///
+  /// [offset] is a zero-based source offset, clamped to `0..content.length`.
+  /// Unlike URI resolution queries, this only needs the source snapshot.
   CharacterLocation sourceLocationAt(int offset) {
     return lineInfo.getLocation(offset.clamp(0, content.length));
   }
@@ -501,63 +570,6 @@ final class HeimdallSourceUri {
   /// Whether the URI belongs to a part or part-of directive.
   bool get isPart => directive is PartDirective || directive is PartOfDirective;
 }
-
-bool _hasDartUri(UriBasedDirective directive) => directive.targetUris.any((uri) => uri._uriKind == _DirectiveUriKind.dart);
-
-bool _hasPackageUri(UriBasedDirective directive) => directive.targetUris.any((uri) => uri._uriKind == _DirectiveUriKind.package);
-
-bool _hasRelativeUri(UriBasedDirective directive) => directive.targetUris.any((uri) => uri._uriKind == _DirectiveUriKind.relative);
-
-bool _hasUpwardRelativeUri(UriBasedDirective directive) {
-  return directive.targetUris.any(
-    (uri) => uri == '..' || uri.startsWith('../') || uri.contains('/../'),
-  );
-}
-
-bool _hasSameDirectoryRelativeUri(UriBasedDirective directive) {
-  return directive.targetUris.any((uri) {
-    if (Uri.tryParse(uri)?.hasScheme != false || uri == '..' || uri.startsWith('../') || uri.contains('/../')) {
-      return false;
-    }
-    if (!uri.contains('/')) {
-      return true;
-    }
-    return uri.startsWith('./') && !uri.substring(2).contains('/');
-  });
-}
-
-bool _isUnresolvedLocalDirective(UriBasedDirective directive) {
-  return directive.targetUris.any(
-    (uri) =>
-        (uri._uriKind == _DirectiveUriKind.relative || uri._uriKind == _DirectiveUriKind.package) &&
-        !directive.resolvedTargets.any((target) => target.uri == uri),
-  );
-}
-
-enum _DirectiveUriKind { dart, package, relative, other }
-
-extension _StringUriKind on String {
-  _DirectiveUriKind get _uriKind {
-    if (startsWith('dart:')) {
-      return _DirectiveUriKind.dart;
-    }
-    if (startsWith('package:')) {
-      return _DirectiveUriKind.package;
-    }
-    if (Uri.tryParse(this)?.hasScheme == false) {
-      return _DirectiveUriKind.relative;
-    }
-    return _DirectiveUriKind.other;
-  }
-}
-
-bool _isPublicVariable(VariableDeclaration variable) => !variable.name.lexeme.startsWith('_');
-
-bool _isPrivateVariable(VariableDeclaration variable) => variable.name.lexeme.startsWith('_');
-
-bool _isPublicConstructor(ConstructorDeclaration constructor) => !_isPrivateConstructor(constructor);
-
-bool _isPrivateConstructor(ConstructorDeclaration constructor) => constructor.name?.lexeme.startsWith('_') ?? false;
 
 /// Parse diagnostic captured while importing a Dart file.
 final class HeimdallParseError {

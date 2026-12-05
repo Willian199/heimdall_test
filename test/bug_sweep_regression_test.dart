@@ -8,7 +8,7 @@ void main() {
   setUpAll(() => expect(project.parseErrors, isEmpty, reason: project.parseErrors.join('\n')));
 
   group('public signature inference through imported declarations', () {
-    final report = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'imported_signatures.dart').check(project);
+    final report = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/imported_signatures.dart').check(project);
     final messages = report.findings.map((finding) => finding.message).toList();
 
     for (final declaration in [
@@ -80,7 +80,7 @@ void main() {
   });
 
   test('import visibility and lexical shadowing do not introduce dynamic', () {
-    expect(Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'imported_controls.dart').check(project).findings, isEmpty);
+    expect(Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/imported_controls.dart').check(project).findings, isEmpty);
   });
 
   group('record types can be selected by the declared type rules', () {
@@ -128,7 +128,7 @@ void main() {
   });
 
   group('dynamic comparisons do not infer a dynamic public return', () {
-    final report = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'signature_binary_ops.dart').check(project);
+    final report = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/signature_binary_ops.dart').check(project);
     for (final declaration in [
       'binaryEqualNull',
       'binaryEqualInt',

@@ -248,7 +248,7 @@ final class ReferenceTypeLookup {
     while (changed.isNotEmpty) {
       final target = changed.removeFirst();
       queued.remove(target);
-      for (final edge in dependents[target] ?? const []) {
+      for (final edge in dependents[target] ?? const <({ReferenceLibrary library, ExportDirective directive})>[]) {
         var added = false;
         for (final entry in namespaces[target]!.entries) {
           if (localNames[edge.library]!.contains(entry.key) || !_allows(edge.directive.combinators, entry.key)) {

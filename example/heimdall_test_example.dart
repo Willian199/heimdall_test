@@ -1,8 +1,9 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:test/test.dart';
 
-// Run from the package root:
+// This suite checks Heimdall's own lib/ tree. Run from the repository root:
 // dart test example/heimdall_test_example.dart
+// Expected result: all 8 tests pass.
 
 abstract final class _RegexPatterns {
   static final pascalCase = RegExp(r'^[A-Z][A-Za-z0-9]*$');
@@ -26,15 +27,15 @@ void main() {
       Heimdall.code().shouldNotImportDartMirrors().check(project).assertNoFindings();
     });
 
-    test('uses package URIs for imports', () {
+    test('rejects relative import URIs', () {
       Heimdall.code().preferPackageImports().check(project).assertNoFindings();
     });
 
-    test('keeps public library signatures free of dynamic', () {
+    test('checks public signatures under lib/src/library for dynamic', () {
       Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'src/library/**').check(project).assertNoFindings();
     });
 
-    test('public entrypoint exports only package API entrypoints', () {
+    test('limits export URIs written in lib/heimdall_test.dart', () {
       Heimdall.code()
           .barrelFilesShouldOnlyExport(
             barrelPattern: 'heimdall_test.dart',
@@ -48,83 +49,42 @@ void main() {
       Heimdall.dependencies().noFilesShouldDependOnUpperDirectories().check(project).assertNoFindings();
     });
 
-    test('uses PascalCase for public types under src', () {
+    test('public type names under lib/src start uppercase and contain only ASCII letters and digits', () {
       Heimdall.classes()
           .that()
           .resideInPath('src/**')
           .and()
           .arePublic()
           .should()
-          .satisfy(_havePascalCaseName())
-          .as('public types should use PascalCase')
+          .haveTypeNameMatching(_RegexPatterns.pascalCase)
           .check(project)
           .assertNoFindings();
     });
 
     test('keeps source layers depending in the expected direction', () {
-      // Every defined layer must match imported files. A missing path produces
-      // a finding alongside dependency violations. For an optional layer, use
-      // .layer('Optional').allowEmpty().definedBy(['optional/**']).
-      // Register each name once, combining its patterns in one definedBy call.
+      // Paths are relative to lib/. Each layer needs at least one matching file.
+      // An allowed list includes the source layer when internal access is allowed.
+      // dart format off
       Heimdall.layers()
-          .layer('Public')
-          .definedBy(['*.dart'])
-          .layer('Core')
-          .definedBy(['src/core.dart', 'src/core/**', 'src/mapper/**'])
-          .layer('Features')
-          .definedBy(['src/features/**'])
-          .layer('Util')
-          .definedBy(['src/util/**'])
-          .layer('Dsl')
-          .definedBy(['src/heimdall.dart'])
-          .layer('Library')
-          .definedBy(['src/library_rules.dart', 'src/library/**'])
-          .layer('Plugins')
-          .definedBy(['src/plugins.dart'])
-          .whereLayer('Public')
-          .mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Plugins', 'Features'])
-          .whereLayer('Core')
-          .mayOnlyAccessLayers(['Core', 'Dsl', 'Features', 'Util'])
-          .whereLayer('Features')
-          .mayOnlyAccessLayers(['Core', 'Dsl', 'Features', 'Util'])
-          .whereLayer('Util')
-          .mayOnlyAccessLayers(['Core', 'Util'])
-          .whereLayer('Dsl')
-          .mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Features', 'Util'])
-          .whereLayer('Library')
-          .mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Features', 'Util'])
-          .whereLayer('Plugins')
-          .mayOnlyAccessLayers(['Core'])
+          .layer('Public').definedBy(['*.dart'])
+          .layer('Core').definedBy(['src/core.dart', 'src/core/**', 'src/mapper/**'])
+          .layer('Features').definedBy(['src/features/**'])
+          .layer('Util').definedBy(['src/util/**'])
+          .layer('Dsl').definedBy(['src/heimdall.dart'])
+          .layer('Library').definedBy(['src/library_rules.dart', 'src/library/**'])
+          .layer('Plugins').definedBy(['src/plugins.dart'])
+          .whereLayer('Public').mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Plugins', 'Features'])
+          .whereLayer('Core').mayOnlyAccessLayers(['Core', 'Dsl', 'Features', 'Util'])
+          .whereLayer('Features').mayOnlyAccessLayers(['Core', 'Dsl', 'Features', 'Util'])
+          .whereLayer('Util').mayOnlyAccessLayers(['Core', 'Util'])
+          .whereLayer('Dsl').mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Features', 'Util'])
+          .whereLayer('Library').mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Features', 'Util'])
+          .whereLayer('Plugins').mayOnlyAccessLayers(['Core'])
           .asRule()
           .as('package source layers')
           .check(project)
           .assertNoFindings();
+      // dart format on
     });
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _havePascalCaseName() {
-  return HeimdallCondition('have PascalCase names', (item, project) {
-    if (_RegexPatterns.pascalCase.hasMatch(item.name)) {
-      return HeimdallFindings(
-        subject: item,
-        passed: true,
-      );
-    }
-
-    final location = item.location;
-
-    return HeimdallFindings(
-      subject: item,
-      passed: false,
-      findings: [
-        HeimdallValidationInfo(
-          filePath: item.sourcePath,
-          line: location.lineNumber,
-          column: location.columnNumber,
-          message: '${item.name} should use PascalCase',
-        ),
-      ],
-    );
   });
 }

@@ -122,7 +122,9 @@ final class FreezeIdentityResolver {
       symbols.add(custom!.symbolId!);
     } else {
       for (AstNode? current = node; current != null; current = current.parent) {
-        final name = _symbol(current);
+        // A field variable is the symbol. Its siblings do not participate in
+        // its identity, even though they share the original field AST node.
+        final name = current is FieldDeclaration && node is VariableDeclaration ? null : _symbol(current);
         if (name != null) {
           symbols.add(name);
         } else if (current is ExtensionDeclaration && current.name == null) {
@@ -130,7 +132,7 @@ final class FreezeIdentityResolver {
         }
       }
     }
-    final isDeclaration = node is CompilationUnitMember || node is ClassMember;
+    final isDeclaration = node is CompilationUnitMember || node is ClassMember || node is VariableDeclaration;
     if (symbols.isEmpty && node is! Directive) {
       return null;
     }
@@ -314,7 +316,8 @@ final class _FreezeSyntaxIndex {
       }
     }
     while (node != null && node is! CompilationUnit) {
-      if (node is CompilationUnitMember ||
+      if (node is VariableDeclaration ||
+          node is CompilationUnitMember ||
           node is ClassMember ||
           node is Directive ||
           node is Statement ||

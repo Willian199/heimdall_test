@@ -10,6 +10,8 @@ The importer caches entire projects by import root and option keys. It does not 
 
 ## Project and file collections
 
+AST collections such as `project.fields` and `file.classMembers` preserve original syntax nodes. Rule subjects are individual `HeimdallMember` values: use `project.membersOf(node)` to enumerate each variable of a shared field declaration. `project.memberOf(node, variable: variable)` reuses the canonical member for that variable; omitting the variable for a multi-variable field throws `ArgumentError`.
+
 `HeimdallProject` aggregates many of the per-file collections below. Prefer a project collection for project-wide queries and a `HeimdallSourceFile` collection for per-file rules.
 
 | Need | Existing data |

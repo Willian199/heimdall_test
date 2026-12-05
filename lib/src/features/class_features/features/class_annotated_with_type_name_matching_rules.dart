@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/extension/annotation_extension.dart';
 
 /// Predicate-side DSL for annotation type name regex rules.
 extension ClassAnnotatedWithTypeNameMatchingPredicateRules on ClassPredicateBuilder {
@@ -12,7 +13,7 @@ extension ClassAnnotatedWithTypeNameMatchingPredicateRules on ClassPredicateBuil
     return satisfy(
       HeimdallPredicate(
         'are not annotated with type name matching ${pattern.pattern}',
-        (item, project) => !item.annotations.any(pattern.hasMatch),
+        (item, project) => !item.annotationNodes.expand((node) => node.typeNames(project, item.node)).any(pattern.hasMatch),
       ),
     );
   }
@@ -118,7 +119,7 @@ HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameMatching(
 ) {
   return HeimdallPredicate(
     'are annotated with type name matching ${pattern.pattern}',
-    (item, project) => item.annotations.any(pattern.hasMatch),
+    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.node)).any(pattern.hasMatch),
   );
 }
 
@@ -129,7 +130,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWithTypeNameMatchi
     item,
     project,
   ) {
-    final matchingAnnotation = _matchingAnnotations(item, pattern).firstOrNull;
+    final matchingAnnotation = _matchingAnnotations(item, pattern, project).firstOrNull;
     final findings = <HeimdallValidationInfo>[];
     if (matchingAnnotation != null) {
       final location = item.sourceLocationAt(matchingAnnotation.offset);
@@ -165,7 +166,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWithTypeNameMat
     item,
     project,
   ) {
-    final findings = _matchingAnnotations(item, pattern).map(
+    final findings = _matchingAnnotations(item, pattern, project).map(
       (match) {
         final location = item.sourceLocationAt(match.offset);
         return HeimdallValidationInfo(
@@ -187,6 +188,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWithTypeNameMat
 Iterable<Annotation> _matchingAnnotations(
   HeimdallDeclaration item,
   RegExp pattern,
+  HeimdallProject project,
 ) {
-  return item.annotationNodes.where((annotation) => pattern.hasMatch(annotation.name.name));
+  return item.annotationNodes.where((annotation) => annotation.typeNames(project, item.node).any(pattern.hasMatch));
 }

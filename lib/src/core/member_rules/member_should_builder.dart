@@ -76,59 +76,57 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember,
 
   /// Requires members to be public.
   HeimdallRule<HeimdallMember> bePublic() => satisfy(
-    _memberFlagCondition('be public', (item) => item.isPublic),
+    _memberFlagCondition('be public', (item, _) => item.isPublic),
   );
 
   /// Requires members to be private.
   HeimdallRule<HeimdallMember> bePrivate() => satisfy(
-    _memberFlagCondition('be private', (item) => item.isPrivate),
+    _memberFlagCondition('be private', (item, _) => item.isPrivate),
   );
 
   /// Requires fields to be final.
   HeimdallRule<HeimdallMember> beFinal() => satisfy(
-    _memberFlagCondition('be final', (item) => item.isFinal),
+    _memberFlagCondition('be final', (item, _) => item.isFinal),
   );
 
   /// Requires not final fields.
-  HeimdallRule<HeimdallMember> notBeFinal() => satisfy(_memberFlagCondition('be not final', (item) => item.isField && !item.isFinal));
+  HeimdallRule<HeimdallMember> notBeFinal() => satisfy(_memberFlagCondition('be not final', (item, _) => item.isField && !item.isFinal));
 
   /// Requires const fields.
-  HeimdallRule<HeimdallMember> beConst() => satisfy(_memberFlagCondition('be const', (item) => item.isField && item.isConst));
+  HeimdallRule<HeimdallMember> beConst() => satisfy(_memberFlagCondition('be const', (item, _) => item.isField && item.isConst));
 
   /// Requires not const fields.
-  HeimdallRule<HeimdallMember> notBeConst() => satisfy(_memberFlagCondition('be not const', (item) => item.isField && !item.isConst));
+  HeimdallRule<HeimdallMember> notBeConst() => satisfy(_memberFlagCondition('be not const', (item, _) => item.isField && !item.isConst));
 
   /// Requires mutable fields.
-  HeimdallRule<HeimdallMember> beMutable() => satisfy(_memberFlagCondition('be mutable', (item) => item.isField && !item.isFinal && !item.isConst));
+  HeimdallRule<HeimdallMember> beMutable() =>
+      satisfy(_memberFlagCondition('be mutable', (item, _) => item.isField && !item.isFinal && !item.isConst));
 
   /// Requires not mutable fields.
   HeimdallRule<HeimdallMember> notBeMutable() =>
-      satisfy(_memberFlagCondition('be not mutable', (item) => item.isField && (item.isFinal || item.isConst)));
+      satisfy(_memberFlagCondition('be not mutable', (item, _) => item.isField && (item.isFinal || item.isConst)));
 
-  /// Requires explicitly nullable fields.
-  /// Uses written annotations; inferred and dynamic nullability are not resolved.
+  /// Requires nullable fields.
+  /// Uses the written or inferred static field type; unknown types do not match.
   HeimdallRule<HeimdallMember> beNullable() => satisfy(
     _memberFlagCondition(
-      'be explicitly nullable',
-      (item) => item.node is FieldDeclaration && (item.node as FieldDeclaration).fields.type?.question != null,
+      'be nullable',
+      (item, project) => project.staticTypes.fieldIsNullable(item) == true,
     ),
   );
 
-  /// Requires not explicitly nullable fields.
-  /// Uses written annotations; inferred and dynamic nullability are not resolved.
+  /// Requires not nullable fields.
+  /// Uses the written or inferred static field type; unknown types do not match.
   HeimdallRule<HeimdallMember> notBeNullable() => satisfy(
     _memberFlagCondition(
-      'be not explicitly nullable',
-      (item) =>
-          item.node is FieldDeclaration &&
-          (item.node as FieldDeclaration).fields.type != null &&
-          (item.node as FieldDeclaration).fields.type?.question == null,
+      'be not nullable',
+      (item, project) => project.staticTypes.fieldIsNullable(item) == false,
     ),
   );
 
   /// Requires members to be static.
   HeimdallRule<HeimdallMember> beStatic() => satisfy(
-    _memberFlagCondition('be static', (item) => item.isStatic),
+    _memberFlagCondition('be static', (item, _) => item.isStatic),
   );
 
   HeimdallRule<HeimdallMember> _build() {
@@ -153,8 +151,8 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember,
     }
 
     return switch (selection) {
-      MemberSelection.members => project.classMembers.map(project.memberOf),
-      MemberSelection.fields => project.fields.map(project.memberOf),
+      MemberSelection.members => project.classMembers.expand(project.membersOf),
+      MemberSelection.fields => project.fields.expand(project.membersOf),
       MemberSelection.methods => project.methods.map(project.memberOf),
       MemberSelection.constructors => project.constructors.map(project.memberOf),
       MemberSelection.codeUnits => project.codeUnits.map(project.memberOf),
@@ -168,12 +166,12 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember,
   /// invert the result and still report a located finding.
   static HeimdallCondition<HeimdallMember> _memberFlagCondition(
     String description,
-    bool Function(HeimdallMember item) test,
+    bool Function(HeimdallMember item, HeimdallProject project) test,
   ) {
-    return HeimdallCondition(description, (item, _) {
+    return HeimdallCondition(description, (item, project) {
       final List<HeimdallValidationInfo> findings;
 
-      if (test(item)) {
+      if (test(item, project)) {
         findings = const <HeimdallValidationInfo>[];
       } else {
         final location = item.location;

@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/util/analysis/member_type_queries.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for member method return type-name rules.
@@ -127,14 +128,15 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
 HeimdallPredicate<HeimdallMember> _memberReturnTypeName(RegExp pattern, {bool strictNullability = false}) {
   return HeimdallPredicate(
     'have return type name matching ${pattern.pattern}',
-    (item, _) =>
-        item.node.returnTypeName != null && pattern.hasMatch(item.node.returnTypeName!.forTypeNameComparison(strictNullability: strictNullability)),
+    (item, project) =>
+        item.resolvedReturnTypeName(project) != null &&
+        pattern.hasMatch(item.resolvedReturnTypeName(project)!.forTypeNameComparison(strictNullability: strictNullability)),
   );
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(RegExp pattern, {bool strictNullability = false}) {
-  return HeimdallCondition('have return type name matching ${pattern.pattern}', (item, _) {
-    final type = item.node.returnTypeName?.forTypeNameComparison(strictNullability: strictNullability);
+  return HeimdallCondition('have return type name matching ${pattern.pattern}', (item, project) {
+    final type = item.resolvedReturnTypeName(project)?.forTypeNameComparison(strictNullability: strictNullability);
     final matches = type != null && pattern.hasMatch(type);
     final location = item.location;
     final findings = [
@@ -164,8 +166,9 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(RegExp pattern
 HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
   return prohibitedMemberCondition(
     'have return type name matching ${pattern.pattern}',
-    (item, _) =>
-        item.node.returnTypeName != null && pattern.hasMatch(item.node.returnTypeName!.forTypeNameComparison(strictNullability: strictNullability)),
+    (item, project) =>
+        item.resolvedReturnTypeName(project) != null &&
+        pattern.hasMatch(item.resolvedReturnTypeName(project)!.forTypeNameComparison(strictNullability: strictNullability)),
   );
 }
 
@@ -173,6 +176,7 @@ HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameMatching(RegEx
   return HeimdallPredicate(
     'not have return type name matching ${pattern.pattern}',
     (item, project) =>
-        item.node.returnTypeName == null || !pattern.hasMatch(item.node.returnTypeName!.forTypeNameComparison(strictNullability: strictNullability)),
+        item.resolvedReturnTypeName(project) == null ||
+        !pattern.hasMatch(item.resolvedReturnTypeName(project)!.forTypeNameComparison(strictNullability: strictNullability)),
   );
 }

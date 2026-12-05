@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/extension/annotation_extension.dart';
 
 /// Predicate-side DSL for class annotation prefix rules.
 extension ClassAnnotatedWithTypeNameStartingPredicateRules on ClassPredicateBuilder {
@@ -12,7 +13,7 @@ extension ClassAnnotatedWithTypeNameStartingPredicateRules on ClassPredicateBuil
     return satisfy(
       HeimdallPredicate(
         'are not annotated with type name starting with $prefix',
-        (item, project) => !item.annotations.any((name) => name.startsWith(prefix)),
+        (item, project) => !item.annotationNodes.expand((node) => node.typeNames(project, item.node)).any((name) => name.startsWith(prefix)),
       ),
     );
   }
@@ -118,7 +119,7 @@ HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameStarting(
 ) {
   return HeimdallPredicate(
     'are annotated with type name starting with $prefix',
-    (item, project) => item.annotations.any((name) => name.startsWith(prefix)),
+    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.node)).any((name) => name.startsWith(prefix)),
   );
 }
 
@@ -127,7 +128,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWithTypeNameStarti
     item,
     project,
   ) {
-    final findings = item.annotations.any((name) => name.startsWith(prefix))
+    final findings = item.annotationNodes.expand((node) => node.typeNames(project, item.node)).any((name) => name.startsWith(prefix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -149,7 +150,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWithTypeNameSta
     item,
     project,
   ) {
-    final findings = _matchingAnnotations(item, prefix).map(
+    final findings = _matchingAnnotations(item, prefix, project).map(
       (match) {
         final location = item.sourceLocationAt(match.offset);
         return HeimdallValidationInfo(
@@ -171,6 +172,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWithTypeNameSta
 Iterable<Annotation> _matchingAnnotations(
   HeimdallDeclaration item,
   String prefix,
+  HeimdallProject project,
 ) {
-  return item.annotationNodes.where((annotation) => annotation.name.name.startsWith(prefix));
+  return item.annotationNodes.where((annotation) => annotation.typeNames(project, item.node).any((name) => name.startsWith(prefix)));
 }

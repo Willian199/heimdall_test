@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/extension/annotation_extension.dart';
 
 /// Predicate-side DSL for class annotation suffix rules.
 extension ClassAnnotatedWithTypeNameEndingPredicateRules on ClassPredicateBuilder {
@@ -12,7 +13,7 @@ extension ClassAnnotatedWithTypeNameEndingPredicateRules on ClassPredicateBuilde
     return satisfy(
       HeimdallPredicate(
         'are not annotated with type name ending with $suffix',
-        (item, _) => !item.annotations.any((name) => name.endsWith(suffix)),
+        (item, project) => !item.annotationNodes.expand((node) => node.typeNames(project, item.node)).any((name) => name.endsWith(suffix)),
       ),
     );
   }
@@ -114,7 +115,7 @@ HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameEnding(
 ) {
   return HeimdallPredicate(
     'are annotated with type name ending with $suffix',
-    (item, project) => item.annotations.any((name) => name.endsWith(suffix)),
+    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.node)).any((name) => name.endsWith(suffix)),
   );
 }
 
@@ -123,7 +124,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWithTypeNameEnding
     item,
     project,
   ) {
-    final findings = item.annotations.any((name) => name.endsWith(suffix))
+    final findings = item.annotationNodes.expand((node) => node.typeNames(project, item.node)).any((name) => name.endsWith(suffix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -145,7 +146,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWithTypeNameEnd
     item,
     project,
   ) {
-    final findings = _matchingAnnotations(item, suffix).map(
+    final findings = _matchingAnnotations(item, suffix, project).map(
       (match) {
         final location = item.sourceLocationAt(match.offset);
         return HeimdallValidationInfo(
@@ -167,6 +168,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWithTypeNameEnd
 Iterable<Annotation> _matchingAnnotations(
   HeimdallDeclaration item,
   String suffix,
+  HeimdallProject project,
 ) {
-  return item.annotationNodes.where((annotation) => annotation.name.name.endsWith(suffix));
+  return item.annotationNodes.where((annotation) => annotation.typeNames(project, item.node).any((name) => name.endsWith(suffix)));
 }

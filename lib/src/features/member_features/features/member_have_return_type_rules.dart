@@ -5,7 +5,7 @@ import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dar
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
-import 'package:heimdall_test/src/util/extension/class_member_extension.dart';
+import 'package:heimdall_test/src/util/analysis/member_type_queries.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
@@ -29,7 +29,7 @@ extension MemberHaveReturnTypePredicateRules on MemberPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'not have return type $type',
-        (item, project) => !(item.node.returnTypeName?.matchesTypeName(type, strictNullability: strictNullability) ?? false),
+        (item, project) => !(item.resolvedReturnTypeName(project)?.matchesTypeName(type, strictNullability: strictNullability) ?? false),
       ),
     );
   }
@@ -100,7 +100,7 @@ extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
     return satisfy(
       prohibitedMemberCondition(
         'have raw return type $type',
-        (item, project) => item.node.returnTypeName?.matchesTypeName(type, strictNullability: strictNullability) ?? false,
+        (item, project) => item.resolvedReturnTypeName(project)?.matchesTypeName(type, strictNullability: strictNullability) ?? false,
       ),
     );
   }
@@ -154,13 +154,13 @@ extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
 HeimdallPredicate<HeimdallMember> _memberHasReturnType(String type, {bool strictNullability = false}) {
   return HeimdallPredicate(
     'have raw return type $type',
-    (item, _) => item.node.returnTypeName?.matchesTypeName(type, strictNullability: strictNullability) ?? false,
+    (item, project) => item.resolvedReturnTypeName(project)?.matchesTypeName(type, strictNullability: strictNullability) ?? false,
   );
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldHaveReturnType(String type, {bool strictNullability = false}) {
   return memberCondition(
     'have raw return type $type',
-    (item, _) => item.node.returnTypeName?.matchesTypeName(type, strictNullability: strictNullability) ?? false,
+    (item, project) => item.resolvedReturnTypeName(project)?.matchesTypeName(type, strictNullability: strictNullability) ?? false,
   );
 }

@@ -24,8 +24,8 @@ HeimdallCondition<HeimdallMember> fieldRelationshipCondition(
       returnedList: returnedList,
       everyReturn: everyReturn,
     );
-    final matches = missing.isEmpty;
-    final variables = matches ? (member.node as FieldDeclaration).fields.variables : missing;
+    final matches = !missing.contains(member.variable);
+    final variables = [member.variable!];
     final findings = [
       for (final variable in variables)
         HeimdallValidationInfo(

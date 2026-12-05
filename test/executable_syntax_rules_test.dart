@@ -42,7 +42,7 @@ void main() {
         .assertNoFindings();
   });
 
-  test('nullable fields are selected from written annotations', () {
+  test('nullable fields are selected from static types including dynamic', () {
     final report =
         Heimdall.fields()
             .that()
@@ -53,7 +53,7 @@ void main() {
             .beNullable()
             .check(project)
           ..assertNoFindings();
-    expect(report.checkedCount, 2);
+    expect(report.checkedCount, 3);
     field('stable').should().notBeNullable().check(project).assertNoFindings();
     expect(field('inferred').should().beNullable().check(project).findings, hasLength(1));
   });
@@ -204,7 +204,7 @@ void main() {
       field('value', owner: owner).should().beIncludedInReturnedListOf('props').check(project).assertNoFindings();
     }
     field('label').should().beIncludedInReturnedListOf('props').check(project).assertNoFindings();
-    final report = field('first, second').should().beIncludedInReturnedListOf('props').check(project);
+    final report = field('second').should().beIncludedInReturnedListOf('props').check(project);
     expect(report.findings, hasLength(1));
     expect(report.findings.single.message, contains('Sample.second'));
   });
@@ -264,7 +264,7 @@ void main() {
         .and()
         .haveMatchingParameterIn('copyWith')
         .should()
-        .haveName('label')
+        .haveNameMatching(RegExp(r'^(label|first)$'))
         .check(project)
         .assertNoFindings();
     for (var run = 0; run < 2; run++) {

@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/util/analysis/member_type_queries.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for member method return type-name rules.
@@ -127,17 +128,18 @@ extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
 HeimdallPredicate<HeimdallMember> _memberReturnTypeName(String suffix, {bool strictNullability = false}) {
   return HeimdallPredicate(
     'have return type name ending with $suffix',
-    (item, _) =>
-        item.node.returnTypeName != null &&
-        item.node.returnTypeName!
+    (item, project) =>
+        item.resolvedReturnTypeName(project) != null &&
+        item
+            .resolvedReturnTypeName(project)!
             .forTypeNameComparison(strictNullability: strictNullability)
             .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
   );
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(String suffix, {bool strictNullability = false}) {
-  return HeimdallCondition('have return type name ending with $suffix', (item, _) {
-    final type = item.node.returnTypeName?.forTypeNameComparison(strictNullability: strictNullability);
+  return HeimdallCondition('have return type name ending with $suffix', (item, project) {
+    final type = item.resolvedReturnTypeName(project)?.forTypeNameComparison(strictNullability: strictNullability);
     final findings = type != null && type.endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability))
         ? const <HeimdallValidationInfo>[]
         : [
@@ -158,9 +160,10 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(String suffix,
 HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
   return prohibitedMemberCondition(
     'have return type name ending with $suffix',
-    (item, _) =>
-        item.node.returnTypeName != null &&
-        item.node.returnTypeName!
+    (item, project) =>
+        item.resolvedReturnTypeName(project) != null &&
+        item
+            .resolvedReturnTypeName(project)!
             .forTypeNameComparison(strictNullability: strictNullability)
             .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
   );
@@ -170,8 +173,9 @@ HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameEndingWith(Str
   return HeimdallPredicate(
     'not have return type name ending with $suffix',
     (item, project) =>
-        item.node.returnTypeName == null ||
-        !item.node.returnTypeName!
+        item.resolvedReturnTypeName(project) == null ||
+        !item
+            .resolvedReturnTypeName(project)!
             .forTypeNameComparison(strictNullability: strictNullability)
             .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
   );

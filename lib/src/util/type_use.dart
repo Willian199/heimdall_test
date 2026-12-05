@@ -7,7 +7,17 @@ import 'package:heimdall_test/src/util/extension/named_type_extension.dart';
 /// An instantiated type that retains the source of its names and arguments.
 final class TypeUse {
   /// Creates a type with already instantiated arguments and an origin.
-  const TypeUse(this.name, this.arguments, this.nullable, this.source, {this.annotation, this.bindings = const {}, this.parameter, this.library});
+  const TypeUse(
+    this.name,
+    this.arguments,
+    this.nullable,
+    this.source, {
+    this.annotation,
+    this.bindings = const {},
+    this.parameter,
+    this.library,
+    this.function,
+  });
 
   /// Creates a scoped type variable. Function signatures share this identity
   /// when comparing equivalent binders, regardless of their written names.
@@ -81,19 +91,29 @@ final class TypeUse {
   /// The declaration that identifies a bound function type variable.
   final TypeParameter? parameter;
 
+  /// Original scoped signature of an inferred callable, before AST rendering.
+  final FunctionTypeUse? function;
+
   /// The textual type with its instantiated arguments and nullability.
-  String get text => '$name${arguments.isEmpty ? '' : '<${arguments.map((item) => item.text).join(', ')}>'}${nullable ? '?' : ''}';
+  String get text {
+    final typeArguments = arguments.isEmpty ? '' : '<${arguments.map((argument) => argument.text).join(', ')}>';
+    final nullability = nullable ? '?' : '';
+    return '$name$typeArguments$nullability';
+  }
 
   /// Cycle-detection key that distinguishes equally named variables in scopes.
-  String get comparisonKey =>
-      '${identityHashCode(library ?? source)}:${parameter == null ? name : identityHashCode(parameter)}'
-      '<${arguments.map((argument) => argument.comparisonKey).join(',')}>'
-      '${nullable ? '?' : ''}'
-      '${parameter != null || bindings.isEmpty ? '' : bindings.map((name, type) => MapEntry(name, type.comparisonKey))}';
+  String get comparisonKey {
+    final scope = identityHashCode(library ?? source);
+    final identity = parameter == null ? name : identityHashCode(parameter);
+    final typeArguments = arguments.map((argument) => argument.comparisonKey).join(',');
+    final nullability = nullable ? '?' : '';
+    final freeBindings = parameter != null || bindings.isEmpty ? '' : bindings.map((name, type) => MapEntry(name, type.comparisonKey));
+    return '$scope:$identity<$typeArguments>$nullability$freeBindings';
+  }
 
   /// Changes outer nullability while retaining structural syntax and bindings.
   TypeUse withNullability(bool value) =>
-      TypeUse(name, arguments, value, source, annotation: annotation, bindings: bindings, parameter: parameter, library: library);
+      TypeUse(name, arguments, value, source, annotation: annotation, bindings: bindings, parameter: parameter, library: library, function: function);
 
   /// Applies generic bindings without changing labels or function-local binders.
   TypeUse substitute(Map<String, TypeUse> substitutions) {
@@ -106,13 +126,7 @@ final class TypeUse {
     }
     final syntax = annotation;
     if (syntax is RecordTypeAnnotation || syntax is GenericFunctionType) {
-      final composed = {
-        ...substitutions,
-        for (final entry in bindings.entries) entry.key: entry.value.substitute(substitutions),
-      };
-      final rendered = substituteTypeParameters(syntax!, composed.map((name, type) => MapEntry(name, type.text)));
-      final name = syntax.question == null ? rendered : rendered.substring(0, rendered.length - 1);
-      return TypeUse(name, const [], nullable, source, annotation: syntax, bindings: composed, library: library);
+      return _substituteStructural(syntax!, substitutions);
     }
     return TypeUse(
       name,
@@ -121,8 +135,41 @@ final class TypeUse {
       source,
       annotation: annotation,
       library: library,
+      function: function,
     );
   }
+
+  TypeUse _substituteStructural(TypeAnnotation syntax, Map<String, TypeUse> substitutions) {
+    final composed = {
+      ...substitutions,
+      for (final entry in bindings.entries) entry.key: entry.value.substitute(substitutions),
+    };
+    final typeNames = composed.map((name, type) => MapEntry(name, type.text));
+    final rendered = substituteTypeParameters(syntax, typeNames);
+    final name = syntax.question == null ? rendered : rendered.substring(0, rendered.length - 1);
+    return TypeUse(name, const [], nullable, source, annotation: syntax, bindings: composed, library: library, function: function);
+  }
+}
+
+/// Keeps invocation inference in the namespace of the original declaration.
+final class FunctionTypeUse {
+  /// Creates a signature retaining the original type variables and syntax.
+  const FunctionTypeUse(this.returnType, this.parameters, this.typeParameters, this.source, {this.library});
+
+  /// Scoped return type, including inherited generic substitutions.
+  final TypeUse returnType;
+
+  /// Original parameters used to match positional and named arguments.
+  final FormalParameterList? parameters;
+
+  /// Function-local binders; unrelated class binders retain their identities.
+  final TypeParameterList? typeParameters;
+
+  /// Namespace used to resolve parameter types and generic bounds.
+  final CompilationUnitMember source;
+
+  /// Reference library owning [source], when outside the project snapshot.
+  final ReferenceLibrary? library;
 }
 
 // Nominal queries need only names, generic arguments and nullable suffixes.

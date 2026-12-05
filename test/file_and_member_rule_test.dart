@@ -600,7 +600,7 @@ void main() {
           .check(project);
       final multiCubitFields = Heimdall.fields()
           .that()
-          .haveName('primaryCubit, secondaryCubit')
+          .haveNameMatching(RegExp('^(primaryCubit|secondaryCubit)'))
           .should()
           .haveDeclaredFieldTypeAssignableTo('Cubit')
           .check(project);
@@ -636,11 +636,11 @@ void main() {
       expect(neverParameterMethods.findings, isEmpty);
       expect(nullableParameterMethods.findings, isEmpty);
       expect(externalParameterMethods.findings, isEmpty);
-      expect(cubitFields.checkedCount, 4);
+      expect(cubitFields.checkedCount, 5);
       expect(cubitFields.findings, isEmpty);
-      expect(assignableCubitFields.checkedCount, 4);
+      expect(assignableCubitFields.checkedCount, 5);
       expect(assignableCubitFields.findings, isEmpty);
-      expect(widgetCubitFields.checkedCount, 4);
+      expect(widgetCubitFields.checkedCount, 5);
       expect(widgetCubitFields.findings, hasLength(1));
       expect(widgetCubitFields.findings.single.message, contains('optionalCubit'));
       expect(multiCubitFields.findings, isEmpty);

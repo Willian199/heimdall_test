@@ -5,4 +5,6 @@ export 'mixin_type_inference.dart';
 export 'reference_signature_queries.dart';
 export 'reference_type_lookup.dart';
 export 'returned_constructor_parameter_index.dart';
+export 'static_type_resolver.dart';
+export 'static_value_lookup.dart';
 export 'type_syntax_cache.dart';

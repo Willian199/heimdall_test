@@ -31,7 +31,8 @@ final class HeimdallCondition<T> {
     String? description,
   }) {
     final conditionList = _nonEmptyConditions(conditions);
-    final desc = description ?? conditionList.map((c) => c.description).join(' and ');
+    final desc =
+        description ?? (conditionList.length == 1 ? conditionList.single.description : '(${conditionList.map((c) => c.description).join(' and ')})');
     return HeimdallCondition(
       desc,
       (item, project) {
@@ -56,39 +57,20 @@ final class HeimdallCondition<T> {
 
   /// Combines alternative conditions.
   ///
-  /// Passes when any child condition produces no findings. When all children
-  /// fail, reports findings from every child so the user sees all violations.
+  /// Passes when any child condition passes. When all children fail, reports
+  /// one finding with the children's diagnostics stored as alternatives.
+  /// [failureMessage] can supply subject-specific context for the summary.
   ///
   /// Throws [ArgumentError] when [conditions] is empty.
   factory HeimdallCondition.anyOf(
     Iterable<HeimdallCondition<T>> conditions, {
     String? description,
+    String Function(T item)? failureMessage,
   }) {
     final conditionList = _nonEmptyConditions(conditions);
-    final desc = description ?? conditionList.map((c) => c.description).join(' or ');
-    return HeimdallCondition(
-      desc,
-      (item, project) {
-        final findings = <HeimdallValidationInfo>[];
-        for (final condition in conditionList) {
-          final result = condition.evaluate(item, project);
-          if (result.passed) {
-            return HeimdallFindings(
-              subject: item,
-              passed: true,
-              findings: result.findings,
-            );
-          }
-          findings.addAll(condition.findingsFrom(result));
-        }
-        // All children failed — report all findings so every violation is visible.
-        return HeimdallFindings(
-          subject: item,
-          passed: false,
-          findings: findings,
-        );
-      },
-    );
+    final desc =
+        description ?? (conditionList.length == 1 ? conditionList.single.description : '(${conditionList.map((c) => c.description).join(' or ')})');
+    return _alternativeCondition(conditionList, desc, failureMessage: failureMessage);
   }
 
   /// Combines prohibited conditions.
@@ -218,34 +200,12 @@ final class HeimdallCondition<T> {
 
   /// Combines two alternative conditions.
   ///
-  /// Passes when either side produces no findings. When both fail, reports
-  /// findings from both sides so every violation is visible.
+  /// Passes when either side passes. When both fail, reports one finding with
+  /// both sides' diagnostics stored as alternatives.
   HeimdallCondition<T> or(HeimdallCondition<T> other) {
-    return HeimdallCondition(
+    return _alternativeCondition(
+      [this, other],
       '($description or ${other.description})',
-      (item, project) {
-        final first = evaluate(item, project);
-        if (first.passed) {
-          return HeimdallFindings(
-            subject: item,
-            passed: true,
-            findings: first.findings,
-          );
-        }
-        final second = other.evaluate(item, project);
-        if (second.passed) {
-          return HeimdallFindings(
-            subject: item,
-            passed: true,
-            findings: second.findings,
-          );
-        }
-        return HeimdallFindings(
-          subject: item,
-          passed: false,
-          findings: [...findingsFrom(first), ...other.findingsFrom(second)],
-        );
-      },
     );
   }
 
@@ -279,6 +239,39 @@ final class HeimdallCondition<T> {
       );
     });
   }
+}
+
+HeimdallCondition<T> _alternativeCondition<T>(
+  List<HeimdallCondition<T>> conditions,
+  String description, {
+  String Function(T item)? failureMessage,
+}) {
+  return HeimdallCondition(description, (item, project) {
+    final alternatives = <HeimdallFindingAlternative>[];
+    for (final condition in conditions) {
+      final result = condition.evaluate(item, project);
+      if (result.passed) {
+        return HeimdallFindings(subject: item, passed: true, findings: result.findings);
+      }
+      alternatives.add(HeimdallFindingAlternative(description: condition.description, findings: condition.findingsFrom(result)));
+    }
+    final name = switch (item) {
+      HeimdallDeclaration() => item.name,
+      HeimdallMember() => '${item.ownerName}.${item.name}',
+      _ => null,
+    };
+    return HeimdallFindings(
+      subject: item,
+      passed: false,
+      findings: [
+        HeimdallValidationInfo.forSubject(
+          item,
+          failureMessage?.call(item) ?? '${name == null ? '' : '$name '}should $description',
+          alternatives: alternatives,
+        ),
+      ],
+    );
+  });
 }
 
 List<HeimdallCondition<T>> _nonEmptyConditions<T>(

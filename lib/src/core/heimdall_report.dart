@@ -67,8 +67,8 @@ final class HeimdallReport {
   /// call this method to enforce the result in a test.
   ///
   /// With [verbose], a successful assertion prints the description and checked
-  /// count. Failures include the description, checked count and finding text in
-  /// the thrown error regardless of [verbose].
+  /// count, and a failed assertion expands the diagnostics of each alternative.
+  /// Failures always include the description, checked count and finding summaries.
   void assertNoFindings({bool verbose = false}) {
     if (findings.isEmpty && !_isEmptySelectionFailure) {
       if (verbose) {
@@ -87,12 +87,33 @@ final class HeimdallReport {
     }
     buffer.writeln('Findings:');
     for (final finding in findings) {
-      buffer.writeln('- $finding');
+      _writeFinding(buffer, finding, verbose: verbose);
     }
     throw StateError(buffer.toString());
   }
 
   bool get _isEmptySelectionFailure {
     return checkedCount == 0 && failOnEmptySelection && HeimdallConfiguration.failOnEmptySelection;
+  }
+}
+
+void _writeFinding(
+  StringBuffer buffer,
+  HeimdallValidationInfo finding, {
+  required bool verbose,
+  String indent = '',
+  HeimdallValidationInfo? parent,
+}) {
+  final sameLocation = parent != null && finding.filePath == parent.filePath && finding.line == parent.line && finding.column == parent.column;
+  buffer.writeln('$indent- ${sameLocation ? finding.message : finding.toString()}');
+  if (!verbose || finding.alternatives.isEmpty) {
+    return;
+  }
+  buffer.writeln('$indent  Alternatives:');
+  for (final alternative in finding.alternatives) {
+    buffer.writeln('$indent    - ${alternative.description}');
+    for (final detail in alternative.findings) {
+      _writeFinding(buffer, detail, verbose: true, indent: '$indent      ', parent: finding);
+    }
   }
 }

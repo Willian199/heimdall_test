@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/core/finding_paths.dart';
+import 'package:heimdall_test/src/core/freeze/finding_paths.dart';
 import 'package:test/test.dart';
 
 import 'code_fixtures/finding_paths/cases.dart';

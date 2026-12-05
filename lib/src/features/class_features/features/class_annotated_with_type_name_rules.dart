@@ -13,7 +13,9 @@ extension ClassAnnotatedWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'are not annotated with $annotation',
-        (item, project) => !item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability)),
+        (item, project) => !item.annotationNodes.any(
+          (node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.node),
+        ),
       ),
     );
   }
@@ -101,13 +103,15 @@ extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
 HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWith(String annotation, {bool strictNullability = false}) {
   return HeimdallPredicate(
     'are annotated with $annotation',
-    (item, project) => item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability)),
+    (item, project) =>
+        item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.node)),
   );
 }
 
 HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWith(String annotation, {bool strictNullability = false}) {
   return HeimdallCondition('be annotated with $annotation', (item, project) {
-    final findings = item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability))
+    final findings =
+        item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.node))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -127,17 +131,20 @@ HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWith(String annota
 
 HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWith(String annotation, {bool strictNullability = false}) {
   return HeimdallCondition('not be annotated with $annotation', (item, project) {
-    final findings = item.annotationNodes.where((node) => node.hasTypeName(annotation, strictNullability: strictNullability)).map(
-      (match) {
-        final location = item.sourceLocationAt(match.offset);
-        return HeimdallValidationInfo(
-          filePath: item.sourcePath,
-          line: location.line,
-          column: location.column,
-          message: '${item.name} is annotated with prohibited annotation $annotation',
-        );
-      },
-    ).toList();
+    final findings = item.annotationNodes
+        .where((node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.node))
+        .map(
+          (match) {
+            final location = item.sourceLocationAt(match.offset);
+            return HeimdallValidationInfo(
+              filePath: item.sourcePath,
+              line: location.line,
+              column: location.column,
+              message: '${item.name} is annotated with prohibited annotation $annotation',
+            );
+          },
+        )
+        .toList();
 
     return HeimdallFindings(
       subject: item,

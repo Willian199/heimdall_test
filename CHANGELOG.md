@@ -1,5 +1,10 @@
 ## Unreleased
 
+- **Breaking change:** Represent each field variable as an individual `HeimdallMember`. Use `membersOf(node)` or `memberOf(node, variable: variable)` for shared declarations and regenerate affected frozen field baselines.
+- **Behavior change:** Infer static field, return and parameter types by default, including generics, inherited signatures and function calls. Unavailable or cyclic inference stays unknown.
+- Add `allowDynamicDowncast` (default `true`) to field and parameter assignability rules.
+- Fix type and constant annotation resolution through prefixed imports, lexical scopes and common supertypes.
+
 - Resolve [#22](https://github.com/Willian199/heimdall_test/issues/22): add `definedByDependencyPaths()` to check excluded or missing local targets through imports and barrel exports, respecting `show`/`hide`. `consideringOnlyDependenciesInLayers()` ignores undeclared targets. **Behavior change:** `consideringAllDependencies()` also reports them; use `consideringOnlyImportedDependencies()` to retain its previous scope.
 
 - **Breaking change:** Fix [#11](https://github.com/Willian199/heimdall_test/issues/11): keep frozen findings stable across line shifts with configurable matching and portable paths. Existing baseline files must be regenerated.

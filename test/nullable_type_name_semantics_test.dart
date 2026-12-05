@@ -53,8 +53,8 @@ void main() {
     }
   }
 
-  test('unannotated types and members of another kind do not acquire a type', () {
-    Heimdall.fields().that().haveName('inferredField').should().notHaveDeclaredFieldTypeName('String').check(project).assertNoFindings();
+  test('unannotated fields are inferred while member kinds remain distinct', () {
+    Heimdall.fields().that().haveName('inferredField').should().haveDeclaredFieldTypeName('String').check(project).assertNoFindings();
     Heimdall.methods().that().haveName('inferredReturn').should().notHaveReturnType('String').check(project).assertNoFindings();
     Heimdall.methods().that().haveName('untypedParameter').should().notReceiveParameterTypeName('String').check(project).assertNoFindings();
     Heimdall.fields().that().haveName('nullableField').should().notHaveReturnType('String').check(project).assertNoFindings();

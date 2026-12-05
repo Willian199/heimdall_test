@@ -1,7 +1,6 @@
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/extension/formal_parameter_extension.dart';
-import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Matches parameter type names consistently across files, classes and members.
@@ -47,7 +46,10 @@ final class _ParameterFinder extends RecursiveAstVisitor<void> {
     }
     for (final parameter in node.parameters) {
       final owner = node.parent;
-      final actual = owner is ClassMember ? owner.resolvedParameterTypeName(parameter, project) : parameter.declaredTypeName;
+      final source = parameter.thisOrAncestorOfType<CompilationUnitMember>();
+      final actual = source == null
+          ? parameter.declaredTypeName
+          : project.staticTypes.name(project.staticTypes.parameter(parameter, source, member: owner is ClassMember ? owner : null));
       if (actual == null) {
         continue;
       }

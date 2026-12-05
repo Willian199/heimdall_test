@@ -77,6 +77,10 @@ final class HeimdallProject {
   @internal
   late final TypeSyntaxCache typeSyntax = TypeSyntaxCache();
 
+  /// Rule-independent, best-effort static types for this immutable snapshot.
+  @internal
+  late final StaticTypeResolver staticTypes = StaticTypeResolver(this);
+
   final _declarationDependencies = <(CompilationUnitMember, bool), List<DeclarationDependency>>{};
 
   /// Reuses immutable dependency results within this project snapshot.
@@ -140,17 +144,38 @@ final class HeimdallProject {
     return declaration;
   }
 
-  final _membersByNode = Map<ClassMember, HeimdallMember>.identity();
+  final _membersByNode = <(ClassMember, VariableDeclaration?), HeimdallMember>{};
 
   /// Returns the canonical member associated with this imported snapshot.
   ///
   /// [node] must belong to an imported top-level declaration. Repeated calls
   /// return the same member and reuse its owning declaration and source file.
   /// Throws [StateError] if [node] has no owner in this snapshot.
-  HeimdallMember memberOf(ClassMember node) => _membersByNode.putIfAbsent(
-    node,
-    () => HeimdallMember(node, declarationOf(node.owner)),
-  );
+  HeimdallMember memberOf(ClassMember node, {VariableDeclaration? variable}) {
+    if (node is FieldDeclaration) {
+      variable ??= node.fields.variables.length == 1
+          ? node.fields.variables.single
+          : throw ArgumentError('Use membersOf for a multi-variable field, or specify variable.');
+      if (!node.fields.variables.contains(variable)) {
+        throw ArgumentError('The variable does not belong to this field.');
+      }
+    } else if (variable != null) {
+      throw ArgumentError('Only field members can have an individual variable.');
+    }
+    return _membersByNode.putIfAbsent((node, variable), () => HeimdallMember(node, declarationOf(node.owner), variable: variable));
+  }
+
+  /// Returns one canonical member per field variable, or one executable member.
+  /// Syntax collections such as [classMembers] retain the original AST nodes.
+  Iterable<HeimdallMember> membersOf(ClassMember node) sync* {
+    if (node is FieldDeclaration) {
+      for (final variable in node.fields.variables) {
+        yield memberOf(node, variable: variable);
+      }
+    } else {
+      yield memberOf(node);
+    }
+  }
 
   /// Imported files indexed by absolute path.
   late final Map<String, HeimdallSourceFile> filesByPath = UnmodifiableMapView(

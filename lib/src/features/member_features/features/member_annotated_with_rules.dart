@@ -20,7 +20,9 @@ extension MemberAnnotatedWithPredicateRules on MemberPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'not be annotated with $annotation',
-        (item, project) => !item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability)),
+        (item, project) => !item.annotationNodes.any(
+          (node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner),
+        ),
       ),
     );
   }
@@ -71,7 +73,9 @@ extension MemberAnnotatedWithShouldRules on MemberShouldBuilder {
     return satisfy(
       prohibitedMemberCondition(
         'be annotated with $annotation',
-        (item, project) => item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability)),
+        (item, project) => item.annotationNodes.any(
+          (node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner),
+        ),
       ),
     );
   }
@@ -113,13 +117,15 @@ extension MemberAnnotatedWithShouldRules on MemberShouldBuilder {
 HeimdallPredicate<HeimdallMember> _memberAnnotatedWith(String annotation, {bool strictNullability = false}) {
   return HeimdallPredicate(
     'are annotated with $annotation',
-    (item, _) => item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability)),
+    (item, project) =>
+        item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner)),
   );
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldBeAnnotatedWith(String annotation, {bool strictNullability = false}) {
   return memberCondition(
     'be annotated with $annotation',
-    (item, _) => item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability)),
+    (item, project) =>
+        item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner)),
   );
 }

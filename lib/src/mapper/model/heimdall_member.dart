@@ -9,24 +9,39 @@ final class HeimdallMember {
   /// [node] must be declared inside [declaration]. Source paths and line
   /// information come from the declaration's file; neither is copied into the
   /// AST. Prefer `project.memberOf(node)` to reuse the canonical member object.
-  HeimdallMember(this.node, this.declaration);
+  HeimdallMember(this.node, this.declaration, {VariableDeclaration? variable})
+    : variable =
+          variable ??
+          (node is FieldDeclaration
+              ? node.fields.variables.length == 1
+                    ? node.fields.variables.single
+                    : throw ArgumentError('A multi-variable field requires an individual variable.')
+              : null) {
+    if (this.variable != null && (node is! FieldDeclaration || !(node as FieldDeclaration).fields.variables.contains(this.variable))) {
+      throw ArgumentError('The variable must belong to the supplied field declaration.');
+    }
+  }
 
   /// Original analyzer member node.
   final ClassMember node;
+
+  /// Individual field variable, or null for methods and constructors.
+  /// The original shared [FieldDeclaration] remains available through [node].
+  final VariableDeclaration? variable;
 
   /// Imported declaration and shared source file owning this member.
   final HeimdallDeclaration declaration;
 
   /// Human-readable member name.
   ///
-  /// Multi-variable fields are returned as a comma-separated textual list.
-  String get name => node.name;
+  /// Each variable in a field declaration has its own member and name.
+  String get name => variable?.name.lexeme ?? node.name;
 
   /// One-based line where the member starts.
   int get line => location.lineNumber;
 
   /// Analyzer source location where the member starts.
-  CharacterLocation get location => declaration.file.lineInfo.getLocation(node.offset);
+  CharacterLocation get location => declaration.file.lineInfo.getLocation(variable?.name.offset ?? node.offset);
 
   /// Source location for [sourceOffset] inside the member file.
   /// [sourceOffset] is zero-based within the whole file, not relative to this
@@ -56,7 +71,7 @@ final class HeimdallMember {
 
   /// AST roots that can contain executable references inside this member.
   /// Includes parameter defaults, constructor initializers, and bodies.
-  late final List<AstNode> executableRoots = node.executableRoots;
+  late final List<AstNode> executableRoots = variable == null ? node.executableRoots : [?variable!.initializer];
 
   /// Cached expressions in this member's executable roots.
   late final List<Expression> executableExpressions = ExecutableAstIndex(executableRoots).expressions;
@@ -106,7 +121,7 @@ final class HeimdallMember {
   late final List<Annotation> annotationNodes = node.annotationNodes;
 
   /// `true` when the name starts with `_`.
-  bool get isPrivate => node.isPrivate;
+  bool get isPrivate => name.startsWith('_');
 
   /// `true` when the name does not start with `_`.
   bool get isPublic => !isPrivate;

@@ -72,24 +72,21 @@ final class MemberPredicateBuilder implements HeimdallPredicateBuilder<HeimdallM
   MemberPredicateBuilder areNotMutable() =>
       satisfy(HeimdallPredicate('are not mutable', (item, _) => item.isField && (item.isFinal || item.isConst)));
 
-  /// Selects explicitly nullable fields.
-  /// Uses written annotations; inferred and dynamic nullability are not resolved.
+  /// Selects nullable fields.
+  /// Uses the written or inferred static field type; unknown types do not match.
   MemberPredicateBuilder areNullable() => satisfy(
     HeimdallPredicate(
-      'are explicitly nullable',
-      (item, _) => item.node is FieldDeclaration && (item.node as FieldDeclaration).fields.type?.question != null,
+      'are nullable',
+      (item, project) => project.staticTypes.fieldIsNullable(item) == true,
     ),
   );
 
-  /// Selects not explicitly nullable fields.
-  /// Uses written annotations; inferred and dynamic nullability are not resolved.
+  /// Selects not nullable fields.
+  /// Uses the written or inferred static field type; unknown types do not match.
   MemberPredicateBuilder areNotNullable() => satisfy(
     HeimdallPredicate(
-      'are not explicitly nullable',
-      (item, _) =>
-          item.node is FieldDeclaration &&
-          (item.node as FieldDeclaration).fields.type != null &&
-          (item.node as FieldDeclaration).fields.type?.question == null,
+      'are not nullable',
+      (item, project) => project.staticTypes.fieldIsNullable(item) == false,
     ),
   );
 

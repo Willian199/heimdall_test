@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/util/extension/annotation_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
 extension MemberAnnotatedWithTypeNameMatchingPredicateRules on MemberPredicateBuilder {
@@ -94,8 +95,10 @@ extension MemberAnnotatedWithTypeNameMatchingShouldRules on MemberShouldBuilder 
 }
 
 HeimdallCondition<HeimdallMember> _annotatedWithTypeNameMatchingCondition(RegExp pattern) {
-  return HeimdallCondition('annotated with type name matching $pattern', (item, _) {
-    final matchingAnnotation = item.annotationNodes.where((annotation) => pattern.hasMatch(annotation.name.name)).firstOrNull;
+  return HeimdallCondition('annotated with type name matching $pattern', (item, project) {
+    final matchingAnnotation = item.annotationNodes
+        .where((annotation) => annotation.typeNames(project, item.owner).any(pattern.hasMatch))
+        .firstOrNull;
     final passed = matchingAnnotation != null;
     final offset = matchingAnnotation?.offset ?? item.node.offset;
     final location = item.sourceLocationAt(offset);
@@ -119,20 +122,21 @@ HeimdallCondition<HeimdallMember> _annotatedWithTypeNameMatchingCondition(RegExp
 HeimdallCondition<HeimdallMember> _memberShouldNotBeAnnotatedWithTypeNameMatching(RegExp pattern) {
   return prohibitedMemberCondition(
     'be annotated with type name matching ${pattern.pattern}',
-    (item, _) => item.annotations.any(pattern.hasMatch),
+    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any(pattern.hasMatch),
   );
 }
 
 HeimdallPredicate<HeimdallMember> _annotatedWithTypeNameMatchingPredicate(RegExp pattern) {
   return HeimdallPredicate(
     'be annotated with type name matching ${pattern.pattern}',
-    (item, _) => item.annotations.any(pattern.hasMatch),
+    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any(pattern.hasMatch),
   );
 }
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeAnnotatedWithTypeNameMatching(RegExp pattern) {
   return HeimdallPredicate(
     'not be annotated with type name matching ${pattern.pattern}',
-    (item, _) => item.annotations.every((annotation) => !pattern.hasMatch(annotation)),
+    (item, project) =>
+        item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).every((annotation) => !pattern.hasMatch(annotation)),
   );
 }

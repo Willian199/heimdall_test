@@ -5,6 +5,7 @@ import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dar
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/util/extension/annotation_extension.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
@@ -102,27 +103,28 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
 HeimdallCondition<HeimdallMember> _annotatedWithTypeNameStartingWithCondition(String prefix) {
   return memberCondition(
     'annotated with type name starting with $prefix',
-    (item, _) => item.annotations.any((annotation) => annotation.startsWith(prefix)),
+    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any((annotation) => annotation.startsWith(prefix)),
   );
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldNotBeAnnotatedWithTypeNameStartingWith(String prefix) {
   return prohibitedMemberCondition(
     'be annotated with type name starting with $prefix',
-    (item, _) => item.annotations.any((annotation) => annotation.startsWith(prefix)),
+    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any((annotation) => annotation.startsWith(prefix)),
   );
 }
 
 HeimdallPredicate<HeimdallMember> _annotatedWithTypeNameStartingWithPredicate(String prefix) {
   return HeimdallPredicate(
     'be annotated with type name starting with $prefix',
-    (item, _) => item.annotations.any((annotation) => annotation.startsWith(prefix)),
+    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any((annotation) => annotation.startsWith(prefix)),
   );
 }
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeAnnotatedWithTypeNameStartingWith(String prefix) {
   return HeimdallPredicate(
     'not be annotated with type name starting with $prefix',
-    (item, _) => item.annotations.every((annotation) => !annotation.startsWith(prefix)),
+    (item, project) =>
+        item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).every((annotation) => !annotation.startsWith(prefix)),
   );
 }

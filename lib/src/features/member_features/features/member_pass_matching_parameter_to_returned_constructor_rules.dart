@@ -38,7 +38,7 @@ HeimdallCondition<HeimdallMember> _condition(String methodName, {bool prohibited
     }
     final missing = _missingFields(member, methodName, project);
     final matches = missing.isEmpty;
-    final variables = matches ? (member.node as FieldDeclaration).fields.variables : missing;
+    final variables = matches ? [member.variable!] : missing;
     final findings = [
       for (final variable in variables)
         HeimdallValidationInfo(
@@ -58,5 +58,5 @@ List<VariableDeclaration> _missingFields(HeimdallMember field, String methodName
   for (final method in methods.map(project.memberOf)) {
     forwarded.addAll(method.forwardedConstructorFieldNames);
   }
-  return (field.node as FieldDeclaration).fields.variables.where((variable) => field.isStatic || !forwarded.contains(variable.name.lexeme)).toList();
+  return [if (field.isStatic || !forwarded.contains(field.name)) field.variable!];
 }

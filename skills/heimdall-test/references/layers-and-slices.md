@@ -12,8 +12,12 @@
 - `consideringAllDependencies`
 - `whereLayer`
 - `mayOnlyAccessLayers`
+- `mayOnlyAccessItself`
+- `mayNotAccessItself`
 - `mayNotAccessAnyLayer`
 - `mayOnlyBeAccessedByLayers`
+- `mayOnlyBeAccessedByItself`
+- `mayNotBeAccessedByItself`
 - `mayNotBeAccessedByAnyLayer`
 - `asRule`
 
@@ -31,9 +35,9 @@ Heimdall.layers()
     .layer('Domain').definedBy(['src/domain/**'])
     .layer('Application').definedBy(['src/application/**'])
     .layer('Data').definedBy(['data/**'])
-    .whereLayer('Domain').mayNotAccessAnyLayer()
-    .whereLayer('Application').mayOnlyAccessLayers(['Domain'])
-    .whereLayer('Data').mayOnlyAccessLayers(['Domain', 'Application'])
+    .whereLayer('Domain').mayOnlyAccessItself()
+    .whereLayer('Application').mayOnlyAccessLayers(['Application', 'Domain'])
+    .whereLayer('Data').mayOnlyAccessLayers(['Data', 'Domain', 'Application'])
     .asRule()
     .check(project)
     .assertNoFindings();
@@ -45,6 +49,8 @@ Heimdall.slices('src/features/(*)')
 ```
 
 In this example, Domain cannot access other layers, Application can access Domain, and Data can access Domain and Application. The layer patterns assign files to those named areas.
+
+Each layer permits internal dependencies. `mayNotAccessAnyLayer()` also forbids access within the selected layer; use `mayOnlyAccessItself()` when internal access should remain allowed.
 
 Layer checks consider imported targets by default. `consideringOnlyImportedDependencies()` restores this scope. `consideringOnlyDependenciesInLayers()` checks imported targets assigned to conventional layers and non-imported local import paths matching dependency-path layers. It ignores targets outside declared layers, so catch-all layers are unnecessary. `consideringAllDependencies()` also checks non-imported local import paths and reports undeclared targets. Both fallback modes stay inside the initial import root without reading or parsing destinations.
 

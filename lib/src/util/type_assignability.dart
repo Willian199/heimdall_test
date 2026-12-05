@@ -2,6 +2,7 @@ import 'package:heimdall_test/src/core.dart';
 import 'package:heimdall_test/src/util/extension/type_syntax/named_type_extension.dart';
 import 'package:heimdall_test/src/util/extension_applicability.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
+import 'package:meta/meta.dart';
 
 abstract final class _RegexPatterns {
   static final typeReferenceSeparator = RegExp(r'[^\w$]+');
@@ -9,6 +10,23 @@ abstract final class _RegexPatterns {
 
 /// Shared type inference and assignability algorithms used by AST extensions.
 final class TypeAssignability {
+  /// Shared scoped lookup, excluding lexical type parameters from type names.
+  @internal
+  static ReferenceTypeDeclaration? referenceFor(TypeUse type, HeimdallProject project) => _reference(type, project);
+
+  /// Binds explicit arguments or recursively evaluated default bounds.
+  @internal
+  static Map<String, TypeUse> bindingsFor(TypeUse type, ReferenceTypeDeclaration reference) => _bindings(type, reference);
+
+  /// Completes omitted generic arguments, including forward and recursive bounds.
+  @internal
+  static Map<String, TypeUse> instantiateParameters(
+    List<TypeParameter> formals,
+    Map<String, TypeUse> known,
+    CompilationUnitMember source, {
+    ReferenceLibrary? library,
+  }) => _instantiateParameters(formals, known, source, library: library);
+
   /// Infers extension arguments using the same nominal types, substitutions and
   /// assignability rules as class relationship queries. Unknown inference fails
   /// conservatively instead of treating unbound parameters as arbitrary types.
@@ -64,13 +82,13 @@ final class TypeAssignability {
         if (expected.arguments.isEmpty) {
           return true;
         }
-        final arguments = value.arguments.isNotEmpty
-            ? value.arguments
-            : declaration == null
-            ? <TypeUse>[]
-            : _bindings(value, reference!).values.toList();
-        return arguments.length == expected.arguments.length &&
-            List.generate(arguments.length, (index) => infer(arguments[index], expected.arguments[index], {...visited})).every((matches) => matches);
+        final arguments = value.arguments;
+        final instantiated = arguments.isEmpty && declaration != null ? _bindings(value, reference!).values.toList() : arguments;
+        return instantiated.length == expected.arguments.length &&
+            List.generate(
+              instantiated.length,
+              (index) => infer(instantiated[index], expected.arguments[index], {...visited}),
+            ).every((matches) => matches);
       }
       if (declaration != null) {
         final arguments = _bindings(value, reference!);
@@ -351,11 +369,22 @@ bool _sameType(TypeUse actual, TypeUse expected, ReferenceTypeDeclaration? refer
   if (reference != null || target != null) {
     // A bare name can select a project declaration from another source scope.
     // Consultation types require a resolved identity on both sides.
-    return reference != null &&
-        reference.library == null &&
-        target == null &&
-        !expected.name.contains('.') &&
-        reference.declaration.name == expected.name;
+    final resolved = reference ?? target;
+    final unresolved = reference == null ? actual : expected;
+    if (resolved!.library != null || unresolved.library != null || unresolved.name.contains('.') || resolved.declaration.name != unresolved.name) {
+      return false;
+    }
+    // Relationship queries use simple declaration names even when consumers
+    // import exclusively with prefixes. Apply that convention symmetrically
+    // to generic arguments, without choosing among homonymous prefixed types.
+    final scope = project.libraryScopes.scopeOf(project.declarationOf(unresolved.source).file);
+    final prefixed = {
+      for (final import in scope.dependencies.whereType<ImportDirective>())
+        if (import.prefix != null)
+          for (final candidate in project.referenceTypes.visible(unresolved.source, unresolved.name, prefix: import.prefix!.name))
+            candidate.declaration,
+    };
+    return prefixed.isEmpty || prefixed.length == 1 && prefixed.single == resolved.declaration;
   }
   final sdk = _sdkName(actual, reference, project);
   final expectedSdk = _sdkName(expected, target, project);
@@ -364,25 +393,35 @@ bool _sameType(TypeUse actual, TypeUse expected, ReferenceTypeDeclaration? refer
 
 Map<String, TypeUse> _bindings(TypeUse type, ReferenceTypeDeclaration reference) {
   final formals = reference.declaration.declaredTypeParameters;
-  final bindings = <String, TypeUse>{};
+  return _instantiateParameters(
+    formals,
+    {for (var i = 0; i < formals.length && i < type.arguments.length; i++) formals[i].name.lexeme: type.arguments[i]},
+    reference.declaration,
+    library: reference.library,
+  );
+}
+
+Map<String, TypeUse> _instantiateParameters(
+  List<TypeParameter> formals,
+  Map<String, TypeUse> known,
+  CompilationUnitMember source, {
+  ReferenceLibrary? library,
+}) {
+  final bindings = {...known};
   final evaluating = <String>{};
-  for (var i = 0; i < formals.length; i++) {
-    if (i < type.arguments.length) {
-      bindings[formals[i].name.lexeme] = type.arguments[i];
-    }
-  }
   TypeUse binding(String name) {
     if (bindings[name] case final value?) {
       return value;
     }
     if (!evaluating.add(name)) {
-      return _annotation(null, reference);
+      return TypeUse.fromAnnotation(null, source, library: library);
     }
     final formal = formals.firstWhere((formal) => formal.name.lexeme == name);
-    final bound = _annotation(formal.bound, reference);
+    final bound = TypeUse.fromAnnotation(formal.bound, source, library: library);
     // Evaluate only referenced parameters, including forward and recursive bounds.
     final used = _referencedParameters(formal.bound).toSet();
     final result = bound.substitute({
+      ...known,
       for (final parameter in formals)
         if (used.contains(parameter)) parameter.name.lexeme: binding(parameter.name.lexeme),
     });
@@ -443,17 +482,17 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
     }
     final actualSdkName = _sdkName(actual, reference, project);
     final expectedSdkName = _sdkName(expected, expectedReference, project);
-    final a = actualSdkName ?? actual.name;
-    final e = expectedSdkName ?? expected.name;
-    final actualSdk = actualSdkName != null;
-    final expectedSdk = expectedSdkName != null;
+    final actualName = actualSdkName ?? actual.name;
+    final expectedName = expectedSdkName ?? expected.name;
+    final isActualSdkType = actualSdkName != null;
+    final isExpectedSdkType = expectedSdkName != null;
     if (expected.name == 'dynamic' || expected.name == 'void') {
       return true;
     }
-    if (actualSdk && a == 'Never' && !actual.nullable) {
+    if (isActualSdkType && actualName == 'Never' && !actual.nullable) {
       return true;
     }
-    if (expectedSdk && e == 'FutureOr' && expected.arguments.length == 1) {
+    if (isExpectedSdkType && expectedName == 'FutureOr' && expected.arguments.length == 1) {
       final value = expected.arguments.single;
       final acceptsNull = expected.nullable || _acceptsNull(value, project, {});
       if (actual.nullable && !acceptsNull) {
@@ -463,7 +502,7 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
       if (_assignable(actual, valueTarget, project, visiting, allowDynamicDowncast: allowDynamicDowncast)) {
         return true;
       }
-      if (actualSdk && a == 'FutureOr' && actual.arguments.length == 1) {
+      if (isActualSdkType && actualName == 'FutureOr' && actual.arguments.length == 1) {
         return _assignable(actual.arguments.single, valueTarget, project, visiting, allowDynamicDowncast: false);
       }
       return _assignable(
@@ -474,18 +513,20 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
         allowDynamicDowncast: false,
       );
     }
-    if ((actual.nullable || actualSdk && a == 'Null') && !(expected.nullable || expectedSdk && e == 'Null')) {
+    if ((actual.nullable || isActualSdkType && actualName == 'Null') && !(expected.nullable || isExpectedSdkType && expectedName == 'Null')) {
       return false;
     }
-    if (actualSdk && (a == 'Null' || a == 'Never' && actual.nullable) && (expected.nullable || expectedSdk && e == 'Null')) {
+    if (isActualSdkType &&
+        (actualName == 'Null' || actualName == 'Never' && actual.nullable) &&
+        (expected.nullable || isExpectedSdkType && expectedName == 'Null')) {
       return true;
     }
-    // A dynamic value permits a checked assignment, but dynamic type arguments
-    // do not make Generic<dynamic> a subtype of Generic<String>.
+    // A dynamic value permits actualName checked assignment, but dynamic type arguments
+    // do not make Generic<dynamic> actualName subtype of Generic<String>.
     if (actual.name == 'dynamic' && !allowDynamicDowncast) {
-      return expectedSdk && e == 'Object' && expected.nullable;
+      return isExpectedSdkType && expectedName == 'Object' && expected.nullable;
     }
-    if (expectedSdk && e == 'Object' || actual.name == 'dynamic') {
+    if (isExpectedSdkType && expectedName == 'Object' || actual.name == 'dynamic') {
       if (declaration is ExtensionTypeDeclaration && !expected.nullable) {
         return declaration.implementsClause?.interfaces.any(
               (type) => _assignable(_annotation(type, reference!).substitute(_bindings(actual, reference)), expected, project, visiting),
@@ -494,12 +535,12 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
       }
       return actual.name != 'void';
     }
-    final structural = _structuralAssignable(actual, expected, project, visiting, expectedSdk ? e : null);
+    final structural = _structuralAssignable(actual, expected, project, visiting, isExpectedSdkType ? expectedName : null);
     if (structural != null) {
       return structural;
     }
-    final same = _sameType(actual, expected, reference, expectedReference, project);
-    if (same) {
+    final sameDeclaration = _sameType(actual, expected, reference, expectedReference, project);
+    if (sameDeclaration) {
       if (expected.arguments.isEmpty) {
         return true;
       }
@@ -543,7 +584,7 @@ bool _assignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<
         return true;
       }
     }
-    return declaration is EnumDeclaration && expectedSdk && e == 'Enum';
+    return declaration is EnumDeclaration && isExpectedSdkType && expectedName == 'Enum';
   } finally {
     visiting.remove(key);
   }
@@ -568,8 +609,8 @@ TypeAnnotation? _structuralType(TypeUse type) {
 }
 
 bool? _structuralAssignable(TypeUse actual, TypeUse expected, HeimdallProject project, Set<String> visiting, String? expectedSdk) {
-  final a = _structuralType(actual);
-  final e = _structuralType(expected);
+  final actualShape = _structuralType(actual);
+  final expectedShape = _structuralType(expected);
   final actualBindings = {...actual.bindings};
   final expectedBindings = {...expected.bindings};
   bool check(TypeAnnotation? left, TypeAnnotation? right, {bool reverse = false}) => _assignable(
@@ -587,76 +628,85 @@ bool? _structuralAssignable(TypeUse actual, TypeUse expected, HeimdallProject pr
     visiting,
     allowDynamicDowncast: false,
   );
-  if (a is RecordTypeAnnotation) {
+  if (actualShape is RecordTypeAnnotation) {
     if (expectedSdk == 'Record') {
       return true;
     }
-    if (e is! RecordTypeAnnotation || a.positionalFields.length != e.positionalFields.length) {
+    if (expectedShape is! RecordTypeAnnotation || actualShape.positionalFields.length != expectedShape.positionalFields.length) {
       return false;
     }
-    for (var i = 0; i < a.positionalFields.length; i++) {
-      if (!check(a.positionalFields[i].type, e.positionalFields[i].type)) {
+    for (var index = 0; index < actualShape.positionalFields.length; index++) {
+      if (!check(actualShape.positionalFields[index].type, expectedShape.positionalFields[index].type)) {
         return false;
       }
     }
-    final named = {for (final field in a.namedFields?.fields ?? <RecordTypeAnnotationNamedField>[]) field.name.lexeme: field.type};
-    final target = e.namedFields?.fields ?? <RecordTypeAnnotationNamedField>[];
+    final named = {for (final field in actualShape.namedFields?.fields ?? <RecordTypeAnnotationNamedField>[]) field.name.lexeme: field.type};
+    final target = expectedShape.namedFields?.fields ?? <RecordTypeAnnotationNamedField>[];
     return named.length == target.length &&
         target.every((field) => named.containsKey(field.name.lexeme) && check(named[field.name.lexeme], field.type));
   }
-  if (a is GenericFunctionType) {
+  if (actualShape is GenericFunctionType) {
     if (expectedSdk == 'Function') {
       return true;
     }
-    if (e is! GenericFunctionType) {
+    if (expectedShape is! GenericFunctionType) {
       return false;
     }
-    final aFormals = a.typeParameters?.typeParameters ?? <TypeParameter>[];
-    final eFormals = e.typeParameters?.typeParameters ?? <TypeParameter>[];
-    if (aFormals.length != eFormals.length) {
+    final actualTypeParameters = actualShape.typeParameters?.typeParameters ?? <TypeParameter>[];
+    final expectedTypeParameters = expectedShape.typeParameters?.typeParameters ?? <TypeParameter>[];
+    if (actualTypeParameters.length != expectedTypeParameters.length) {
       return false;
     }
-    for (var i = 0; i < aFormals.length; i++) {
-      final binding = TypeUse.forParameter(aFormals[i], actual.source, actualBindings, library: actual.library);
-      actualBindings[aFormals[i].name.lexeme] = binding;
-      expectedBindings[eFormals[i].name.lexeme] = binding;
+    for (var index = 0; index < actualTypeParameters.length; index++) {
+      final binding = TypeUse.forParameter(actualTypeParameters[index], actual.source, actualBindings, library: actual.library);
+      actualBindings[actualTypeParameters[index].name.lexeme] = binding;
+      expectedBindings[expectedTypeParameters[index].name.lexeme] = binding;
     }
-    for (var i = 0; i < aFormals.length; i++) {
-      final aBound = TypeUse.fromAnnotation(
-        aFormals[i].bound,
+    for (var index = 0; index < actualTypeParameters.length; index++) {
+      final actualBound = TypeUse.fromAnnotation(
+        actualTypeParameters[index].bound,
         actual.source,
         library: actual.library,
         fallback: 'Object?',
       ).substitute(actualBindings);
-      final eBound = TypeUse.fromAnnotation(
-        eFormals[i].bound,
+      final expectedBound = TypeUse.fromAnnotation(
+        expectedTypeParameters[index].bound,
         expected.source,
         library: expected.library,
         fallback: 'Object?',
       ).substitute(expectedBindings);
-      if (!_assignable(aBound, eBound, project, visiting, allowDynamicDowncast: false) ||
-          !_assignable(eBound, aBound, project, visiting, allowDynamicDowncast: false)) {
+      if (!_assignable(actualBound, expectedBound, project, visiting, allowDynamicDowncast: false) ||
+          !_assignable(expectedBound, actualBound, project, visiting, allowDynamicDowncast: false)) {
         return false;
       }
     }
-    if (!check(a.returnType, e.returnType)) {
+    if (!check(actualShape.returnType, expectedShape.returnType)) {
       return false;
     }
-    TypeAnnotation? type(FormalParameter p) => p.type;
-    final ap = a.parameters.parameters.where((p) => p.isPositional).toList();
-    final ep = e.parameters.parameters.where((p) => p.isPositional).toList();
-    if (ap.length < ep.length || ap.where((p) => p.isRequiredPositional).length > ep.where((p) => p.isRequiredPositional).length) {
+    final actualPositional = actualShape.parameters.parameters.where((parameter) => parameter.isPositional).toList();
+    final expectedPositional = expectedShape.parameters.parameters.where((parameter) => parameter.isPositional).toList();
+    if (actualPositional.length < expectedPositional.length ||
+        actualPositional.where((parameter) => parameter.isRequiredPositional).length >
+            expectedPositional.where((parameter) => parameter.isRequiredPositional).length) {
       return false;
     }
-    for (var i = 0; i < ep.length; i++) {
-      if (!check(type(ep[i]), type(ap[i]), reverse: true)) {
+    for (var index = 0; index < expectedPositional.length; index++) {
+      if (!check(expectedPositional[index].type, actualPositional[index].type, reverse: true)) {
         return false;
       }
     }
-    final an = {for (final p in a.parameters.parameters.where((p) => p.isNamed)) p.name?.lexeme: p};
-    final en = {for (final p in e.parameters.parameters.where((p) => p.isNamed)) p.name?.lexeme: p};
-    return an.values.where((p) => p.isRequiredNamed).every((p) => en[p.name?.lexeme]?.isRequiredNamed ?? false) &&
-        en.entries.every((entry) => an.containsKey(entry.key) && check(type(entry.value), type(an[entry.key]!), reverse: true));
+    final actualNamed = {
+      for (final parameter in actualShape.parameters.parameters.where((parameter) => parameter.isNamed)) parameter.name?.lexeme: parameter,
+    };
+    final expectedNamed = {
+      for (final parameter in expectedShape.parameters.parameters.where((parameter) => parameter.isNamed)) parameter.name?.lexeme: parameter,
+    };
+    return actualNamed.values
+            .where((parameter) => parameter.isRequiredNamed)
+            .every((parameter) => expectedNamed[parameter.name?.lexeme]?.isRequiredNamed ?? false) &&
+        expectedNamed.entries.every(
+          (entry) => actualNamed.containsKey(entry.key) && check(entry.value.type, actualNamed[entry.key]!.type, reverse: true),
+        );
   }
-  return e is GenericFunctionType || e is RecordTypeAnnotation ? false : null;
+  return expectedShape is GenericFunctionType || expectedShape is RecordTypeAnnotation ? false : null;
 }

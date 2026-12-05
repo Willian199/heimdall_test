@@ -77,21 +77,45 @@ void main() {
       name: 'member haveMatchingParameterIn',
       matches: ['copyBoth', 'copyBothAgain'],
       all: (values) => stateFields().should().haveMatchingParameterInAllMethods(values).check(project),
-      selectAll: (values) => stateFields().haveMatchingParameterInAllMethods(values).should().predicate.test(project.memberOf(state), project),
+      selectAll: (values) => stateFields()
+          .haveMatchingParameterInAllMethods(values)
+          .should()
+          .predicate
+          .test(project.memberOf(state, variable: state.fields.variables.first), project),
       any: (values) => stateFields().should().haveMatchingParameterInAnyMethod(values).check(project),
-      selectAny: (values) => stateFields().haveMatchingParameterInAnyMethod(values).should().predicate.test(project.memberOf(state), project),
+      selectAny: (values) => stateFields()
+          .haveMatchingParameterInAnyMethod(values)
+          .should()
+          .predicate
+          .test(project.memberOf(state, variable: state.fields.variables.first), project),
       none: (values) => stateFields().should().haveMatchingParameterInNoMethods(values).check(project),
-      selectNone: (values) => stateFields().haveMatchingParameterInNoMethods(values).should().predicate.test(project.memberOf(state), project),
+      selectNone: (values) => stateFields()
+          .haveMatchingParameterInNoMethods(values)
+          .should()
+          .predicate
+          .test(project.memberOf(state, variable: state.fields.variables.first), project),
     ),
     _CollectionCase(
       name: 'member beIncludedInReturnedListOf',
       matches: ['bothProps', 'alsoBothProps'],
       all: (values) => stateFields().should().beIncludedInReturnedListOfAllMethods(values).check(project),
-      selectAll: (values) => stateFields().areIncludedInReturnedListOfAllMethods(values).should().predicate.test(project.memberOf(state), project),
+      selectAll: (values) => stateFields()
+          .areIncludedInReturnedListOfAllMethods(values)
+          .should()
+          .predicate
+          .test(project.memberOf(state, variable: state.fields.variables.first), project),
       any: (values) => stateFields().should().beIncludedInReturnedListOfAnyMethod(values).check(project),
-      selectAny: (values) => stateFields().areIncludedInReturnedListOfAnyMethod(values).should().predicate.test(project.memberOf(state), project),
+      selectAny: (values) => stateFields()
+          .areIncludedInReturnedListOfAnyMethod(values)
+          .should()
+          .predicate
+          .test(project.memberOf(state, variable: state.fields.variables.first), project),
       none: (values) => stateFields().should().beIncludedInReturnedListOfNoMethods(values).check(project),
-      selectNone: (values) => stateFields().areIncludedInReturnedListOfNoMethods(values).should().predicate.test(project.memberOf(state), project),
+      selectNone: (values) => stateFields()
+          .areIncludedInReturnedListOfNoMethods(values)
+          .should()
+          .predicate
+          .test(project.memberOf(state, variable: state.fields.variables.first), project),
     ),
   ];
 
@@ -124,15 +148,32 @@ void main() {
     });
   }
 
-  test('relationship any does not merge partial coverage from different methods', () {
-    expect(stateFields().should().haveMatchingParameterInAnyMethod(['copyFirst', 'copySecond']).check(project).findings, hasLength(2));
-    stateFields().should().haveMatchingParameterInNoMethods(['copyFirst', 'copySecond']).check(project).assertNoFindings();
-    expect(stateFields().should().beIncludedInReturnedListOfAnyMethod(['firstProps', 'secondProps']).check(project).findings, hasLength(2));
-    stateFields().should().beIncludedInReturnedListOfNoMethods(['firstProps', 'secondProps']).check(project).assertNoFindings();
+  test('relationship any is evaluated independently for each field variable', () {
+    final matching = stateFields().should().haveMatchingParameterInAnyMethod(['copyFirst', 'copySecond']).check(project);
+    expect(matching.checkedCount, 2);
+    matching.assertNoFindings();
+    expect(stateFields().should().haveMatchingParameterInNoMethods(['copyFirst', 'copySecond']).check(project).findings, hasLength(2));
+    stateFields().should().beIncludedInReturnedListOfAnyMethod(['firstProps', 'secondProps']).check(project).assertNoFindings();
+    expect(stateFields().should().beIncludedInReturnedListOfNoMethods(['firstProps', 'secondProps']).check(project).findings, hasLength(2));
     expect(
       stateFields().should().haveMatchingParameterInAllMethods(['copyBoth', 'copyFirst']).check(project).findings.single.message,
       contains('second'),
     );
+  });
+
+  test('relationship selectors select only the matching individual variables', () {
+    final matching = stateFields().haveMatchingParameterIn('copyFirst').should().haveName('first').check(project);
+    expect(matching.checkedCount, 1);
+    matching.assertNoFindings();
+    final missing = stateFields().notHaveMatchingParameterIn('copyFirst').should().haveName('second').check(project);
+    expect(missing.checkedCount, 1);
+    missing.assertNoFindings();
+    final included = stateFields().areIncludedInReturnedListOf('firstProps').should().haveName('first').check(project);
+    expect(included.checkedCount, 1);
+    included.assertNoFindings();
+    final excluded = stateFields().areNotIncludedInReturnedListOf('firstProps').should().haveName('second').check(project);
+    expect(excluded.checkedCount, 1);
+    excluded.assertNoFindings();
   });
 
   test('method variants forward argument and receiver filters in both scopes', () {

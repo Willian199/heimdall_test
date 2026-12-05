@@ -8,46 +8,48 @@ import 'package:heimdall_test/src/features/member_features/helpers/member_querie
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
+/// Dynamic values permit checked downcasts by default. Set
+/// allowDynamicDowncast: false to require static compatibility instead.
 /// Predicate-side DSL for field declared type assignability rules.
 extension MemberHaveDeclaredTypeAssignableToPredicateRules on MemberPredicateBuilder {
   /// Selects fields whose declared type is assignable to [typeName].
-  MemberPredicateBuilder haveDeclaredFieldTypeAssignableTo(String typeName) {
-    return satisfy(_memberDeclaredTypeAssignableTo(typeName));
+  MemberPredicateBuilder haveDeclaredFieldTypeAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
+    return satisfy(_memberDeclaredTypeAssignableTo(typeName, allowDynamicDowncast: allowDynamicDowncast));
   }
 
   /// Selects members that do not satisfy `haveDeclaredFieldTypeAssignableTo`.
-  MemberPredicateBuilder notHaveDeclaredFieldTypeAssignableTo(String typeName) {
-    return satisfy(_memberDeclaredTypeNotAssignableTo(typeName));
+  MemberPredicateBuilder notHaveDeclaredFieldTypeAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
+    return satisfy(_memberDeclaredTypeNotAssignableTo(typeName, allowDynamicDowncast: allowDynamicDowncast));
   }
 
   /// Selects fields whose declared type is assignable to at least one value in [typeNames].
-  MemberPredicateBuilder haveDeclaredFieldTypeAssignableToAnyOf(Iterable<String> typeNames) {
+  MemberPredicateBuilder haveDeclaredFieldTypeAssignableToAnyOf(Iterable<String> typeNames, {bool allowDynamicDowncast = true}) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.anyOf(
-        valueList.map(_memberDeclaredTypeAssignableTo),
+        valueList.map((value) => _memberDeclaredTypeAssignableTo(value, allowDynamicDowncast: allowDynamicDowncast)),
         description: 'have declared type assignable to any of ${valueList.join(', ')}',
       ),
     );
   }
 
   /// Selects fields whose declared type is assignable to every value in [typeNames].
-  MemberPredicateBuilder haveDeclaredFieldTypeAssignableToAllOf(Iterable<String> typeNames) {
+  MemberPredicateBuilder haveDeclaredFieldTypeAssignableToAllOf(Iterable<String> typeNames, {bool allowDynamicDowncast = true}) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.allOf(
-        valueList.map(_memberDeclaredTypeAssignableTo),
+        valueList.map((value) => _memberDeclaredTypeAssignableTo(value, allowDynamicDowncast: allowDynamicDowncast)),
         description: 'have declared type assignable to all of ${valueList.join(', ')}',
       ),
     );
   }
 
   /// Selects fields whose declared type is assignable to none of [typeNames].
-  MemberPredicateBuilder haveDeclaredFieldTypeAssignableToNoneOf(Iterable<String> typeNames) {
+  MemberPredicateBuilder haveDeclaredFieldTypeAssignableToNoneOf(Iterable<String> typeNames, {bool allowDynamicDowncast = true}) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.noneOf(
-        valueList.map(_memberDeclaredTypeAssignableTo),
+        valueList.map((value) => _memberDeclaredTypeAssignableTo(value, allowDynamicDowncast: allowDynamicDowncast)),
         description: 'have declared type assignable to none of ${valueList.join(', ')}',
       ),
     );
@@ -57,73 +59,73 @@ extension MemberHaveDeclaredTypeAssignableToPredicateRules on MemberPredicateBui
 /// Condition-side DSL for field declared type assignability rules.
 extension MemberHaveDeclaredTypeAssignableToShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type assignable to [typeName].
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableTo(String typeName) {
-    return satisfy(_memberShouldHaveDeclaredTypeAssignableTo(typeName));
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
+    return satisfy(_memberShouldHaveDeclaredTypeAssignableTo(typeName, allowDynamicDowncast: allowDynamicDowncast));
   }
 
   /// Requires members not to satisfy `haveDeclaredFieldTypeAssignableTo`.
-  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeAssignableTo(String typeName) {
-    return satisfy(_memberShouldNotHaveDeclaredTypeAssignableTo(typeName));
+  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
+    return satisfy(_memberShouldNotHaveDeclaredTypeAssignableTo(typeName, allowDynamicDowncast: allowDynamicDowncast));
   }
 
   /// Requires fields to have a declared type assignable to at least one value in [typeNames].
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableToAnyOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableToAnyOf(Iterable<String> typeNames, {bool allowDynamicDowncast = true}) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
-        valueList.map(_memberShouldHaveDeclaredTypeAssignableTo),
+        valueList.map((value) => _memberShouldHaveDeclaredTypeAssignableTo(value, allowDynamicDowncast: allowDynamicDowncast)),
         description: 'have declared type assignable to any of ${valueList.join(', ')}',
       ),
     );
   }
 
   /// Requires fields to have a declared type assignable to every value in [typeNames].
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableToAllOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableToAllOf(Iterable<String> typeNames, {bool allowDynamicDowncast = true}) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
-        valueList.map(_memberShouldHaveDeclaredTypeAssignableTo),
+        valueList.map((value) => _memberShouldHaveDeclaredTypeAssignableTo(value, allowDynamicDowncast: allowDynamicDowncast)),
         description: 'have declared type assignable to all of ${valueList.join(', ')}',
       ),
     );
   }
 
   /// Requires fields to have a declared type assignable to none of [typeNames].
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableToNoneOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeAssignableToNoneOf(Iterable<String> typeNames, {bool allowDynamicDowncast = true}) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(
-        valueList.map(_memberShouldHaveDeclaredTypeAssignableTo),
+        valueList.map((value) => _memberShouldHaveDeclaredTypeAssignableTo(value, allowDynamicDowncast: allowDynamicDowncast)),
         description: 'have declared type assignable to none of ${valueList.join(', ')}',
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallMember> _memberDeclaredTypeAssignableTo(String typeName) {
+HeimdallPredicate<HeimdallMember> _memberDeclaredTypeAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
   return HeimdallPredicate(
     'have declared type assignable to $typeName',
-    (item, project) => memberDeclaredTypeIsAssignableTo(item, typeName, project),
+    (item, project) => memberDeclaredTypeIsAssignableTo(item, typeName, project, allowDynamicDowncast: allowDynamicDowncast),
   );
 }
 
-HeimdallPredicate<HeimdallMember> _memberDeclaredTypeNotAssignableTo(String typeName) {
+HeimdallPredicate<HeimdallMember> _memberDeclaredTypeNotAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
   return HeimdallPredicate(
     'not have declared type assignable to $typeName',
-    (item, project) => !memberDeclaredTypeIsAssignableTo(item, typeName, project),
+    (item, project) => !memberDeclaredTypeIsAssignableTo(item, typeName, project, allowDynamicDowncast: allowDynamicDowncast),
   );
 }
 
-HeimdallCondition<HeimdallMember> _memberShouldHaveDeclaredTypeAssignableTo(String typeName) {
+HeimdallCondition<HeimdallMember> _memberShouldHaveDeclaredTypeAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
   return memberCondition(
     'have declared type assignable to $typeName',
-    (item, project) => memberDeclaredTypeIsAssignableTo(item, typeName, project),
+    (item, project) => memberDeclaredTypeIsAssignableTo(item, typeName, project, allowDynamicDowncast: allowDynamicDowncast),
   );
 }
 
-HeimdallCondition<HeimdallMember> _memberShouldNotHaveDeclaredTypeAssignableTo(String typeName) {
+HeimdallCondition<HeimdallMember> _memberShouldNotHaveDeclaredTypeAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
   return prohibitedMemberCondition(
     'have declared type assignable to $typeName',
-    (item, project) => memberDeclaredTypeIsAssignableTo(item, typeName, project),
+    (item, project) => memberDeclaredTypeIsAssignableTo(item, typeName, project, allowDynamicDowncast: allowDynamicDowncast),
   );
 }

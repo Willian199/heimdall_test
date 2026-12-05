@@ -39,14 +39,25 @@ final class FreezingHeimdallRule<T> {
     if (ruleId.trim().isEmpty) {
       throw ArgumentError.value(ruleId, 'ruleId', 'must not be empty');
     }
+
     if (algorithmsByDiagnostic.keys.any((id) => id.trim().isEmpty)) {
       throw ArgumentError('algorithmsByDiagnostic keys must not be empty.');
     }
+
     if (algorithmsByDiagnostic.isNotEmpty && identityProvider == null) {
-      throw ArgumentError('algorithmsByDiagnostic requires an identityProvider supplying diagnostic IDs.');
+      throw ArgumentError(
+        'algorithmsByDiagnostic requires an identityProvider supplying diagnostic IDs.',
+      );
     }
-    if ((identityProvider == null) != (identityVersion == null) || identityVersion != null && identityVersion!.trim().isEmpty) {
-      throw ArgumentError('A custom identityProvider requires a nonempty identityVersion, and vice versa.');
+
+    final hasProvider = identityProvider != null;
+    final hasVersion = identityVersion != null;
+    final hasEmptyVersion = identityVersion != null && identityVersion!.trim().isEmpty;
+
+    if (hasProvider != hasVersion || hasEmptyVersion) {
+      throw ArgumentError(
+        'A custom identityProvider requires a nonempty identityVersion, and vice versa.',
+      );
     }
   }
 
@@ -104,13 +115,15 @@ final class FreezingHeimdallRule<T> {
     final paths = FindingPaths(project);
     final codec = FreezeStore(store, _configuration);
     final baseline = codec.read();
-    final writable = updateMode == FreezeUpdateMode.pruneResolved;
-    if (baseline == null && (!createIfMissing || !writable)) {
-      throw StateError('Freeze baseline does not exist: ${store.description}. Create and review it before this check.');
+
+    if (baseline == null && (!createIfMissing || updateMode == FreezeUpdateMode.readOnly)) {
+      throw StateError(
+        'Freeze baseline does not exist: ${store.description}. Create and review it before this check.',
+      );
     }
+
     final hasGlobalIgnores = HeimdallConfiguration.ignoredViolationPatterns.isNotEmpty;
     final report = rule.check(project);
-    final known = baseline?.entries;
     final identities = FreezeIdentityResolver(
       project,
       paths: paths,
@@ -121,34 +134,71 @@ final class FreezingHeimdallRule<T> {
       onMissingIdentity: onMissingIdentity,
       identityProvider: identityProvider,
     );
-    final match = const FreezeMatcher().match(report.findings.map(identities.entryFor).toList(), known);
-    final next = match.next;
+
+    final current = report.findings.map(identities.entryFor).toList();
+    final match = const FreezeMatcher().match(current, baseline?.entries);
     final newFindings = [
       for (var index = 0; index < report.findings.length; index++)
         if (!match.accepted.contains(index)) report.findings[index],
     ];
-    if (writable && (baseline == null || !_sameEntries(baseline.entries, next))) {
-      if (baseline == null) {
-        codec.write(next.values.toList(), FreezeScope.fromProject(project, paths));
-      } else {
-        // A finding in one file can depend on other files (layers, inheritance,
-        // imports). Prune only after reevaluating the original analysis scope.
-        final canPrune =
-            !hasGlobalIgnores &&
-            HeimdallConfiguration.ignoredViolationPatterns.isEmpty &&
-            project.parseErrors.isEmpty &&
-            baseline.scope.covers(paths.scopeRoot, project.files.map((file) => paths.relative(file.absolutePath)).toSet());
-        if (canPrune && !_sameEntries(baseline.entries, next)) {
-          codec.write(next.values.toList(), baseline.scope);
-        }
-      }
-    }
+
+    _updateBaseline(
+      codec,
+      baseline: baseline,
+      next: match.next,
+      project: project,
+      paths: paths,
+      hasGlobalIgnores: hasGlobalIgnores,
+    );
+
     return HeimdallReport.evaluated(
       description: '${report.description} (frozen)',
       checkedCount: report.checkedCount,
       findings: newFindings,
       failOnEmptySelection: report.failOnEmptySelection,
     );
+  }
+
+  void _updateBaseline(
+    FreezeStore codec, {
+    required FreezeBaseline? baseline,
+    required Map<String, FreezeEntry> next,
+    required HeimdallProject project,
+    required FindingPaths paths,
+    required bool hasGlobalIgnores,
+  }) {
+    if (updateMode == FreezeUpdateMode.readOnly) {
+      return;
+    }
+
+    if (baseline == null) {
+      codec.write(next.values.toList(), FreezeScope.fromProject(project, paths));
+      return;
+    }
+
+    if (_sameEntries(baseline.entries, next)) {
+      return;
+    }
+
+    if (_canPrune(baseline.scope, project, paths, hasGlobalIgnores: hasGlobalIgnores)) {
+      codec.write(next.values.toList(), baseline.scope);
+    }
+  }
+
+  // A finding can depend on other files (layers, inheritance, imports).
+  // Prune only after reevaluating the original analysis scope without ignores.
+  bool _canPrune(
+    FreezeScope scope,
+    HeimdallProject project,
+    FindingPaths paths, {
+    required bool hasGlobalIgnores,
+  }) {
+    if (hasGlobalIgnores || HeimdallConfiguration.ignoredViolationPatterns.isNotEmpty || project.parseErrors.isNotEmpty) {
+      return false;
+    }
+
+    final coveredFiles = project.files.map((file) => paths.relative(file.absolutePath)).toSet();
+    return scope.covers(paths.scopeRoot, coveredFiles);
   }
 
   Map<String, Object?> get _configuration => {
@@ -164,7 +214,10 @@ final class FreezingHeimdallRule<T> {
   };
 
   bool _sameEntries(List<FreezeEntry> known, Map<String, FreezeEntry> next) =>
-      known.length == next.length && known.every((entry) => next[entry.key]?.count == entry.count && next[entry.key]?.filePath == entry.filePath);
+      known.length == next.length &&
+      known.every(
+        (entry) => next[entry.key]?.count == entry.count && next[entry.key]?.filePath == entry.filePath,
+      );
 }
 
 /// Adds configurable freezing to every executable rule.
@@ -215,8 +268,10 @@ FreezeBaselineStore _resolveStore(String? path, FreezeBaselineStore? store) {
   if ((path == null) == (store == null)) {
     throw ArgumentError('Supply exactly one of storePath or store.');
   }
+
   if (path != null && path.trim().isEmpty) {
     throw ArgumentError.value(path, 'storePath', 'must not be empty');
   }
+
   return store ?? JsonFileFreezeStore(path!);
 }

@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/class_features/helpers/class_dependency_rule_helpers.dart';
-import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
 
 /// Predicate-side DSL for dependency target type name rules.
 extension ClassDependOnClassesThatTypeNamePredicateRules on ClassPredicateBuilder {
@@ -19,20 +18,9 @@ extension ClassDependOnClassesThatTypeNamePredicateRules on ClassPredicateBuilde
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
-    final predicates = typeList.map(_typeNameEquals).toList();
     return satisfy(
       HeimdallPredicate.allOf(
-        [
-          HeimdallPredicate(
-            'depend on all classes with type name ${typeList.join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicates.every(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        typeList.map(_typeNameEquals).map(classDependsOnTarget),
         description: 'depend on all classes with type name ${typeList.join(', ')}',
       ),
     );
@@ -43,20 +31,9 @@ extension ClassDependOnClassesThatTypeNamePredicateRules on ClassPredicateBuilde
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
-    final predicates = typeList.map(_typeNameEquals).toList();
     return satisfy(
       HeimdallPredicate.anyOf(
-        [
-          HeimdallPredicate(
-            'depend on any class with type name ${typeList.join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicates.any(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        typeList.map(_typeNameEquals).map(classDependsOnTarget),
         description: 'depend on any class with type name ${typeList.join(', ')}',
       ),
     );
@@ -67,22 +44,9 @@ extension ClassDependOnClassesThatTypeNamePredicateRules on ClassPredicateBuilde
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
-    final predicates = typeList.map(_typeNameEquals).toList();
     return satisfy(
       HeimdallPredicate.noneOf(
-        [
-          HeimdallPredicate(
-            'depend on any class with type name ${typeList.join(', ')}',
-            (item, project) {
-              final dependencies = declarationDependenciesFrom(item, project);
-              return dependencies.any(
-                (dependency) => predicates.any(
-                  (predicate) => predicate.test(dependency.target, project),
-                ),
-              );
-            },
-          ),
-        ],
+        typeList.map(_typeNameEquals).map(classDependsOnTarget),
         description: 'depend on no class with type name ${typeList.join(', ')}',
       ),
     );

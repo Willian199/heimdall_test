@@ -100,12 +100,14 @@ final class HeimdallRule<T> {
       );
     }
 
-    final visibleFindings = findings.where((finding) => !HeimdallConfiguration.ignores(finding.toString())).toList();
+    if (HeimdallConfiguration.ignoredViolationPatterns.isNotEmpty) {
+      findings.removeWhere((finding) => HeimdallConfiguration.ignores(finding.toString()));
+    }
 
     return HeimdallReport.evaluated(
       description: description,
       checkedCount: selectedCount,
-      findings: visibleFindings,
+      findings: findings,
       failOnEmptySelection: failOnEmptySelection,
     );
   }

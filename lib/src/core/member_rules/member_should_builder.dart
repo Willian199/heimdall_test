@@ -5,7 +5,7 @@ import 'package:heimdall_test/src/core/rule_chain.dart';
 ///
 /// Conditions are evaluated for each member selected by the member rule scope
 /// and predicate chain.
-final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember, MemberShouldBuilder> {
+final class MemberShouldBuilder {
   /// Creates a member condition builder.
   MemberShouldBuilder({
     required this.predicate,
@@ -22,7 +22,7 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember,
     required bool useOr,
   }) : predicate = rule.predicate,
        inverted = rule.inverted,
-       selection = rule.continuationContext is MemberSelection ? rule.continuationContext! : MemberSelection.members,
+       selection = rule.continuationContext ?? MemberSelection.members,
        _chain = ConditionChain(condition: rule.condition, useOr: useOr),
        _descriptionPrefix = rule.descriptionPrefix ?? rule.description,
        _selectorOverride = rule.selector,
@@ -41,21 +41,21 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember,
   final Selector<HeimdallMember>? _selectorOverride;
   bool _failOnEmptySelection;
 
-  @override
+  /// Combines the next condition with logical `and`.
   MemberShouldBuilder andShould() {
-    _chain.next.isOr = false;
+    _chain.and();
     return this;
   }
 
-  @override
+  /// Combines the next condition with logical `or`.
   MemberShouldBuilder orShould() {
-    _chain.next.isOr = true;
+    _chain.or();
     return this;
   }
 
-  @override
+  /// Negates only the next condition added to this chain.
   MemberShouldBuilder not() {
-    _chain.next.negate();
+    _chain.negate();
     return this;
   }
 
@@ -68,7 +68,7 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember,
     return this;
   }
 
-  @override
+  /// Adds a custom condition and builds the executable rule.
   HeimdallRule<HeimdallMember> satisfy(HeimdallCondition<HeimdallMember> condition) {
     _chain.add(condition);
     return _build();
@@ -136,7 +136,7 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember,
     return HeimdallRule(
       descriptionPrefix: prefix,
       continuationContext: selection,
-      selector: _selector,
+      selector: _selectorOverride ?? _selector,
       predicate: predicate,
       condition: condition,
       inverted: inverted,
@@ -145,11 +145,6 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember,
   }
 
   Iterable<HeimdallMember> _selector(HeimdallProject project) {
-    final selectorOverride = _selectorOverride;
-    if (selectorOverride != null) {
-      return selectorOverride(project);
-    }
-
     return switch (selection) {
       MemberSelection.members => project.classMembers.expand(project.membersOf),
       MemberSelection.fields => project.fields.expand(project.membersOf),
@@ -169,27 +164,11 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember,
     bool Function(HeimdallMember item, HeimdallProject project) test,
   ) {
     return HeimdallCondition(description, (item, project) {
-      final List<HeimdallValidationInfo> findings;
-
-      if (test(item, project)) {
-        findings = const <HeimdallValidationInfo>[];
-      } else {
-        final location = item.location;
-
-        findings = [
-          HeimdallValidationInfo(
-            filePath: item.sourcePath,
-            line: location.lineNumber,
-            column: location.columnNumber,
-            message: '${item.ownerName}.${item.name} should $description',
-          ),
-        ];
-      }
-
+      final passed = test(item, project);
       return HeimdallFindings(
         subject: item,
-        passed: findings.isEmpty,
-        findings: findings,
+        passed: passed,
+        findings: passed ? const [] : [HeimdallValidationInfo.forSubject(item, '${item.ownerName}.${item.name} should $description')],
       );
     });
   }

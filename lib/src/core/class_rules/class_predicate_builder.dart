@@ -5,7 +5,7 @@ import 'package:heimdall_test/src/core/rule_chain.dart';
 ///
 /// Each predicate narrows the declarations that the later condition chain will
 /// validate. The default selection is every imported type declaration.
-final class ClassPredicateBuilder implements HeimdallPredicateBuilder<HeimdallDeclaration, ClassPredicateBuilder, ClassShouldBuilder> {
+final class ClassPredicateBuilder {
   /// Creates a class predicate builder.
   ClassPredicateBuilder({required this.inverted});
 
@@ -13,30 +13,30 @@ final class ClassPredicateBuilder implements HeimdallPredicateBuilder<HeimdallDe
   final bool inverted;
   final _chain = PredicateChain<HeimdallDeclaration>(alwaysClass);
 
-  @override
+  /// Combines the next predicate with logical `and`.
   ClassPredicateBuilder and() {
-    _chain.next.isOr = false;
+    _chain.and();
     return this;
   }
 
-  @override
+  /// Combines the next predicate with logical `or`.
   ClassPredicateBuilder or() {
-    _chain.next.isOr = true;
+    _chain.or();
     return this;
   }
 
-  @override
+  /// Negates only the next predicate added to this chain.
   ClassPredicateBuilder not() {
-    _chain.next.negate();
+    _chain.negate();
     return this;
   }
 
-  @override
+  /// Starts the condition chain for the selected declarations.
   ClassShouldBuilder should() {
     return ClassShouldBuilder(predicate: _chain.predicate, inverted: inverted);
   }
 
-  @override
+  /// Adds a custom predicate to the selection.
   ClassPredicateBuilder satisfy(
     HeimdallPredicate<HeimdallDeclaration> predicate,
   ) {

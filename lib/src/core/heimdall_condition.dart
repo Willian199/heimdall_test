@@ -181,18 +181,11 @@ final class HeimdallCondition<T> {
       (item, project) {
         final result = evaluate(item, project);
         final otherResult = other.evaluate(item, project);
-        final failedFindings = [
-          ...findingsFrom(result),
-          ...other.findingsFrom(otherResult),
-        ];
-        final passedFindings = [
-          if (result.passed) ...result.findings,
-          if (otherResult.passed) ...otherResult.findings,
-        ];
+        final passed = result.passed && otherResult.passed;
         return HeimdallFindings(
           subject: item,
-          passed: failedFindings.isEmpty,
-          findings: failedFindings.isEmpty ? passedFindings : failedFindings,
+          passed: passed,
+          findings: passed ? [...result.findings, ...otherResult.findings] : [...findingsFrom(result), ...other.findingsFrom(otherResult)],
         );
       },
     );

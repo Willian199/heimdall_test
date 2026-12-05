@@ -12,11 +12,11 @@ final class HeimdallValidationInfo {
 
   HeimdallValidationInfo._({
     required this.message,
-    required Iterable<HeimdallFindingAlternative> alternatives,
+    required this.alternatives,
     this.filePath,
     this.line,
     this.column,
-  }) : alternatives = List.unmodifiable(alternatives);
+  });
 
   /// Creates a finding with the source location of a Heimdall subject.
   ///
@@ -44,7 +44,7 @@ final class HeimdallValidationInfo {
       line: line,
       column: column,
       message: message,
-      alternatives: alternatives,
+      alternatives: List.unmodifiable(alternatives),
     );
   }
 

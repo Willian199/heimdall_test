@@ -27,6 +27,29 @@ void main() {
     expect(finding.withMessage('replacement').alternatives, finding.alternatives);
   });
 
+  test('replacing a message preserves immutable snapshots of caller-owned alternatives', () {
+    const detail = HeimdallValidationInfo(filePath: 'other.dart', line: 9, column: 2, message: 'cause');
+    final details = [detail];
+    final alternative = HeimdallFindingAlternative(description: 'alternative', findings: details);
+    final alternatives = [alternative];
+    final original = HeimdallValidationInfo.forSubject(file, 'original', alternatives: alternatives);
+    final replacement = original.withMessage('replacement');
+    details.clear();
+    alternatives.clear();
+
+    expect(original.message, 'original');
+    expect(replacement.message, 'replacement');
+    expect(replacement.filePath, file.absolutePath);
+    expect(replacement.line, original.line);
+    expect(replacement.column, original.column);
+    for (final finding in [original, replacement]) {
+      expect(finding.alternatives, [alternative]);
+      expect(finding.alternatives.single.findings, [detail]);
+      expect(finding.alternatives.clear, throwsUnsupportedError);
+      expect(finding.alternatives.single.findings.clear, throwsUnsupportedError);
+    }
+  });
+
   for (final count in [1, 3]) {
     test('anyOf with $count alternatives reports one finding', () {
       final condition = HeimdallCondition.anyOf(

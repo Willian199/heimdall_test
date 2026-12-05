@@ -23,10 +23,13 @@ final class FindingPaths {
       _usesImportedPaths = true;
 
   /// Uses explicit roots when only lexical path resolution is needed.
-  FindingPaths.forRoots({required this.packageRoot, String? scanRoot, Iterable<HeimdallSourceFile> files = const []})
-    : scanRoot = scanRoot ?? packageRoot,
-      _sourceFiles = files,
-      _usesImportedPaths = false;
+  FindingPaths.forRoots({
+    required this.packageRoot,
+    String? scanRoot,
+    Iterable<HeimdallSourceFile> files = const [],
+  }) : scanRoot = scanRoot ?? packageRoot,
+       _sourceFiles = files,
+       _usesImportedPaths = false;
 
   final String packageRoot;
   final String scanRoot;
@@ -52,6 +55,7 @@ final class FindingPaths {
     if (value is! String || value.isEmpty || _drive.hasMatch(value) || value.contains(r'\') || value.contains('\u0000')) {
       return false;
     }
+
     if (value == '.') {
       return allowRoot;
     }
@@ -62,6 +66,7 @@ final class FindingPaths {
         return false;
       }
     }
+
     return true;
   }
 
@@ -75,6 +80,7 @@ final class FindingPaths {
         return source.relativePath;
       }
     }
+
     return _relative(path, _context, _root);
   }
 
@@ -87,6 +93,7 @@ final class FindingPaths {
     if (!context.equals(root, absolute) && !context.isWithin(root, absolute)) {
       throw ArgumentError.value(absolute, 'filePath', 'must belong to the imported root');
     }
+
     final relative = context.relative(absolute, from: root).replaceAll(r'\', '/');
     return relative;
   }
@@ -102,6 +109,7 @@ final class FindingPaths {
         return (path: native.relativePath, file: findSource ? native : null);
       }
     }
+
     final context = _context;
     final absolute = _absolute(path, context, _root);
     // Project-level findings use the package directory, which may be above a
@@ -109,6 +117,7 @@ final class FindingPaths {
     if (context.equals(absolute, _packageRoot)) {
       return (path: '.', file: null);
     }
+
     final lookupSource = findSource || context.style == p.Style.windows;
     if (lookupSource) {
       final exact = _absoluteSources[absolute];
@@ -116,6 +125,7 @@ final class FindingPaths {
         return (path: _sourcePath(exact), file: findSource ? exact : null);
       }
     }
+
     final result = _relativeAbsolute(absolute, context, _root);
     final source = lookupSource ? _findSource(result) : null;
     return (path: source?.path ?? result, file: findSource ? source?.file : null);
@@ -146,6 +156,7 @@ final class FindingPaths {
         aliases[folded] = path;
       }
     }
+
     return aliases;
   }
 
@@ -154,6 +165,7 @@ final class FindingPaths {
     if (exact != null) {
       return (path: path, file: exact);
     }
+
     final alias = _context.style == p.Style.windows ? _windowsAliases[path.toLowerCase()] : null;
     return alias == null ? null : (path: alias, file: _sources[alias]!);
   }
@@ -166,14 +178,25 @@ final class FindingPaths {
     }
     path = path.replaceAll(r'\', '/');
     if (!windows && (_drive.hasMatch(path) || path.startsWith('//'))) {
-      throw ArgumentError.value(input, 'filePath', 'absolute path style differs from the snapshot root');
+      throw ArgumentError.value(
+        input,
+        'filePath',
+        'absolute path style differs from the snapshot root',
+      );
     }
+
     if (windows && (_drive.hasMatch(path) && !p.windows.isAbsolute(path) || path.startsWith('/') && !path.startsWith('//'))) {
-      throw ArgumentError.value(input, 'filePath', 'use a drive-qualified or UNC absolute path, or a scan-relative path');
+      throw ArgumentError.value(
+        input,
+        'filePath',
+        'use a drive-qualified or UNC absolute path, or a scan-relative path',
+      );
     }
+
     if (windows) {
       path = path.replaceAll('/', r'\');
     }
+
     return context.normalize(context.isAbsolute(path) ? path : context.join(root, path));
   }
 }

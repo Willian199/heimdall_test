@@ -6,7 +6,7 @@ import 'package:heimdall_test/src/features/file_features/helpers/public_class_na
 ///
 /// Each predicate narrows the files that the later condition chain will
 /// validate. The default selection is every imported file.
-final class FilePredicateBuilder implements HeimdallPredicateBuilder<HeimdallSourceFile, FilePredicateBuilder, FileShouldBuilder> {
+final class FilePredicateBuilder {
   /// Creates a file predicate builder.
   FilePredicateBuilder({required this.inverted});
 
@@ -14,25 +14,25 @@ final class FilePredicateBuilder implements HeimdallPredicateBuilder<HeimdallSou
   final bool inverted;
   final _chain = PredicateChain<HeimdallSourceFile>(alwaysFile);
 
-  @override
+  /// Combines the next predicate with logical `and`.
   FilePredicateBuilder and() {
-    _chain.next.isOr = false;
+    _chain.and();
     return this;
   }
 
-  @override
+  /// Combines the next predicate with logical `or`.
   FilePredicateBuilder or() {
-    _chain.next.isOr = true;
+    _chain.or();
     return this;
   }
 
-  @override
+  /// Negates only the next predicate added to this chain.
   FilePredicateBuilder not() {
-    _chain.next.negate();
+    _chain.negate();
     return this;
   }
 
-  @override
+  /// Adds a custom predicate to the selection.
   FilePredicateBuilder satisfy(
     HeimdallPredicate<HeimdallSourceFile> predicate,
   ) {
@@ -40,7 +40,7 @@ final class FilePredicateBuilder implements HeimdallPredicateBuilder<HeimdallSou
     return this;
   }
 
-  @override
+  /// Starts the condition chain for the selected files.
   FileShouldBuilder should() {
     return FileShouldBuilder(predicate: _chain.predicate, inverted: inverted);
   }

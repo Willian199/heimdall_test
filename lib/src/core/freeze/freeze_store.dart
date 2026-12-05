@@ -10,18 +10,24 @@ import 'package:meta/meta.dart';
 final class FreezeScope {
   FreezeScope(this.root, Set<String> files) : files = Set.unmodifiable(files);
 
-  factory FreezeScope.fromProject(HeimdallProject project, FindingPaths paths) =>
-      FreezeScope(paths.scopeRoot, project.files.map((file) => paths.relative(file.absolutePath)).toSet());
+  factory FreezeScope.fromProject(HeimdallProject project, FindingPaths paths) => FreezeScope(
+    paths.scopeRoot,
+    project.files.map((file) => paths.relative(file.absolutePath)).toSet(),
+  );
 
   factory FreezeScope.fromJson(Object? value, String storePath) {
     if (value is! Map<String, dynamic> || value['root'] is! String || value['files'] is! List) {
       throw FormatException('Invalid freeze analysis scope at $storePath.');
     }
-    final paths = value['files'] as List;
-    if (paths.any((path) => path is! String) || paths.toSet().length != paths.length) {
-      throw FormatException('Invalid or duplicate freeze scope paths at $storePath.');
+
+    final files = <String>{};
+    for (final Object? path in value['files'] as List) {
+      if (path is! String || !files.add(path)) {
+        throw FormatException('Invalid or duplicate freeze scope paths at $storePath.');
+      }
     }
-    return FreezeScope(value['root'] as String, paths.cast<String>().toSet()).._validate(storePath);
+
+    return FreezeScope(value['root'] as String, files).._validate(storePath);
   }
 
   final String root;
@@ -31,7 +37,9 @@ final class FreezeScope {
 
   void _validate(String storePath) {
     if (!FindingPaths.isRelativePath(root) || !files.every((file) => FindingPaths.isRelativePath(file, allowRoot: false))) {
-      throw FormatException('Freeze scope paths at $storePath must be normalized relative paths. Regenerate and review the baseline.');
+      throw FormatException(
+        'Freeze scope paths at $storePath must be normalized relative paths. Regenerate and review the baseline.',
+      );
     }
   }
 
@@ -75,47 +83,63 @@ final class FreezeStore {
     if (content == null) {
       return null;
     }
+
+    final decoded = _decodeBaseline(content);
+    if (!const DeepCollectionEquality().equals(decoded['configuration'], configuration)) {
+      throw StateError(
+        'Freeze identity configuration differs from the baseline at $path. Review and replace it before changing ruleId or identity settings.',
+      );
+    }
+
+    final scope = FreezeScope.fromJson(decoded['scope'], path);
+    final entries = _readEntries(decoded['entries'] as List, scope.root);
+    return FreezeBaseline(entries, scope);
+  }
+
+  Map<String, dynamic> _decodeBaseline(String content) {
     final Object? decoded;
     try {
       decoded = jsonDecode(content);
     } on FormatException catch (error) {
       throw FormatException('Invalid freeze baseline at $path: ${error.message}');
     }
+
     if (decoded is List) {
       throw FormatException(
         'Legacy freeze baseline at $path. Replace it with a reviewed versioned baseline; legacy source identities cannot be recovered.',
       );
     }
+
     if (decoded is! Map<String, dynamic> || decoded['version'] is! int || decoded['version'] != 1 || decoded['entries'] is! List) {
       throw FormatException(
         'Invalid or unsupported freeze baseline at $path. Expected version 1 with scan-relative identities. Regenerate and review the baseline.',
       );
     }
-    if (!const DeepCollectionEquality().equals(decoded['configuration'], configuration)) {
-      throw StateError(
-        'Freeze identity configuration differs from the baseline at $path. Review and replace it before changing ruleId or identity settings.',
-      );
-    }
-    final scope = FreezeScope.fromJson(decoded['scope'], path);
+
+    return decoded;
+  }
+
+  List<FreezeEntry> _readEntries(List<dynamic> values, String scanRoot) {
     final keys = <String>{};
     final entries = <FreezeEntry>[];
-    for (final Object? value in decoded['entries'] as List) {
-      if (value is! Map<String, dynamic> ||
-          value['key'] is! String ||
-          (value['key'] as String).isEmpty ||
-          !value.containsKey('filePath') ||
-          value['filePath'] != null && value['filePath'] is! String ||
-          value['count'] is! int ||
-          (value['count'] as int) <= 0 ||
-          !keys.add(value['key'] as String)) {
-        throw FormatException('Invalid or duplicate freeze entry at $path. Each identity needs a positive integer count and a unique key.');
+
+    for (final value in values) {
+      if (value case {
+        'key': final String key,
+        'filePath': final String? filePath,
+        'count': final int count,
+      } when key.isNotEmpty && count > 0 && keys.add(key)) {
+        _validateIdentity(key, filePath, scanRoot);
+        entries.add(FreezeEntry(key, filePath, count));
+        continue;
       }
-      final key = value['key'] as String;
-      final filePath = value['filePath'] as String?;
-      _validateIdentity(key, filePath, scope.root);
-      entries.add(FreezeEntry(key, filePath, value['count'] as int));
+
+      throw FormatException(
+        'Invalid or duplicate freeze entry at $path. Each identity needs a positive integer count and a unique key.',
+      );
     }
-    return FreezeBaseline(entries, scope);
+
+    return entries;
   }
 
   void _validateIdentity(String key, String? filePath, String scanRoot) {
@@ -125,9 +149,11 @@ final class FreezeStore {
     } on FormatException {
       throw FormatException('Invalid freeze identity at $path.');
     }
+
     if (identity is! List || identity.length != 6 && identity.length != 7) {
       throw FormatException('Invalid freeze identity shape at $path.');
     }
+
     if (!_isIdentity(identity, scanRoot) || filePath != (identity[2] == '.' ? null : identity[2]) || jsonEncode(identity) != key) {
       throw FormatException('Inconsistent freeze identity or file coverage at $path.');
     }
@@ -137,6 +163,7 @@ final class FreezeStore {
     if (identity is! List || identity.length != 6 && identity.length != 7) {
       return false;
     }
+
     final hasAlternatives = identity.length == 7;
     final contextFromAlternatives = hasAlternatives && identity[5] == null && FreezeAlgorithm.values.any((mode) => mode.name == identity[0]);
     return (_isIdentityContext(identity[0], identity[5]) || contextFromAlternatives) &&
@@ -203,6 +230,7 @@ final class FreezeStore {
     for (final entry in entries) {
       _validateIdentity(entry.key, entry.filePath, scope.root);
     }
+
     entries.sort((left, right) => left.key.compareTo(right.key));
     final content = const JsonEncoder.withIndent('  ').convert({
       'version': 1,

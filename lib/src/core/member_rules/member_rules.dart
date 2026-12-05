@@ -5,7 +5,7 @@ import 'package:heimdall_test/heimdall_test.dart';
 /// This rule family evaluates members declared by imported type declarations.
 /// The selected [MemberSelection] determines whether the scope contains all
 /// members, fields, methods, constructors, or executable members.
-final class MemberRules implements HeimdallRules<MemberPredicateBuilder, MemberShouldBuilder> {
+final class MemberRules {
   /// Creates a member rule entry point.
   const MemberRules({required this.inverted, required this.selection});
 
@@ -16,17 +16,16 @@ final class MemberRules implements HeimdallRules<MemberPredicateBuilder, MemberS
   final MemberSelection selection;
 
   /// Starts selecting members with predicates.
-  @override
   MemberPredicateBuilder that() {
     return MemberPredicateBuilder(inverted: inverted, selection: selection);
   }
 
   /// Starts asserting conditions over all members in this scope.
-  @override
   MemberShouldBuilder should() {
-    return MemberPredicateBuilder(
+    return MemberShouldBuilder(
+      predicate: MemberPredicateBuilder.alwaysMember,
       inverted: inverted,
       selection: selection,
-    ).should();
+    );
   }
 }

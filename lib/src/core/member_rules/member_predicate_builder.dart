@@ -6,7 +6,7 @@ import 'package:heimdall_test/src/core/rule_chain.dart';
 /// Each predicate narrows the members that the later condition chain will
 /// validate. The default selection is every member in the configured member
 /// scope.
-final class MemberPredicateBuilder implements HeimdallPredicateBuilder<HeimdallMember, MemberPredicateBuilder, MemberShouldBuilder> {
+final class MemberPredicateBuilder {
   /// Creates a member predicate builder.
   MemberPredicateBuilder({required this.inverted, required this.selection});
 
@@ -17,25 +17,25 @@ final class MemberPredicateBuilder implements HeimdallPredicateBuilder<HeimdallM
   final MemberSelection selection;
   final _chain = PredicateChain<HeimdallMember>(alwaysMember);
 
-  @override
+  /// Combines the next predicate with logical `and`.
   MemberPredicateBuilder and() {
-    _chain.next.isOr = false;
+    _chain.and();
     return this;
   }
 
-  @override
+  /// Combines the next predicate with logical `or`.
   MemberPredicateBuilder or() {
-    _chain.next.isOr = true;
+    _chain.or();
     return this;
   }
 
-  @override
+  /// Negates only the next predicate added to this chain.
   MemberPredicateBuilder not() {
-    _chain.next.negate();
+    _chain.negate();
     return this;
   }
 
-  @override
+  /// Adds a custom predicate to the selection.
   MemberPredicateBuilder satisfy(HeimdallPredicate<HeimdallMember> predicate) {
     _chain.add(predicate);
     return this;
@@ -95,7 +95,7 @@ final class MemberPredicateBuilder implements HeimdallPredicateBuilder<HeimdallM
     HeimdallPredicate('are static', (item, _) => item.isStatic),
   );
 
-  @override
+  /// Starts the condition chain for the selected members.
   MemberShouldBuilder should() {
     return MemberShouldBuilder(
       predicate: _chain.predicate,

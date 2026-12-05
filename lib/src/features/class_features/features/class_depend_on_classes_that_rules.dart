@@ -32,17 +32,7 @@ extension ClassDependOnClassesThatPredicateRules on ClassPredicateBuilder {
     final predicateList = targetPredicates.toNonEmptyList('targetPredicates');
     return satisfy(
       HeimdallPredicate.allOf(
-        [
-          HeimdallPredicate(
-            'depend on all classes that ${predicateList.map((predicate) => predicate.description).join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicateList.every(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        predicateList.map(_classDependsOnClassesThat),
         description: 'depend on all classes that ${predicateList.map((predicate) => predicate.description).join(', ')}',
       ),
     );
@@ -55,17 +45,7 @@ extension ClassDependOnClassesThatPredicateRules on ClassPredicateBuilder {
     final predicateList = targetPredicates.toNonEmptyList('targetPredicates');
     return satisfy(
       HeimdallPredicate.anyOf(
-        [
-          HeimdallPredicate(
-            'depend on any classes that ${predicateList.map((predicate) => predicate.description).join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicateList.any(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        predicateList.map(_classDependsOnClassesThat),
         description: 'depend on any classes that ${predicateList.map((predicate) => predicate.description).join(', ')}',
       ),
     );
@@ -78,19 +58,7 @@ extension ClassDependOnClassesThatPredicateRules on ClassPredicateBuilder {
     final predicateList = targetPredicates.toNonEmptyList('targetPredicates');
     return satisfy(
       HeimdallPredicate.noneOf(
-        [
-          HeimdallPredicate(
-            'depend on any classes that ${predicateList.map((predicate) => predicate.description).join(', ')}',
-            (item, project) {
-              final dependencies = declarationDependenciesFrom(item, project);
-              return dependencies.any(
-                (dependency) => predicateList.any(
-                  (predicate) => predicate.test(dependency.target, project),
-                ),
-              );
-            },
-          ),
-        ],
+        predicateList.map(_classDependsOnClassesThat),
         description: 'depend on no classes that ${predicateList.map((predicate) => predicate.description).join(', ')}',
       ),
     );

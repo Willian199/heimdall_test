@@ -6,7 +6,7 @@ import 'package:heimdall_test/src/features/file_features/helpers/public_class_na
 ///
 /// Conditions are evaluated for each file selected by the file rule scope and
 /// predicate chain.
-final class FileShouldBuilder implements HeimdallShouldBuilder<HeimdallSourceFile, FileShouldBuilder> {
+final class FileShouldBuilder {
   /// Creates a file condition builder.
   FileShouldBuilder({required this.predicate, required this.inverted})
     : _chain = ConditionChain<HeimdallSourceFile>(),
@@ -35,21 +35,21 @@ final class FileShouldBuilder implements HeimdallShouldBuilder<HeimdallSourceFil
   final Selector<HeimdallSourceFile>? _selector;
   bool _failOnEmptySelection;
 
-  @override
+  /// Combines the next condition with logical `and`.
   FileShouldBuilder andShould() {
-    _chain.next.isOr = false;
+    _chain.and();
     return this;
   }
 
-  @override
+  /// Combines the next condition with logical `or`.
   FileShouldBuilder orShould() {
-    _chain.next.isOr = true;
+    _chain.or();
     return this;
   }
 
-  @override
+  /// Negates only the next condition added to this chain.
   FileShouldBuilder not() {
-    _chain.next.negate();
+    _chain.negate();
     return this;
   }
 
@@ -62,7 +62,7 @@ final class FileShouldBuilder implements HeimdallShouldBuilder<HeimdallSourceFil
     return this;
   }
 
-  @override
+  /// Adds a custom condition and builds the executable rule.
   HeimdallRule<HeimdallSourceFile> satisfy(
     HeimdallCondition<HeimdallSourceFile> condition,
   ) {

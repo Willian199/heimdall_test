@@ -4,7 +4,6 @@ export 'core/behavior_rule/heimdall_rule.dart';
 export 'core/class_rules/export.dart';
 export 'core/file_rules/export.dart';
 export 'core/freeze/export.dart';
-export 'core/heimdall_builder_contracts.dart';
 export 'core/heimdall_condition.dart';
 export 'core/heimdall_configuration.dart';
 export 'core/heimdall_findings.dart';

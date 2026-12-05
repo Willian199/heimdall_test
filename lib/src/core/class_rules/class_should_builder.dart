@@ -5,7 +5,7 @@ import 'package:heimdall_test/src/core/rule_chain.dart';
 ///
 /// Conditions are evaluated for each declaration selected by the class rule
 /// scope and predicate chain.
-final class ClassShouldBuilder implements HeimdallShouldBuilder<HeimdallDeclaration, ClassShouldBuilder> {
+final class ClassShouldBuilder {
   /// Creates a class condition builder.
   ClassShouldBuilder({required this.predicate, required this.inverted})
     : _chain = ConditionChain<HeimdallDeclaration>(),
@@ -34,21 +34,21 @@ final class ClassShouldBuilder implements HeimdallShouldBuilder<HeimdallDeclarat
   final Selector<HeimdallDeclaration> _selector;
   bool _failOnEmptySelection;
 
-  @override
+  /// Combines the next condition with logical `and`.
   ClassShouldBuilder andShould() {
-    _chain.next.isOr = false;
+    _chain.and();
     return this;
   }
 
-  @override
+  /// Combines the next condition with logical `or`.
   ClassShouldBuilder orShould() {
-    _chain.next.isOr = true;
+    _chain.or();
     return this;
   }
 
-  @override
+  /// Negates only the next condition added to this chain.
   ClassShouldBuilder not() {
-    _chain.next.negate();
+    _chain.negate();
     return this;
   }
 
@@ -61,7 +61,7 @@ final class ClassShouldBuilder implements HeimdallShouldBuilder<HeimdallDeclarat
     return this;
   }
 
-  @override
+  /// Adds a custom condition and builds the executable rule.
   HeimdallRule<HeimdallDeclaration> satisfy(
     HeimdallCondition<HeimdallDeclaration> condition,
   ) {
@@ -143,27 +143,11 @@ final class ClassShouldBuilder implements HeimdallShouldBuilder<HeimdallDeclarat
     bool Function(HeimdallDeclaration item) test,
   ) {
     return HeimdallCondition(description, (item, project) {
-      final List<HeimdallValidationInfo> findings;
-
-      if (test(item)) {
-        findings = const <HeimdallValidationInfo>[];
-      } else {
-        final location = item.location;
-
-        findings = [
-          HeimdallValidationInfo(
-            filePath: item.sourcePath,
-            line: location.lineNumber,
-            column: location.columnNumber,
-            message: '${item.name} should $description',
-          ),
-        ];
-      }
-
+      final passed = test(item);
       return HeimdallFindings(
         subject: item,
-        passed: findings.isEmpty,
-        findings: findings,
+        passed: passed,
+        findings: passed ? const [] : [HeimdallValidationInfo.forSubject(item, '${item.name} should $description')],
       );
     });
   }

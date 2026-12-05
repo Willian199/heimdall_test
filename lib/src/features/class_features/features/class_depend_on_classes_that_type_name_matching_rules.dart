@@ -19,20 +19,9 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
-    final predicates = patternList.map(_targetTypeNameMatches).toList();
     return satisfy(
       HeimdallPredicate.allOf(
-        [
-          HeimdallPredicate(
-            'depend on all classes with type name matching ${patternList.join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicates.every(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        patternList.map(_targetTypeNameMatches).map(classDependsOnTarget),
         description: 'depend on all classes with type name matching ${patternList.join(', ')}',
       ),
     );
@@ -43,20 +32,9 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
-    final predicates = patternList.map(_targetTypeNameMatches).toList();
     return satisfy(
       HeimdallPredicate.anyOf(
-        [
-          HeimdallPredicate(
-            'depend on any class with type name matching ${patternList.join(', ')}',
-            (item, project) {
-              final targets = targetDeclarations(item, project);
-              return predicates.any(
-                (predicate) => targets.any((target) => predicate.test(target, project)),
-              );
-            },
-          ),
-        ],
+        patternList.map(_targetTypeNameMatches).map(classDependsOnTarget),
         description: 'depend on any class with type name matching ${patternList.join(', ')}',
       ),
     );
@@ -67,22 +45,9 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
-    final predicates = patternList.map(_targetTypeNameMatches).toList();
     return satisfy(
       HeimdallPredicate.noneOf(
-        [
-          HeimdallPredicate(
-            'depend on any class with type name matching ${patternList.join(', ')}',
-            (item, project) {
-              final dependencies = declarationDependenciesFrom(item, project);
-              return dependencies.any(
-                (dependency) => predicates.any(
-                  (predicate) => predicate.test(dependency.target, project),
-                ),
-              );
-            },
-          ),
-        ],
+        patternList.map(_targetTypeNameMatches).map(classDependsOnTarget),
         description: 'depend on no class with type name matching ${patternList.join(', ')}',
       ),
     );

@@ -525,6 +525,29 @@ void main() {
       expect(frozen.check(project('comment')).findings, hasLength(1));
     });
 
+    for (final ignoreComments in [false, true]) {
+      for (final ignoreWhitespace in [false, true]) {
+        test('token baseline preserves comments and spaces (ignoreComments: $ignoreComments, ignoreWhitespace: $ignoreWhitespace)', () {
+          final frozen = importsRule().freeze(store: baseline, ignoreComments: ignoreComments, ignoreWhitespace: ignoreWhitespace);
+          final snapshot = project('comment');
+          expect(frozen.check(snapshot).findings, hasLength(1));
+          final identity = jsonDecode(entries().single['key'] as String) as List;
+          expect(identity[5], [
+            ['token', 'import'],
+            if (!ignoreWhitespace) ['whitespace', '  '],
+            if (!ignoreComments) ['comment', '/* new */'],
+            ['token', "'dart:mirrors'"],
+            if (!ignoreWhitespace) ['whitespace', ''],
+            ['token', ';'],
+          ]);
+          final before = baseline.content;
+          expect(frozen.check(snapshot).findings, isEmpty);
+          expect(baseline.content, before);
+          expect(baseline.writes, 1);
+        });
+      }
+    }
+
     test('declaration token identities exclude unrelated bodies', () {
       final frozen = Heimdall.classes().should().beFinal().freeze(store: baseline)..check(project('class_before'));
       expect(frozen.check(project('class_after')).findings, isEmpty);
@@ -1022,6 +1045,31 @@ void main() {
         baseline.content = content;
         expect(() => frozen.check(project('original')), throwsFormatException);
         expect(baseline.content, content);
+      }
+    });
+
+    test('duplicate and non-string scope paths are rejected without a write', () {
+      final snapshot = project('original');
+      final frozen = importsRule().freeze(store: baseline)..check(snapshot);
+      final valid = saved();
+      final scope = valid['scope'] as Map<String, dynamic>;
+      final writes = baseline.writes;
+      for (final paths in [
+        ['legacy.dart', 'legacy.dart'],
+        ['legacy.dart', 7],
+        [null],
+      ]) {
+        final malformed = jsonEncode({
+          ...valid,
+          'scope': {...scope, 'files': paths},
+        });
+        baseline.content = malformed;
+        expect(
+          () => frozen.check(snapshot),
+          throwsA(isA<FormatException>().having((error) => error.message, 'message', 'Invalid or duplicate freeze scope paths at memory baseline.')),
+        );
+        expect(baseline.content, malformed);
+        expect(baseline.writes, writes);
       }
     });
 

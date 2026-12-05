@@ -47,7 +47,7 @@ extension ClassConstructorCountPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for class constructor-count rules.
 extension ClassConstructorCountShouldRules on ClassShouldBuilder {
   /// Requires classes to declare exactly [count] constructors.
-  HeimdallRule<CompilationUnitMember> haveConstructorCount(int count) {
+  HeimdallRule<HeimdallDeclaration> haveConstructorCount(int count) {
     return satisfy(
       declarationCondition(
         'have constructor count $count',
@@ -57,7 +57,7 @@ extension ClassConstructorCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes not to declare exactly [count] constructors.
-  HeimdallRule<CompilationUnitMember> haveConstructorCountOtherThan(int count) {
+  HeimdallRule<HeimdallDeclaration> haveConstructorCountOtherThan(int count) {
     return satisfy(
       declarationCondition(
         'not have constructor count $count',
@@ -67,7 +67,7 @@ extension ClassConstructorCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes to declare more than [count] constructors.
-  HeimdallRule<CompilationUnitMember> haveMoreThanConstructors(int count) {
+  HeimdallRule<HeimdallDeclaration> haveMoreThanConstructors(int count) {
     return satisfy(
       declarationCondition(
         'have more than $count constructors',
@@ -77,7 +77,7 @@ extension ClassConstructorCountShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes to declare [count] or fewer constructors.
-  HeimdallRule<CompilationUnitMember> haveAtMostConstructors(int count) {
+  HeimdallRule<HeimdallDeclaration> haveAtMostConstructors(int count) {
     return satisfy(
       declarationCondition(
         'have at most $count constructors',

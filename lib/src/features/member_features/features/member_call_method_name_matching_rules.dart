@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
 extension MemberCallMethodNameMatchingPredicateRules on MemberPredicateBuilder {
@@ -50,17 +51,17 @@ extension MemberCallMethodNameMatchingPredicateRules on MemberPredicateBuilder {
 /// Condition-side DSL for member pattern rules.
 extension MemberCallMethodNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to call method name matching [pattern].
-  HeimdallRule<ClassMember> callMethodNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> callMethodNameMatching(RegExp pattern) {
     return satisfy(_callMethodNameMatchingCondition(pattern));
   }
 
   /// Requires members not to satisfy `callMethodNameMatching`.
-  HeimdallRule<ClassMember> notCallMethodNameMatching(RegExp pattern) {
+  HeimdallRule<HeimdallMember> notCallMethodNameMatching(RegExp pattern) {
     return satisfy(_memberShouldNotCallMethodNameMatching(pattern));
   }
 
   /// Requires members to call method name matching every value in [patterns].
-  HeimdallRule<ClassMember> callMethodNameMatchingAllOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> callMethodNameMatchingAllOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
@@ -71,7 +72,7 @@ extension MemberCallMethodNameMatchingShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to call method name matching at least one value in [patterns].
-  HeimdallRule<ClassMember> callMethodNameMatchingAnyOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> callMethodNameMatchingAnyOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -82,7 +83,7 @@ extension MemberCallMethodNameMatchingShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to call method name matching none of [patterns].
-  HeimdallRule<ClassMember> callMethodNameMatchingNoneOf(Iterable<RegExp> patterns) {
+  HeimdallRule<HeimdallMember> callMethodNameMatchingNoneOf(Iterable<RegExp> patterns) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -93,9 +94,9 @@ extension MemberCallMethodNameMatchingShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<ClassMember> _callMethodNameMatchingCondition(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _callMethodNameMatchingCondition(RegExp pattern) {
   return HeimdallCondition('call method name matching $pattern', (item, _) {
-    final invocation = memberMethodInvocationWhere(item, (methodName) => pattern.hasMatch(methodName));
+    final invocation = item.node.methodInvocationWhere((methodName) => pattern.hasMatch(methodName));
     final passed = invocation != null;
     final location = invocation == null
         ? (
@@ -120,25 +121,25 @@ HeimdallCondition<ClassMember> _callMethodNameMatchingCondition(RegExp pattern) 
   });
 }
 
-bool _memberCallsMethodName(ClassMember item, RegExp pattern) {
-  return memberHasMethodInvocationWhere(item, (methodName) => pattern.hasMatch(methodName));
+bool _memberCallsMethodName(HeimdallMember item, RegExp pattern) {
+  return item.node.hasMethodInvocationWhere((methodName) => pattern.hasMatch(methodName));
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotCallMethodNameMatching(RegExp pattern) {
+HeimdallCondition<HeimdallMember> _memberShouldNotCallMethodNameMatching(RegExp pattern) {
   return prohibitedMemberCondition(
     'call method name matching ${pattern.pattern}',
     (item, project) => _memberCallsMethodName(item, pattern),
   );
 }
 
-HeimdallPredicate<ClassMember> _callMethodNameMatchingPredicate(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _callMethodNameMatchingPredicate(RegExp pattern) {
   return HeimdallPredicate(
     'call method name matching ${pattern.pattern}',
     (item, project) => _memberCallsMethodName(item, pattern),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotCallMethodNameMatching(RegExp pattern) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotCallMethodNameMatching(RegExp pattern) {
   return HeimdallPredicate(
     'not call method name matching ${pattern.pattern}',
     (item, project) => !_memberCallsMethodName(item, pattern),

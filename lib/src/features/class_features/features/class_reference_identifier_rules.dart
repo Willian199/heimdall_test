@@ -28,7 +28,7 @@ extension ClassReferenceIdentifierPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for raw identifier reference rules.
 extension ClassReferenceIdentifierShouldRules on ClassShouldBuilder {
   /// Requires classes to reference an identifier named [identifierName].
-  HeimdallRule<CompilationUnitMember> referenceIdentifier(
+  HeimdallRule<HeimdallDeclaration> referenceIdentifier(
     String identifierName,
   ) {
     return satisfy(
@@ -40,7 +40,7 @@ extension ClassReferenceIdentifierShouldRules on ClassShouldBuilder {
   }
 
   /// Requires classes not to reference an identifier named [identifierName].
-  HeimdallRule<CompilationUnitMember> notReferenceIdentifier(
+  HeimdallRule<HeimdallDeclaration> notReferenceIdentifier(
     String identifierName,
   ) {
     return satisfy(
@@ -52,9 +52,9 @@ extension ClassReferenceIdentifierShouldRules on ClassShouldBuilder {
   }
 }
 
-bool _referencesIdentifier(CompilationUnitMember item, String identifierName) {
+bool _referencesIdentifier(HeimdallDeclaration item, String identifierName) {
   final finder = _IdentifierFinder(identifierName);
-  item.accept(finder);
+  item.node.accept(finder);
   return finder.found;
 }
 

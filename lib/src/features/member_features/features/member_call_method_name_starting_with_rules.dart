@@ -1,11 +1,12 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
-import 'package:heimdall_test/src/core/non_empty_iterable.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
+import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
 extension MemberCallMethodNameStartingWithPredicateRules on MemberPredicateBuilder {
@@ -56,17 +57,17 @@ extension MemberCallMethodNameStartingWithPredicateRules on MemberPredicateBuild
 /// Condition-side DSL for member pattern rules.
 extension MemberCallMethodNameStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to call method name starting with [prefix].
-  HeimdallRule<ClassMember> callMethodNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> callMethodNameStartingWith(String prefix) {
     return satisfy(_callMethodNameStartingWithCondition(prefix));
   }
 
   /// Requires members not to satisfy `callMethodNameStartingWith`.
-  HeimdallRule<ClassMember> notCallMethodNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> notCallMethodNameStartingWith(String prefix) {
     return satisfy(_memberShouldNotCallMethodNameStartingWith(prefix));
   }
 
   /// Requires members to call method name starting with every value in [prefixes].
-  HeimdallRule<ClassMember> callMethodNameStartingWithAllOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> callMethodNameStartingWithAllOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -77,7 +78,7 @@ extension MemberCallMethodNameStartingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to call method name starting with at least one value in [prefixes].
-  HeimdallRule<ClassMember> callMethodNameStartingWithAnyOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> callMethodNameStartingWithAnyOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -88,7 +89,7 @@ extension MemberCallMethodNameStartingWithShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to call method name starting with none of [prefixes].
-  HeimdallRule<ClassMember> callMethodNameStartingWithNoneOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> callMethodNameStartingWithNoneOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -99,32 +100,32 @@ extension MemberCallMethodNameStartingWithShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<ClassMember> _callMethodNameStartingWithCondition(String prefix) {
+HeimdallCondition<HeimdallMember> _callMethodNameStartingWithCondition(String prefix) {
   return memberCondition(
     'call method name starting with $prefix',
     (item, _) => _memberCallsMethodName(item, prefix),
   );
 }
 
-bool _memberCallsMethodName(ClassMember item, String prefix) {
-  return memberHasMethodInvocationWhere(item, (methodName) => methodName.startsWith(prefix));
+bool _memberCallsMethodName(HeimdallMember item, String prefix) {
+  return item.node.hasMethodInvocationWhere((methodName) => methodName.startsWith(prefix));
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotCallMethodNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotCallMethodNameStartingWith(String prefix) {
   return prohibitedMemberCondition(
     'call method name starting with $prefix',
     (item, project) => _memberCallsMethodName(item, prefix),
   );
 }
 
-HeimdallPredicate<ClassMember> _callMethodNameStartingWithPredicate(String prefix) {
+HeimdallPredicate<HeimdallMember> _callMethodNameStartingWithPredicate(String prefix) {
   return HeimdallPredicate(
     'call method name starting with $prefix',
     (item, project) => _memberCallsMethodName(item, prefix),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotCallMethodNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotCallMethodNameStartingWith(String prefix) {
   return HeimdallPredicate(
     'not call method name starting with $prefix',
     (item, project) => !_memberCallsMethodName(item, prefix),

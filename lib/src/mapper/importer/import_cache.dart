@@ -1,6 +1,4 @@
-import 'package:heimdall_test/src/mapper/importer/import_options.dart';
-import 'package:heimdall_test/src/mapper/importer/reference_import_options.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_project.dart';
+import 'package:heimdall_test/heimdall_test.dart';
 import 'package:meta/meta.dart';
 
 /// Process-local cache for imported Heimdall projects.
@@ -12,6 +10,10 @@ final class HeimdallImportCache {
   static final Map<_ImportCacheKey, HeimdallProject> _projects = {};
 
   /// Returns a cached project for [rootPath] and [importOptions], when present.
+  /// [rootPath] must already be an absolute, normalized scan directory.
+  /// [importOptions] identify the file filters and [referenceOptions] identify
+  /// the library allowlist and SDK configuration. Returns null for a cache miss;
+  /// it does not inspect the filesystem for changes to a stored snapshot.
   static HeimdallProject? read({
     required String rootPath,
     required List<ImportOption> importOptions,
@@ -25,6 +27,10 @@ final class HeimdallImportCache {
   }
 
   /// Stores [project] for [rootPath] and [importOptions].
+  /// [rootPath], [importOptions] and [referenceOptions] must describe the import
+  /// that produced [project]. Replaces the matching entry without changing any
+  /// previously returned project object. The cache retains this snapshot until
+  /// it is replaced or [clear] is called.
   static void write({
     required String rootPath,
     required List<ImportOption> importOptions,
@@ -39,12 +45,18 @@ final class HeimdallImportCache {
         project;
   }
 
-  /// Clears every cached import.
+  /// Clears every stored snapshot, across all roots and configurations.
+  /// Existing project objects held by callers remain valid.
   static void clear() => _projects.clear();
 }
 
 String _importOptionsKey(List<ImportOption> options) {
-  return options.map((option) => '${option.cacheKey.length}:${option.cacheKey}').join('|');
+  return options
+      .map((option) {
+        final key = option.cacheKey;
+        return '${key.length}:$key';
+      })
+      .join('|');
 }
 
 @immutable

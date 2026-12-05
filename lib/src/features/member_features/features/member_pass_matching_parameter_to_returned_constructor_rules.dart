@@ -7,7 +7,7 @@ extension MemberForwardParameterPredicateRules on MemberPredicateBuilder {
   MemberPredicateBuilder passMatchingParameterToReturnedConstructorIn(String methodName) => satisfy(
     HeimdallPredicate(
       'pass matching parameter to returned constructor in $methodName',
-      (item, _) => item is FieldDeclaration && _missingFields(item, methodName).isEmpty,
+      (item, project) => item.node is FieldDeclaration && _missingFields(item, methodName, project).isEmpty,
     ),
   );
 
@@ -15,7 +15,7 @@ extension MemberForwardParameterPredicateRules on MemberPredicateBuilder {
   MemberPredicateBuilder notPassMatchingParameterToReturnedConstructorIn(String methodName) => satisfy(
     HeimdallPredicate(
       'not pass matching parameter to returned constructor in $methodName',
-      (item, _) => item is FieldDeclaration && _missingFields(item, methodName).isNotEmpty,
+      (item, project) => item.node is FieldDeclaration && _missingFields(item, methodName, project).isNotEmpty,
     ),
   );
 }
@@ -23,21 +23,22 @@ extension MemberForwardParameterPredicateRules on MemberPredicateBuilder {
 /// Checks field forwarding in a method such as `copyWith`.
 extension MemberForwardParameterShouldRules on MemberShouldBuilder {
   /// Requires every field to be forwarded in every return of [methodName].
-  HeimdallRule<ClassMember> passMatchingParameterToReturnedConstructorIn(String methodName) => satisfy(_condition(methodName));
+  HeimdallRule<HeimdallMember> passMatchingParameterToReturnedConstructorIn(String methodName) => satisfy(_condition(methodName));
 
   /// Requires at least one field not to be forwarded in [methodName].
-  HeimdallRule<ClassMember> notPassMatchingParameterToReturnedConstructorIn(String methodName) => satisfy(_condition(methodName, prohibited: true));
+  HeimdallRule<HeimdallMember> notPassMatchingParameterToReturnedConstructorIn(String methodName) =>
+      satisfy(_condition(methodName, prohibited: true));
 }
 
-HeimdallCondition<ClassMember> _condition(String methodName, {bool prohibited = false}) {
+HeimdallCondition<HeimdallMember> _condition(String methodName, {bool prohibited = false}) {
   final description = '${prohibited ? 'not ' : ''}pass matching parameter to returned constructor in $methodName';
-  return HeimdallCondition(description, (member, _) {
-    if (member is! FieldDeclaration) {
+  return HeimdallCondition(description, (member, project) {
+    if (member.node is! FieldDeclaration) {
       return HeimdallFindings(subject: member, passed: prohibited, findings: [HeimdallValidationInfo.forSubject(member, 'Expected a field')]);
     }
-    final missing = _missingFields(member, methodName);
+    final missing = _missingFields(member, methodName, project);
     final matches = missing.isEmpty;
-    final variables = matches ? member.fields.variables : missing;
+    final variables = matches ? [member.variable!] : missing;
     final findings = [
       for (final variable in variables)
         HeimdallValidationInfo(
@@ -51,11 +52,11 @@ HeimdallCondition<ClassMember> _condition(String methodName, {bool prohibited = 
   });
 }
 
-List<VariableDeclaration> _missingFields(FieldDeclaration field, String methodName) {
+List<VariableDeclaration> _missingFields(HeimdallMember field, String methodName, HeimdallProject project) {
   final methods = field.owner.methods.where((method) => method.name.lexeme == methodName && !method.isSetter && !method.isStatic);
   final forwarded = <String>{};
-  for (final method in methods) {
+  for (final method in methods.map(project.memberOf)) {
     forwarded.addAll(method.forwardedConstructorFieldNames);
   }
-  return field.fields.variables.where((variable) => field.isStatic || !forwarded.contains(variable.name.lexeme)).toList();
+  return [if (field.isStatic || !forwarded.contains(field.name)) field.variable!];
 }

@@ -1,63 +1,61 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/core/rule_chain.dart';
 
 /// Fluent condition builder for class-member rules.
 ///
 /// Conditions are evaluated for each member selected by the member rule scope
 /// and predicate chain.
-final class MemberShouldBuilder implements HeimdallShouldBuilder<ClassMember, MemberShouldBuilder> {
+final class MemberShouldBuilder implements HeimdallShouldBuilder<HeimdallMember, MemberShouldBuilder> {
   /// Creates a member condition builder.
   MemberShouldBuilder({
     required this.predicate,
     required this.inverted,
     required this.selection,
-  }) : _descriptionPrefix = null,
+  }) : _chain = ConditionChain<HeimdallMember>(),
+       _descriptionPrefix = null,
        _selectorOverride = null,
        _failOnEmptySelection = true;
 
   /// Creates a member condition builder that continues an existing [rule].
   MemberShouldBuilder.fromRule(
-    HeimdallRule<ClassMember> rule, {
+    HeimdallRule<HeimdallMember> rule, {
     required bool useOr,
   }) : predicate = rule.predicate,
        inverted = rule.inverted,
        selection = rule.continuationContext is MemberSelection ? rule.continuationContext! : MemberSelection.members,
-       _condition = rule.condition,
-       _useOr = useOr,
+       _chain = ConditionChain(condition: rule.condition, useOr: useOr),
        _descriptionPrefix = rule.descriptionPrefix ?? rule.description,
        _selectorOverride = rule.selector,
        _failOnEmptySelection = rule.failOnEmptySelection;
 
   /// Predicate that selects checked members.
-  final HeimdallPredicate<ClassMember> predicate;
+  final HeimdallPredicate<HeimdallMember> predicate;
 
   /// Whether generated rules should invert their final condition.
   final bool inverted;
 
   /// Member group selected by this builder.
   final MemberSelection selection;
-  HeimdallCondition<ClassMember>? _condition;
-  bool _useOr = false;
-  bool _negateNext = false;
+  final ConditionChain<HeimdallMember> _chain;
   final String? _descriptionPrefix;
-  final Selector<ClassMember>? _selectorOverride;
+  final Selector<HeimdallMember>? _selectorOverride;
   bool _failOnEmptySelection;
 
   @override
   MemberShouldBuilder andShould() {
-    _useOr = false;
+    _chain.next.isOr = false;
     return this;
   }
 
   @override
   MemberShouldBuilder orShould() {
-    _useOr = true;
+    _chain.next.isOr = true;
     return this;
   }
 
   @override
   MemberShouldBuilder not() {
-    assert(!_negateNext, 'not() called twice in sequence');
-    _negateNext = true;
+    _chain.next.negate();
     return this;
   }
 
@@ -71,73 +69,68 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<ClassMember, Me
   }
 
   @override
-  HeimdallRule<ClassMember> satisfy(HeimdallCondition<ClassMember> condition) {
-    final nextCondition = _negateNext ? condition.not() : condition;
-    _condition = _condition == null
-        ? nextCondition
-        : _useOr
-        ? _condition!.or(nextCondition)
-        : _condition!.and(nextCondition);
-    _useOr = false;
-    _negateNext = false;
+  HeimdallRule<HeimdallMember> satisfy(HeimdallCondition<HeimdallMember> condition) {
+    _chain.add(condition);
     return _build();
   }
 
   /// Requires members to be public.
-  HeimdallRule<ClassMember> bePublic() => satisfy(
-    _memberFlagCondition('be public', (item) => item.isPublic),
+  HeimdallRule<HeimdallMember> bePublic() => satisfy(
+    _memberFlagCondition('be public', (item, _) => item.isPublic),
   );
 
   /// Requires members to be private.
-  HeimdallRule<ClassMember> bePrivate() => satisfy(
-    _memberFlagCondition('be private', (item) => item.isPrivate),
+  HeimdallRule<HeimdallMember> bePrivate() => satisfy(
+    _memberFlagCondition('be private', (item, _) => item.isPrivate),
   );
 
   /// Requires fields to be final.
-  HeimdallRule<ClassMember> beFinal() => satisfy(
-    _memberFlagCondition('be final', (item) => item.isFinal),
+  HeimdallRule<HeimdallMember> beFinal() => satisfy(
+    _memberFlagCondition('be final', (item, _) => item.isFinal),
   );
 
   /// Requires not final fields.
-  HeimdallRule<ClassMember> notBeFinal() => satisfy(_memberFlagCondition('be not final', (item) => item.isField && !item.isFinal));
+  HeimdallRule<HeimdallMember> notBeFinal() => satisfy(_memberFlagCondition('be not final', (item, _) => item.isField && !item.isFinal));
 
   /// Requires const fields.
-  HeimdallRule<ClassMember> beConst() => satisfy(_memberFlagCondition('be const', (item) => item.isField && item.isConst));
+  HeimdallRule<HeimdallMember> beConst() => satisfy(_memberFlagCondition('be const', (item, _) => item.isField && item.isConst));
 
   /// Requires not const fields.
-  HeimdallRule<ClassMember> notBeConst() => satisfy(_memberFlagCondition('be not const', (item) => item.isField && !item.isConst));
+  HeimdallRule<HeimdallMember> notBeConst() => satisfy(_memberFlagCondition('be not const', (item, _) => item.isField && !item.isConst));
 
   /// Requires mutable fields.
-  HeimdallRule<ClassMember> beMutable() => satisfy(_memberFlagCondition('be mutable', (item) => item.isField && !item.isFinal && !item.isConst));
+  HeimdallRule<HeimdallMember> beMutable() =>
+      satisfy(_memberFlagCondition('be mutable', (item, _) => item.isField && !item.isFinal && !item.isConst));
 
   /// Requires not mutable fields.
-  HeimdallRule<ClassMember> notBeMutable() =>
-      satisfy(_memberFlagCondition('be not mutable', (item) => item.isField && (item.isFinal || item.isConst)));
+  HeimdallRule<HeimdallMember> notBeMutable() =>
+      satisfy(_memberFlagCondition('be not mutable', (item, _) => item.isField && (item.isFinal || item.isConst)));
 
-  /// Requires explicitly nullable fields.
-  /// Uses written annotations; inferred and dynamic nullability are not resolved.
-  HeimdallRule<ClassMember> beNullable() =>
-      satisfy(_memberFlagCondition('be explicitly nullable', (item) => item is FieldDeclaration && item.fields.type?.question != null));
-
-  /// Requires not explicitly nullable fields.
-  /// Uses written annotations; inferred and dynamic nullability are not resolved.
-  HeimdallRule<ClassMember> notBeNullable() => satisfy(
+  /// Requires nullable fields.
+  /// Uses the written or inferred static field type; unknown types do not match.
+  HeimdallRule<HeimdallMember> beNullable() => satisfy(
     _memberFlagCondition(
-      'be not explicitly nullable',
-      (item) => item is FieldDeclaration && item.fields.type != null && item.fields.type?.question == null,
+      'be nullable',
+      (item, project) => project.staticTypes.fieldIsNullable(item) == true,
+    ),
+  );
+
+  /// Requires not nullable fields.
+  /// Uses the written or inferred static field type; unknown types do not match.
+  HeimdallRule<HeimdallMember> notBeNullable() => satisfy(
+    _memberFlagCondition(
+      'be not nullable',
+      (item, project) => project.staticTypes.fieldIsNullable(item) == false,
     ),
   );
 
   /// Requires members to be static.
-  HeimdallRule<ClassMember> beStatic() => satisfy(
-    _memberFlagCondition('be static', (item) => item.isStatic),
+  HeimdallRule<HeimdallMember> beStatic() => satisfy(
+    _memberFlagCondition('be static', (item, _) => item.isStatic),
   );
 
-  HeimdallRule<ClassMember> _build() {
-    final condition = _condition;
-    if (condition == null) {
-      throw StateError('A rule needs at least one condition.');
-    }
+  HeimdallRule<HeimdallMember> _build() {
+    final condition = _chain.condition;
     final prefix = _descriptionPrefix ?? _memberRulePrefix(inverted: inverted, selection: selection, predicateDescription: predicate.description);
 
     return HeimdallRule(
@@ -151,18 +144,18 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<ClassMember, Me
     );
   }
 
-  Iterable<ClassMember> _selector(HeimdallProject project) {
+  Iterable<HeimdallMember> _selector(HeimdallProject project) {
     final selectorOverride = _selectorOverride;
     if (selectorOverride != null) {
       return selectorOverride(project);
     }
 
     return switch (selection) {
-      MemberSelection.members => project.classMembers,
-      MemberSelection.fields => project.fields,
-      MemberSelection.methods => project.methods,
-      MemberSelection.constructors => project.constructors,
-      MemberSelection.codeUnits => project.codeUnits,
+      MemberSelection.members => project.classMembers.expand(project.membersOf),
+      MemberSelection.fields => project.fields.expand(project.membersOf),
+      MemberSelection.methods => project.methods.map(project.memberOf),
+      MemberSelection.constructors => project.constructors.map(project.memberOf),
+      MemberSelection.codeUnits => project.codeUnits.map(project.memberOf),
     };
   }
 
@@ -171,14 +164,14 @@ final class MemberShouldBuilder implements HeimdallShouldBuilder<ClassMember, Me
   /// The produced [HeimdallFindings] always carries the checked member with full
   /// location (file, line, column) so that [HeimdallCondition.not] can
   /// invert the result and still report a located finding.
-  static HeimdallCondition<ClassMember> _memberFlagCondition(
+  static HeimdallCondition<HeimdallMember> _memberFlagCondition(
     String description,
-    bool Function(ClassMember item) test,
+    bool Function(HeimdallMember item, HeimdallProject project) test,
   ) {
-    return HeimdallCondition(description, (item, _) {
+    return HeimdallCondition(description, (item, project) {
       final List<HeimdallValidationInfo> findings;
 
-      if (test(item)) {
+      if (test(item, project)) {
         findings = const <HeimdallValidationInfo>[];
       } else {
         final location = item.location;

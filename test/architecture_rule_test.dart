@@ -9,22 +9,22 @@ void main() {
       );
     }
 
-    test('layer rules only count declarations assigned to layers', () {
+    test('layer rules check the project and only evaluate dependencies from declared layers', () {
       final project = importArchitectureFixture('layer_assignment');
 
       final result = Heimdall.layers()
           .layer('Data')
-          .definedBy(['data'])
+          .definedBy(['**/data/**'])
           .layer('Domain')
-          .definedBy(['domain'])
+          .definedBy(['**/domain/**'])
           .whereLayer('Data')
           .mayOnlyAccessLayers(['Domain'])
           .consideringOnlyDependenciesInLayers()
           .asRule()
           .check(project);
 
-      // Includes the top-level createRepository function in the Data layer.
-      expect(result.checkedCount, 4);
+      // The project is the subject, including top-level declarations in layers.
+      expect(result.checkedCount, 1);
       expect(result.findings, isEmpty);
     });
 
@@ -33,16 +33,16 @@ void main() {
 
       final result = Heimdall.layers()
           .layer('Data')
-          .definedBy(['data'])
+          .definedBy(['**/data/**'])
           .layer('Domain')
-          .definedBy(['domain'])
+          .definedBy(['**/domain/**'])
           .whereLayer('Data')
           .mayOnlyAccessLayers(['Domain'])
           .consideringAllDependencies()
           .asRule()
           .check(project);
 
-      expect(result.checkedCount, 4);
+      expect(result.checkedCount, 1);
       expect(result.findings, hasLength(1));
       expect(
         result.findings.single.message,
@@ -57,9 +57,9 @@ void main() {
 
         final result = Heimdall.layers()
             .layer('Data')
-            .definedBy(['data'])
+            .definedBy(['**/data/**'])
             .layer('Domain')
-            .definedBy(['domain'])
+            .definedBy(['**/domain/**'])
             .whereLayer('Data')
             .mayNotAccessAnyLayer()
             .asRule()
@@ -80,7 +80,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'are the domain A user',
-              (item, _) => item.name == 'User' && item.relativePath.contains('/domain_a/'),
+              (item, project) => item.name == 'User' && item.relativePath.contains('/domain_a/'),
             ),
           )
           .check(project);
@@ -91,7 +91,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'are the domain B user',
-              (item, _) => item.name == 'User' && item.relativePath.contains('/domain_b/'),
+              (item, project) => item.name == 'User' && item.relativePath.contains('/domain_b/'),
             ),
           )
           .check(project);
@@ -158,7 +158,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'are the domain A marker',
-              (item, _) => item.name == 'Marker' && item.relativePath.contains('/domain_a/'),
+              (item, project) => item.name == 'Marker' && item.relativePath.contains('/domain_a/'),
             ),
           )
           .check(project);
@@ -169,7 +169,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'are the domain B marker',
-              (item, _) => item.name == 'Marker' && item.relativePath.contains('/domain_b/'),
+              (item, project) => item.name == 'Marker' && item.relativePath.contains('/domain_b/'),
             ),
           )
           .check(project);
@@ -193,7 +193,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'reside in feature B',
-              (item, _) => item.relativePath.contains('/features/b/'),
+              (item, project) => item.relativePath.contains('/features/b/'),
             ),
           )
           .check(project);
@@ -203,9 +203,9 @@ void main() {
       final uriRule = Heimdall.files().that().haveName('consumer.dart').should().notImportUri('../b/service_io.dart').check(project);
       final layers = Heimdall.layers()
           .layer('A')
-          .definedBy(['features/a'])
+          .definedBy(['**/features/a/**'])
           .layer('B')
-          .definedBy(['features/b'])
+          .definedBy(['**/features/b/**'])
           .whereLayer('A')
           .mayOnlyAccessLayers(['A'])
           .consideringOnlyDependenciesInLayers()
@@ -215,14 +215,16 @@ void main() {
       expect(conditionalImport.targetUri, 'service_stub.dart');
       expect(conditionalImport.conditionalTargetUris, ['../b/service_io.dart']);
       expect(
-        conditionalImport.targetFiles.map((file) => file.relativePath),
+        project.dependencyOf(conditionalImport).targetFiles.map((file) => file.relativePath),
         containsAll([
           'lib/src/features/a/service_stub.dart',
           'lib/src/features/b/service_io.dart',
         ]),
       );
       expect(
-        conditionalImport.resolvedTargets
+        project
+            .dependencyOf(conditionalImport)
+            .resolvedTargets
             .singleWhere(
               (target) => target.file.relativePath.endsWith('service_io.dart'),
             )
@@ -254,9 +256,9 @@ void main() {
           .layer('UseCase')
           .definedBy(const ['..use_case..'])
           .layer('Repository')
-          .definedBy(const ['data/repository'])
+          .definedBy(const ['**/data/repository/**'])
           .layer('Service')
-          .definedBy(const ['data/service'])
+          .definedBy(const ['**/data/service/**'])
           .layer('DTO')
           .definedBy(const ['..dto..'])
           .consideringOnlyDependenciesInLayers()
@@ -299,7 +301,7 @@ void main() {
           .as('Layered architecture (View -> Cubit -> UseCase -> Repository -> Service)')
           .check(project);
 
-      expect(result.checkedCount, 8);
+      expect(result.checkedCount, 1);
       expect(result.findings, hasLength(8));
       expect(
         result.findings.map((finding) => finding.message),
@@ -404,13 +406,13 @@ void main() {
           .layer('Model')
           .definedBy([modelPath])
           .whereLayer('View')
-          .mayOnlyAccessLayers(['ViewModel'])
+          .mayOnlyAccessLayers(['View', 'ViewModel'])
           .whereLayer('ViewModel')
-          .mayOnlyAccessLayers(['Model', 'Repository'])
+          .mayOnlyAccessLayers(['ViewModel', 'Model', 'Repository'])
           .whereLayer('Repository')
-          .mayOnlyAccessLayers(['Model'])
+          .mayOnlyAccessLayers(['Repository', 'Model'])
           .whereLayer('Model')
-          .mayNotAccessAnyLayer();
+          .mayOnlyAccessItself();
     }
 
     HeimdallProject importFixture(String name) {
@@ -438,7 +440,7 @@ void main() {
             .check(project);
 
         expect(project.files, hasLength(4));
-        expect(layers.checkedCount, 4);
+        expect(layers.checkedCount, 1);
         expect(layers.findings, isEmpty);
         expect(views.findings, isEmpty);
         expect(viewModels.findings, isEmpty);

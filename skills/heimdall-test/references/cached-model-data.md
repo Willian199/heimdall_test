@@ -10,6 +10,8 @@ The importer caches entire projects by import root and option keys. It does not 
 
 ## Project and file collections
 
+AST collections such as `project.fields` and `file.classMembers` preserve original syntax nodes. Rule subjects are individual `HeimdallMember` values: use `project.membersOf(node)` to enumerate each variable of a shared field declaration. `project.memberOf(node, variable: variable)` reuses the canonical member for that variable; omitting the variable for a multi-variable field throws `ArgumentError`.
+
 `HeimdallProject` aggregates many of the per-file collections below. Prefer a project collection for project-wide queries and a `HeimdallSourceFile` collection for per-file rules.
 
 | Need | Existing data |
@@ -39,13 +41,13 @@ Do not interpret a `FieldDeclaration` as one variable: `int exposed = 0, _hidden
 
 ## Enriched AST nodes
 
-Declarations, members, and directives are analyzer nodes enriched with Heimdall metadata. `HeimdallFileImporter` attaches this metadata automatically, including source paths, locations, and ownership. Independently parsed nodes do not have that context, so accessing context-dependent extensions on them can throw.
+Project declaration selections and class-rule callbacks use `HeimdallDeclaration`. Its `node` is the original analyzer declaration and its `file` is the owning `HeimdallSourceFile`. Use the declaration's `sourcePath`, `relativePath`, `line`, and `location` directly. Declarations from one file share the same file object, and filtered project selections reuse the same declaration objects. Source-file collections retain raw AST nodes; use `item.node` for subtype checks and visitors in declaration rules. The importer still attaches member and directive context automatically.
 
-- `HeimdallDeclaration` on `CompilationUnitMember`: `name`, `sourcePath`, `relativePath`, `line`, `location`, `sourceLocationAt`, `annotations`, `annotationNodes`, `members`, `constructors`, `methods`, `fields`, `fieldVariables`, visibility and modifier helpers.
+- `HeimdallDeclaration`: `node`, `file`, `name`, `sourcePath`, `relativePath`, `line`, `location`, `sourceLocationAt`, `annotations`, `annotationNodes`, `members`, `constructors`, `methods`, `fields`, `fieldVariables`, visibility and modifier helpers. Collections are immutable syntax views; repeated access does not guarantee the same list instance. Class predicates, conditions and declaration dependency targets carry this model directly.
 - `HeimdallMember` on `ClassMember`: `owner`, `ownerName`, `name`, source locations, `type`, `parameters`, `executableRoots`, annotations, kind and modifier helpers. `type` is textual, not a fully resolved semantic type. For a multi-variable field, `name` is a comma-separated representation.
 - `HeimdallDependency` on `Directive`: `originPath`, `line`, `targetUri`, `targetUris`, `conditionalTargetUris`, `targetPath`, `targetPaths`, `targetFile`, `targetFiles`, `resolvedTargets`.
 
-Do not infer full analyzer semantic resolution from model names or available properties. In this repository version, the importer uses `parseString` and does not populate `file.unit` or semantic diagnostics. An empty `analysisDiagnostics` list does not prove semantic correctness. Use the project's analyzer command for that validation.
+Do not infer full analyzer semantic resolution from model names or available properties. The importer uses `parseString` and populates `file.unit` with the parsed AST, without semantic resolution or semantic diagnostics. An empty `analysisDiagnostics` list does not prove semantic correctness. Use the project's analyzer command for that validation.
 
 ## Dependencies and conditional branches
 

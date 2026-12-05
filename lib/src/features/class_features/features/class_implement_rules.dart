@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/generic_assignability_queries.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
+import 'package:heimdall_test/src/util/extension/assignability/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for exact class implementation rules.
 extension ClassImplementPredicateRules on ClassPredicateBuilder {
@@ -51,17 +51,17 @@ extension ClassImplementPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for exact class implementation rules.
 extension ClassImplementShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement [typeName].
-  HeimdallRule<CompilationUnitMember> implement(String typeName) {
+  HeimdallRule<HeimdallDeclaration> implement(String typeName) {
     return satisfy(_classShouldImplement(typeName));
   }
 
   /// Requires matching classes to not implement [typeName].
-  HeimdallRule<CompilationUnitMember> notImplement(String typeName) {
+  HeimdallRule<HeimdallDeclaration> notImplement(String typeName) {
     return satisfy(_classShouldNotImplement(typeName));
   }
 
   /// Requires matching classes to implement at least one type in [typeNames].
-  HeimdallRule<CompilationUnitMember> implementAnyOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallDeclaration> implementAnyOf(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -72,7 +72,7 @@ extension ClassImplementShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to implement every type in [typeNames].
-  HeimdallRule<CompilationUnitMember> implementAllOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallDeclaration> implementAllOf(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
@@ -83,7 +83,7 @@ extension ClassImplementShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to implement none of [typeNames].
-  HeimdallRule<CompilationUnitMember> implementNoneOf(Iterable<String> typeNames) {
+  HeimdallRule<HeimdallDeclaration> implementNoneOf(Iterable<String> typeNames) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -94,18 +94,18 @@ extension ClassImplementShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotImplement(String typeName) {
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotImplement(String typeName) {
   return HeimdallPredicate(
     'not implement $typeName',
-    (item, project) => !instantiatedTypeHasRelationship(item, typeName, project, relationship: 'implements'),
+    (item, project) => !item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'implements'),
   );
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldImplement(
+HeimdallCondition<HeimdallDeclaration> _classShouldImplement(
   String typeName,
 ) {
   return HeimdallCondition('implement $typeName', (item, project) {
-    final findings = instantiatedTypeHasRelationship(item, typeName, project, relationship: 'implements')
+    final findings = item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'implements')
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -122,11 +122,11 @@ HeimdallCondition<CompilationUnitMember> _classShouldImplement(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotImplement(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotImplement(
   String typeName,
 ) {
   return HeimdallCondition('not implement $typeName', (item, project) {
-    final findings = !instantiatedTypeHasRelationship(item, typeName, project, relationship: 'implements')
+    final findings = !item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'implements')
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

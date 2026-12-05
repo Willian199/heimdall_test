@@ -1,7 +1,7 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatHaveMixinPredicateRules on MemberPredicateBuilder {
@@ -58,17 +58,17 @@ extension MemberDeclaredInClassesThatHaveMixinPredicateRules on MemberPredicateB
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatHaveMixinShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that mix in [typeName].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixin(String typeName) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixin(String typeName) {
     return beDeclaredInClassesThat(classMixesIn(typeName));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatApplyMixin`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesThatApplyMixin(String typeName) {
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatApplyMixin(String typeName) {
     return satisfy(_memberShouldNotBeDeclaredInClassesThatHaveMixin(typeName));
   }
 
   /// Requires members to be declared in classes that mix in any type in [typeNames].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinAnyOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinAnyOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -81,7 +81,7 @@ extension MemberDeclaredInClassesThatHaveMixinShouldRules on MemberShouldBuilder
   }
 
   /// Requires members to be declared in classes that mix in every type in [typeNames].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinAllOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinAllOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -94,7 +94,7 @@ extension MemberDeclaredInClassesThatHaveMixinShouldRules on MemberShouldBuilder
   }
 
   /// Requires members to be declared in classes that mix in none of [typeNames].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinNoneOf(
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinNoneOf(
     Iterable<String> typeNames,
   ) {
     final typeList = typeNames.toNonEmptyList('typeNames');
@@ -107,18 +107,18 @@ extension MemberDeclaredInClassesThatHaveMixinShouldRules on MemberShouldBuilder
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesThatHaveMixin(String typeName) {
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatHaveMixin(String typeName) {
   final classPredicate = classMixesIn(typeName);
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesThatHaveMixin(String typeName) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatHaveMixin(String typeName) {
   final classPredicate = classMixesIn(typeName);
   return HeimdallPredicate(
     'not be declared in classes that have mixin $typeName',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

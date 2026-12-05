@@ -1,9 +1,6 @@
 import 'dart:collection';
 
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/mapper/model/declaration_dependency_index.dart';
-import 'package:heimdall_test/src/mapper/model/declaration_namespace_index.dart';
-import 'package:heimdall_test/src/mapper/model/library_scope_index.dart';
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
@@ -17,64 +14,93 @@ import 'package:path/path.dart' as p;
 /// ```dart
 /// final project = const HeimdallFileImporter().importPath();
 ///
-/// for (final declaration in project.declarationsInPath('feature')) {
+/// for (final declaration in project.declarationsInPath('feature/**')) {
 ///   print('${declaration.name} in ${declaration.relativePath}');
 /// }
 /// ```
 final class HeimdallProject {
-  /// Creates an imported project model from already parsed source files.
-  factory HeimdallProject({
-    required String rootPath,
-    required String? packageName,
-    required List<HeimdallSourceFile> files,
-    String? packageRootPath,
-    ReferenceImportOptions referenceOptions = const ReferenceImportOptions.defaults(),
-  }) {
-    final project = HeimdallProject._(
-      rootPath: rootPath,
-      packageRootPath: packageRootPath,
-      packageName: packageName,
-      files: files,
-      referenceOptions: referenceOptions,
-    ).._resolveDependencies();
-    return project;
-  }
-
-  HeimdallProject._({
+  /// Creates a snapshot from the already parsed [files].
+  ///
+  /// [rootPath] is the absolute scan root used for relative file paths.
+  /// [packageRootPath] is the directory containing `pubspec.yaml`; it defaults
+  /// to [rootPath] and determines resolution of this package's `package:` URIs.
+  /// [packageName] is that package's name, or null when no name is available.
+  /// [referenceOptions] controls lazy consultation of SDK and package sources.
+  ///
+  /// Copies [files] into an unmodifiable list. Declaration metadata and local
+  /// dependency resolution are built lazily without rereading source files.
+  HeimdallProject({
     required this.rootPath,
     required this.packageName,
     required List<HeimdallSourceFile> files,
-    required this.referenceOptions,
     String? packageRootPath,
+    this.referenceOptions = const ReferenceImportOptions.defaults(),
   }) : packageRootPath = packageRootPath ?? rootPath,
        files = List.unmodifiable(files);
 
   /// Absolute root path used for the import.
   final String rootPath;
 
-  /// Absolute package root path, where `pubspec.yaml` lives.
+  /// Primary package root. Use [packageOf] for files in nested packages.
   final String packageRootPath;
 
   /// Cached directory URI for lexical package-boundary checks.
   late final Uri packageRootUri = Uri.directory(packageRootPath);
 
-  /// Package name read from `pubspec.yaml`, when available.
+  /// Primary package name. Nested files retain their own [HeimdallPackage].
   final String? packageName;
 
   /// Imported Dart source files.
   final List<HeimdallSourceFile> files;
 
+  late final _defaultPackage = HeimdallPackage(rootPath: packageRootPath, name: packageName);
+
+  /// Package owning [file], falling back to project metadata for manual models.
+  /// Throws [StateError] when the file belongs to another snapshot.
+  HeimdallPackage packageOf(HeimdallSourceFile file) {
+    if (!identical(filesByPath[file.absolutePath], file)) {
+      throw StateError('Source file does not belong to this HeimdallProject.');
+    }
+    return file.package ?? _defaultPackage;
+  }
+
   /// Internal namespaces shared by all rules over this imported snapshot.
   @internal
-  late final DeclarationNamespaceIndex declarationNamespace = DeclarationNamespaceIndex();
+  late final DeclarationNamespaceIndex declarationNamespace = DeclarationNamespaceIndex(this);
 
   /// Internal library scopes derived from the importer's resolved part targets.
   @internal
   late final LibraryScopeIndex libraryScopes = LibraryScopeIndex(this);
 
-  /// Internal dependency results reused across rules over this snapshot.
+  /// Snapshot-owned state reused by lexical and hierarchy queries.
+  /// Pure syntax operations are provided by AST extensions.
   @internal
-  late final DeclarationDependencyIndex declarationDependencies = DeclarationDependencyIndex();
+  late final TypeSyntaxCache typeSyntax = TypeSyntaxCache();
+
+  /// Rule-independent, best-effort static types for this immutable snapshot.
+  @internal
+  late final StaticTypeResolver staticTypes = StaticTypeResolver(this);
+
+  final _declarationDependencies = <(CompilationUnitMember, bool), List<DeclarationDependency>>{};
+
+  /// Reuses immutable dependency results within this project snapshot.
+  ///
+  /// [node] must be a top-level declaration imported into this snapshot;
+  /// otherwise throws [StateError]. [includeValues] distinguishes type-only
+  /// queries from queries that also include top-level values and accessors.
+  /// [collect] runs only on a cache miss and is not retained. Its results are
+  /// copied into an unmodifiable list; a failed collection is not cached.
+  /// Collect structural dependencies without rule-specific constraints, so
+  /// later rules over this snapshot can safely reuse the same result.
+  @internal
+  List<DeclarationDependency> declarationDependenciesFor(
+    CompilationUnitMember node, {
+    required bool includeValues,
+    required List<DeclarationDependency> Function() collect,
+  }) {
+    declarationOf(node);
+    return _declarationDependencies.putIfAbsent((node, includeValues), () => List.unmodifiable(collect()));
+  }
 
   /// External sources permitted for consultation, never validation subjects.
   final ReferenceImportOptions referenceOptions;
@@ -82,9 +108,74 @@ final class HeimdallProject {
   /// SDK and package library queries cached separately from validation sources.
   late final ReferenceLibraryImporter referenceLibraries = ReferenceLibraryImporter(packageRootPath, referenceOptions);
 
-  final _exportedTypeDeclarationsCache = <HeimdallSourceFile, List<CompilationUnitMember>>{};
-  final _visibleTypeDeclarationsCache = <(Directive, HeimdallSourceFile), List<CompilationUnitMember>>{};
-  final _directiveTypeDeclarationsCache = <Directive, List<CompilationUnitMember>>{};
+  late final _packageReferences = HashMap<String, ReferenceLibraryImporter>(equals: p.equals, hashCode: p.hash);
+
+  /// Consultation reader using the package configuration of [file].
+  @internal
+  ReferenceLibraryImporter referenceLibrariesFor(HeimdallSourceFile file) {
+    final root = packageOf(file).rootPath;
+    if (p.equals(root, packageRootPath)) {
+      return referenceLibraries;
+    }
+    return _packageReferences.putIfAbsent(root, () => ReferenceLibraryImporter(root, referenceOptions));
+  }
+
+  /// Shared visibility lookup over project and caller-configured references.
+  @internal
+  late final ReferenceTypeLookup referenceTypes = ReferenceTypeLookup(this);
+
+  // Reverse lookup only for analyzer queries that return a raw AST node.
+  // Selecting declarations and reading their metadata do not use this index.
+  late final _declarationsByNode = Map<CompilationUnitMember, HeimdallDeclaration>.identity()
+    ..addEntries([
+      for (final declaration in declarations) MapEntry(declaration.node, declaration),
+    ]);
+
+  /// Returns the canonical declaration object for an imported analyzer [node].
+  ///
+  /// Repeated calls for [node] return the same object. Throws [StateError] for
+  /// nodes outside this snapshot, including SDK/package consultation nodes.
+  @internal
+  HeimdallDeclaration declarationOf(CompilationUnitMember node) {
+    final declaration = _declarationsByNode[node];
+    if (declaration == null) {
+      throw StateError('CompilationUnitMember does not belong to this HeimdallProject.');
+    }
+    return declaration;
+  }
+
+  final _membersByNode = <(ClassMember, VariableDeclaration?), HeimdallMember>{};
+
+  /// Returns the canonical member associated with this imported snapshot.
+  ///
+  /// [node] must belong to an imported top-level declaration. Repeated calls
+  /// return the same member and reuse its owning declaration and source file.
+  /// Throws [StateError] if [node] has no owner in this snapshot.
+  HeimdallMember memberOf(ClassMember node, {VariableDeclaration? variable}) {
+    if (node is FieldDeclaration) {
+      variable ??= node.fields.variables.length == 1
+          ? node.fields.variables.single
+          : throw ArgumentError('Use membersOf for a multi-variable field, or specify variable.');
+      if (!node.fields.variables.contains(variable)) {
+        throw ArgumentError('The variable does not belong to this field.');
+      }
+    } else if (variable != null) {
+      throw ArgumentError('Only field members can have an individual variable.');
+    }
+    return _membersByNode.putIfAbsent((node, variable), () => HeimdallMember(node, declarationOf(node.owner), variable: variable));
+  }
+
+  /// Returns one canonical member per field variable, or one executable member.
+  /// Syntax collections such as [classMembers] retain the original AST nodes.
+  Iterable<HeimdallMember> membersOf(ClassMember node) sync* {
+    if (node is FieldDeclaration) {
+      for (final variable in node.fields.variables) {
+        yield memberOf(node, variable: variable);
+      }
+    } else {
+      yield memberOf(node);
+    }
+  }
 
   /// Imported files indexed by absolute path.
   late final Map<String, HeimdallSourceFile> filesByPath = UnmodifiableMapView(
@@ -120,173 +211,206 @@ final class HeimdallProject {
 
   /// All top-level declarations found in imported files.
   ///
-  /// Items are real analyzer nodes enriched by [HeimdallDeclaration].
-  late final List<CompilationUnitMember> declarations = List.unmodifiable([
-    for (final file in files) ...file.declarations,
+  /// Items retain their original analyzer node and share their imported file.
+  late final List<HeimdallDeclaration> declarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.declarations) HeimdallDeclaration(node, file),
   ]);
 
   /// Public top-level declarations found in imported files.
-  late final List<CompilationUnitMember> publicDeclarations = List.unmodifiable([
-    for (final file in files) ...file.publicDeclarations,
+  late final List<HeimdallDeclaration> publicDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.publicDeclarations) declarationOf(node),
   ]);
 
   /// Private top-level declarations found in imported files.
-  late final List<CompilationUnitMember> privateDeclarations = List.unmodifiable([
-    for (final file in files) ...file.privateDeclarations,
+  late final List<HeimdallDeclaration> privateDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.privateDeclarations) declarationOf(node),
   ]);
 
   /// Declarations that represent Dart types.
   ///
   /// This is the source used by `Heimdall.classes()`, preventing functions,
   /// typedefs, and top-level variables from being evaluated as classes.
-  late final List<CompilationUnitMember> typeDeclarations = List.unmodifiable([
-    for (final file in files) ...file.typeDeclarations,
+  late final List<HeimdallDeclaration> typeDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.typeDeclarations) declarationOf(node),
   ]);
 
   /// Public type declarations found in imported files.
-  late final List<CompilationUnitMember> publicTypeDeclarations = List.unmodifiable([
-    for (final file in files) ...file.publicTypeDeclarations,
+  late final List<HeimdallDeclaration> publicTypeDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.publicTypeDeclarations) declarationOf(node),
   ]);
 
   /// Private type declarations found in imported files.
-  late final List<CompilationUnitMember> privateTypeDeclarations = List.unmodifiable([
-    for (final file in files) ...file.privateTypeDeclarations,
+  late final List<HeimdallDeclaration> privateTypeDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.privateTypeDeclarations) declarationOf(node),
   ]);
 
   /// Classes and named mixin applications ([ClassTypeAlias]) in imported files.
-  /// Use `whereType<ClassDeclaration>()` when only class bodies are needed.
-  late final List<CompilationUnitMember> classDeclarations = List.unmodifiable([
-    for (final file in files) ...file.classDeclarations,
+  /// Filter each declaration's `node` when only [ClassDeclaration] is needed.
+  late final List<HeimdallDeclaration> classDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.classDeclarations) declarationOf(node),
   ]);
 
   /// Public class declarations found in imported files.
-  late final List<CompilationUnitMember> publicClassDeclarations = List.unmodifiable([
-    for (final file in files) ...file.publicClassDeclarations,
+  late final List<HeimdallDeclaration> publicClassDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.publicClassDeclarations) declarationOf(node),
   ]);
 
   /// Private class declarations found in imported files.
-  late final List<CompilationUnitMember> privateClassDeclarations = List.unmodifiable([
-    for (final file in files) ...file.privateClassDeclarations,
+  late final List<HeimdallDeclaration> privateClassDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.privateClassDeclarations) declarationOf(node),
   ]);
 
   /// Abstract class declarations found in imported files.
-  late final List<CompilationUnitMember> abstractClasses = List.unmodifiable([
-    for (final file in files) ...file.abstractClasses,
+  late final List<HeimdallDeclaration> abstractClasses = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.abstractClasses) declarationOf(node),
   ]);
 
   /// Sealed class declarations found in imported files.
-  late final List<CompilationUnitMember> sealedClasses = List.unmodifiable([
-    for (final file in files) ...file.sealedClasses,
+  late final List<HeimdallDeclaration> sealedClasses = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.sealedClasses) declarationOf(node),
   ]);
 
   /// Base class declarations found in imported files.
-  late final List<CompilationUnitMember> baseClasses = List.unmodifiable([
-    for (final file in files) ...file.baseClasses,
+  late final List<HeimdallDeclaration> baseClasses = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.baseClasses) declarationOf(node),
   ]);
 
   /// Interface class declarations found in imported files.
-  late final List<CompilationUnitMember> interfaceClasses = List.unmodifiable([
-    for (final file in files) ...file.interfaceClasses,
+  late final List<HeimdallDeclaration> interfaceClasses = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.interfaceClasses) declarationOf(node),
   ]);
 
   /// Final class declarations found in imported files.
-  late final List<CompilationUnitMember> finalClasses = List.unmodifiable([
-    for (final file in files) ...file.finalClasses,
+  late final List<HeimdallDeclaration> finalClasses = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.finalClasses) declarationOf(node),
   ]);
 
   /// Mixin declarations found in imported files.
-  late final List<MixinDeclaration> mixinDeclarations = List.unmodifiable([
-    for (final file in files) ...file.mixinDeclarations,
+  late final List<HeimdallDeclaration> mixinDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.mixinDeclarations) declarationOf(node),
   ]);
 
   /// Public mixin declarations found in imported files.
-  late final List<MixinDeclaration> publicMixinDeclarations = List.unmodifiable([
-    for (final file in files) ...file.publicMixinDeclarations,
+  late final List<HeimdallDeclaration> publicMixinDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.publicMixinDeclarations) declarationOf(node),
   ]);
 
   /// Private mixin declarations found in imported files.
-  late final List<MixinDeclaration> privateMixinDeclarations = List.unmodifiable([
-    for (final file in files) ...file.privateMixinDeclarations,
+  late final List<HeimdallDeclaration> privateMixinDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.privateMixinDeclarations) declarationOf(node),
   ]);
 
   /// Enum declarations found in imported files.
-  late final List<EnumDeclaration> enumDeclarations = List.unmodifiable([
-    for (final file in files) ...file.enumDeclarations,
+  late final List<HeimdallDeclaration> enumDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.enumDeclarations) declarationOf(node),
   ]);
 
   /// Public enum declarations found in imported files.
-  late final List<EnumDeclaration> publicEnumDeclarations = List.unmodifiable([
-    for (final file in files) ...file.publicEnumDeclarations,
+  late final List<HeimdallDeclaration> publicEnumDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.publicEnumDeclarations) declarationOf(node),
   ]);
 
   /// Private enum declarations found in imported files.
-  late final List<EnumDeclaration> privateEnumDeclarations = List.unmodifiable([
-    for (final file in files) ...file.privateEnumDeclarations,
+  late final List<HeimdallDeclaration> privateEnumDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.privateEnumDeclarations) declarationOf(node),
   ]);
 
   /// Extension declarations found in imported files.
-  late final List<ExtensionDeclaration> extensionDeclarations = List.unmodifiable([
-    for (final file in files) ...file.extensionDeclarations,
+  late final List<HeimdallDeclaration> extensionDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.extensionDeclarations) declarationOf(node),
   ]);
 
   /// Public extension declarations found in imported files.
-  late final List<ExtensionDeclaration> publicExtensionDeclarations = List.unmodifiable([
-    for (final file in files) ...file.publicExtensionDeclarations,
+  late final List<HeimdallDeclaration> publicExtensionDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.publicExtensionDeclarations) declarationOf(node),
   ]);
 
   /// Private extension declarations found in imported files.
-  late final List<ExtensionDeclaration> privateExtensionDeclarations = List.unmodifiable([
-    for (final file in files) ...file.privateExtensionDeclarations,
+  late final List<HeimdallDeclaration> privateExtensionDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.privateExtensionDeclarations) declarationOf(node),
   ]);
 
   /// Extension type declarations found in imported files.
-  late final List<ExtensionTypeDeclaration> extensionTypeDeclarations = List.unmodifiable([
-    for (final file in files) ...file.extensionTypeDeclarations,
+  late final List<HeimdallDeclaration> extensionTypeDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.extensionTypeDeclarations) declarationOf(node),
   ]);
 
   /// Public extension type declarations found in imported files.
-  late final List<ExtensionTypeDeclaration> publicExtensionTypeDeclarations = List.unmodifiable([
-    for (final file in files) ...file.publicExtensionTypeDeclarations,
+  late final List<HeimdallDeclaration> publicExtensionTypeDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.publicExtensionTypeDeclarations) declarationOf(node),
   ]);
 
   /// Private extension type declarations found in imported files.
-  late final List<ExtensionTypeDeclaration> privateExtensionTypeDeclarations = List.unmodifiable([
-    for (final file in files) ...file.privateExtensionTypeDeclarations,
+  late final List<HeimdallDeclaration> privateExtensionTypeDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.privateExtensionTypeDeclarations) declarationOf(node),
   ]);
 
   /// Type aliases found in imported files.
-  late final List<TypeAlias> typeAliases = List.unmodifiable([
-    for (final file in files) ...file.typeAliases,
+  late final List<HeimdallDeclaration> typeAliases = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.typeAliases) declarationOf(node),
   ]);
 
   /// Public type aliases found in imported files.
-  late final List<TypeAlias> publicTypeAliases = List.unmodifiable([
-    for (final file in files) ...file.publicTypeAliases,
+  late final List<HeimdallDeclaration> publicTypeAliases = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.publicTypeAliases) declarationOf(node),
   ]);
 
   /// Private type aliases found in imported files.
-  late final List<TypeAlias> privateTypeAliases = List.unmodifiable([
-    for (final file in files) ...file.privateTypeAliases,
+  late final List<HeimdallDeclaration> privateTypeAliases = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.privateTypeAliases) declarationOf(node),
   ]);
 
   /// Top-level functions found in imported files.
-  late final List<FunctionDeclaration> topLevelFunctions = List.unmodifiable([
-    for (final file in files) ...file.topLevelFunctions,
+  late final List<HeimdallDeclaration> topLevelFunctions = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.topLevelFunctions) declarationOf(node),
   ]);
 
   /// Public top-level functions found in imported files.
-  late final List<FunctionDeclaration> publicTopLevelFunctions = List.unmodifiable([
-    for (final file in files) ...file.publicTopLevelFunctions,
+  late final List<HeimdallDeclaration> publicTopLevelFunctions = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.publicTopLevelFunctions) declarationOf(node),
   ]);
 
   /// Private top-level functions found in imported files.
-  late final List<FunctionDeclaration> privateTopLevelFunctions = List.unmodifiable([
-    for (final file in files) ...file.privateTopLevelFunctions,
+  late final List<HeimdallDeclaration> privateTopLevelFunctions = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.privateTopLevelFunctions) declarationOf(node),
   ]);
 
   /// Top-level variable declarations found in imported files.
-  late final List<TopLevelVariableDeclaration> topLevelVariables = List.unmodifiable([
-    for (final file in files) ...file.topLevelVariables,
+  late final List<HeimdallDeclaration> topLevelVariables = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.topLevelVariables) declarationOf(node),
   ]);
 
   /// Individual public top-level variables found in imported files.
@@ -300,13 +424,15 @@ final class HeimdallProject {
   ]);
 
   /// Top-level declarations that have annotations.
-  late final List<CompilationUnitMember> annotatedDeclarations = List.unmodifiable([
-    for (final file in files) ...file.annotatedDeclarations,
+  late final List<HeimdallDeclaration> annotatedDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.annotatedDeclarations) declarationOf(node),
   ]);
 
   /// Type declarations that have annotations.
-  late final List<CompilationUnitMember> annotatedTypeDeclarations = List.unmodifiable([
-    for (final file in files) ...file.annotatedTypeDeclarations,
+  late final List<HeimdallDeclaration> annotatedTypeDeclarations = List.unmodifiable([
+    for (final file in files)
+      for (final node in file.annotatedTypeDeclarations) declarationOf(node),
   ]);
 
   /// Class members found in imported type declarations.
@@ -427,7 +553,7 @@ final class HeimdallProject {
   /// All dependency directives found in imported files.
   ///
   /// Includes imports, exports, parts, and part-of directives, all as real
-  /// analyzer [Directive] nodes enriched by [HeimdallDependency].
+  /// analyzer [Directive] nodes. Use [dependencyOf] for project-owned metadata.
   late final List<Directive> dependencies = List.unmodifiable([
     for (final file in files) ...file.dependencies,
   ]);
@@ -488,7 +614,7 @@ final class HeimdallProject {
       (directive) => directive.targetUris
           .map(Uri.tryParse)
           .whereType<Uri>()
-          .any((uri) => uri.scheme == 'package' && uri.pathSegments.firstOrNull != packageName),
+          .any((uri) => uri.scheme == 'package' && uri.pathSegments.firstOrNull != packageOf(dependencyOf(directive).file).name),
     ),
   );
 
@@ -497,17 +623,17 @@ final class HeimdallProject {
 
   /// Imports resolved to imported local files.
   late final List<ImportDirective> resolvedImports = List.unmodifiable([
-    for (final file in files) ...file.resolvedImports,
+    for (final file in files) ...file.resolvedImports(this),
   ]);
 
   /// Local imports not resolved to imported files.
   late final List<ImportDirective> unresolvedLocalImports = List.unmodifiable([
-    for (final file in files) ...file.unresolvedLocalImports,
+    for (final file in files) ...file.unresolvedLocalImports(this),
   ]);
 
   /// Imports that point outside the imported source set.
   late final List<ImportDirective> externalImports = List.unmodifiable([
-    for (final file in files) ...file.externalImports,
+    for (final file in files) ...file.externalImports(this),
   ]);
 
   /// All prefixed imports found in imported files.
@@ -542,17 +668,17 @@ final class HeimdallProject {
 
   /// Exports resolved to imported local files.
   late final List<ExportDirective> resolvedExports = List.unmodifiable([
-    for (final file in files) ...file.resolvedExports,
+    for (final file in files) ...file.resolvedExports(this),
   ]);
 
   /// Local exports not resolved to imported files.
   late final List<ExportDirective> unresolvedLocalExports = List.unmodifiable([
-    for (final file in files) ...file.unresolvedLocalExports,
+    for (final file in files) ...file.unresolvedLocalExports(this),
   ]);
 
   /// Exports that point outside the imported source set.
   late final List<ExportDirective> externalExports = List.unmodifiable([
-    for (final file in files) ...file.externalExports,
+    for (final file in files) ...file.externalExports(this),
   ]);
 
   /// All exports with combinators found in imported files.
@@ -562,15 +688,19 @@ final class HeimdallProject {
 
   /// Part directives resolved to imported part files.
   late final List<PartDirective> resolvedParts = List.unmodifiable([
-    for (final file in files) ...file.resolvedParts,
+    for (final file in files) ...file.resolvedParts(this),
   ]);
 
   /// Part directives not resolved to imported part files.
   late final List<PartDirective> unresolvedParts = List.unmodifiable([
-    for (final file in files) ...file.unresolvedParts,
+    for (final file in files) ...file.unresolvedParts(this),
   ]);
 
   /// Finds an imported file by path relative to [rootPath].
+  ///
+  /// [relativePath] is a filesystem path, not a Dart URI. Normalizes separators
+  /// and `.`/`..` segments before looking up the path. Returns null if no
+  /// imported file matches; this method does not read the filesystem.
   HeimdallSourceFile? fileByRelativePath(String relativePath) {
     final normalized = p.normalize(p.join(rootPath, relativePath));
     return filesByPath[normalized];
@@ -578,12 +708,11 @@ final class HeimdallProject {
 
   /// Returns declarations whose `relativePath` satisfies [pathPattern].
   ///
-  /// The pattern uses the same semantics as [pathMatches].
-  List<CompilationUnitMember> declarationsInPath(String pathPattern) {
+  /// [pathPattern] uses [pathMatches] against paths relative to [rootPath].
+  /// Returns an unmodifiable list of the project's canonical declarations.
+  List<HeimdallDeclaration> declarationsInPath(String pathPattern) {
     return List.unmodifiable(
-      declarations.where((declaration) {
-        return pathMatches(declaration.relativePath, pathPattern);
-      }),
+      declarations.where((declaration) => pathMatches(declaration.relativePath, pathPattern)),
     );
   }
 
@@ -593,108 +722,63 @@ final class HeimdallProject {
   /// declarations from `part` files, and declarations exported by local barrels,
   /// following transitive local exports and respecting `show`/`hide`
   /// combinators.
+  /// [file] must come from this snapshot. Returns a cached, unmodifiable list
+  /// of the original analyzer nodes; consultation libraries are excluded.
   List<CompilationUnitMember> exportedTypeDeclarationsOf(
     HeimdallSourceFile file,
   ) {
-    return _exportedTypeDeclarationsCache.putIfAbsent(
-      file,
-      () => List.unmodifiable([
-        for (final symbol in declarationNamespace.exportedSymbols(file))
-          if (symbol.kind == DeclarationSymbolKind.type) symbol.declaration,
-      ]),
-    );
+    return declarationNamespace.exportedTypes(file);
   }
 
   /// Returns type declarations visible through a local directive.
   ///
   /// For imports and exports, applies the directive's own combinators to the
   /// exported API of the target file.
+  /// [directive] must be imported into this snapshot. Combines every resolved
+  /// local URI branch, deduplicates declarations and returns an unmodifiable
+  /// list. Unresolved and external branches contribute no declarations.
   List<CompilationUnitMember> visibleTypeDeclarationsThrough(
     Directive directive,
   ) {
-    return _directiveTypeDeclarationsCache.putIfAbsent(
-      directive,
-      () => _dedupeDeclarations([
-        for (final targetFile in directive.targetFiles) ...visibleTypeDeclarationsThroughTarget(directive, targetFile),
-      ]),
-    );
+    return declarationNamespace.typesThrough(directive);
   }
 
   /// Returns type declarations visible through one resolved target branch.
+  ///
+  /// [directive] supplies import/export combinators; [targetFile] selects one
+  /// local URI branch. Both must belong to this snapshot. Part directives also
+  /// expose private declarations. The returned list is cached and unmodifiable.
   List<CompilationUnitMember> visibleTypeDeclarationsThroughTarget(
     Directive directive,
     HeimdallSourceFile targetFile,
   ) {
-    return _visibleTypeDeclarationsCache.putIfAbsent(
-      (directive, targetFile),
-      () => List.unmodifiable([
-        for (final symbol in declarationNamespace.visibleSymbols(directive, targetFile))
-          if (symbol.kind == DeclarationSymbolKind.type) symbol.declaration,
-      ]),
-    );
+    return declarationNamespace.visibleTypes(directive, targetFile);
   }
 
-  void _resolveDependencies() {
-    for (final file in files) {
-      for (final dependency in file.dependencies) {
-        final namedPartOf = dependency is PartOfDirective && dependency.uri == null;
-        final primaryPath = namedPartOf ? null : _resolveUri(file.absolutePath, dependency.targetUri);
-        final resolvedTargets = namedPartOf
-            ? const <({String uri, String path, HeimdallSourceFile? file})>[]
-            : [
-                for (final uri in dependency.targetUris)
-                  if (_resolveUri(file.absolutePath, uri) case final path?) (uri: uri, path: path, file: filesByPath[path]),
-              ];
-        attachDependencyTarget(
-          directive: dependency,
-          targetPath: primaryPath,
-          targetFile: primaryPath == null ? null : filesByPath[primaryPath],
-          targetPaths: _dedupeStrings(resolvedTargets.map((target) => target.path)),
-          targetFiles: _dedupeFiles(resolvedTargets.map((target) => target.file).whereType<HeimdallSourceFile>()),
-          resolvedTargets: [
-            for (final target in resolvedTargets)
-              if (target.file case final targetFile?)
-                HeimdallDependencyTarget(
-                  uri: target.uri,
-                  path: target.path,
-                  file: targetFile,
-                ),
-          ],
-        );
-      }
+  late final _dependenciesByNode = Map<Directive, HeimdallDependency>.identity()
+    ..addEntries([
+      for (final file in files)
+        for (final directive in {...file.directives, ...file.dependencies}) MapEntry(directive, _dependencyResolver.resolve(directive, file)),
+    ]);
+
+  /// Returns immutable dependency metadata for a directive in this snapshot.
+  ///
+  /// [node] is the original directive returned by an imported source file.
+  /// Repeated calls return the same object, including unresolved URI branches.
+  /// Throws [StateError] for nodes outside this snapshot. Resolution uses only
+  /// the snapshot's files and package metadata and does not read target files.
+  HeimdallDependency dependencyOf(Directive node) {
+    final dependency = _dependenciesByNode[node];
+    if (dependency == null) {
+      throw StateError('Directive does not belong to this HeimdallProject.');
     }
+    return dependency;
   }
 
-  String? _resolveUri(String originPath, String? uri) {
-    if (uri == null || uri.isEmpty || uri.contains(r'\')) {
-      return null;
-    }
-    final parsed = Uri.tryParse(uri);
-    if (parsed == null || parsed.hasQuery || parsed.hasFragment || parsed.hasAuthority) {
-      return null;
-    }
-    if (parsed.scheme == 'dart') {
-      return null;
-    }
-    if (parsed.scheme == 'package') {
-      if (parsed.pathSegments.length < 2 ||
-          parsed.pathSegments.first != packageName ||
-          parsed.pathSegments.any(
-            (segment) => segment.isEmpty || segment == '.' || segment == '..' || segment.contains('/') || segment.contains(r'\'),
-          )) {
-        return null;
-      }
-      final rest = parsed.pathSegments.skip(1).join('/');
-      return p.normalize(p.join(packageRootPath, 'lib', rest));
-    }
-    if (parsed.hasScheme || parsed.path.isEmpty) {
-      return null;
-    }
-    return p.normalize(p.join(p.dirname(originPath), parsed.path));
-  }
+  late final _dependencyResolver = DependencyResolver(filesByPath, _defaultPackage);
 
   bool _isInternalPackageDirective(UriBasedDirective directive) {
-    final name = packageName;
+    final name = packageOf(dependencyOf(directive).file).name;
     if (name == null) {
       return false;
     }
@@ -714,26 +798,4 @@ final class HeimdallProject {
           (uri) => uri.scheme == 'package' && uri.pathSegments.length > 1 && uri.pathSegments[1] == 'src',
         );
   }
-}
-
-List<String> _dedupeStrings(Iterable<String> values) {
-  return List.unmodifiable(values.toSet());
-}
-
-List<HeimdallSourceFile> _dedupeFiles(Iterable<HeimdallSourceFile> files) {
-  final seen = <String>{};
-  return List.unmodifiable([
-    for (final file in files)
-      if (seen.add(file.absolutePath)) file,
-  ]);
-}
-
-List<CompilationUnitMember> _dedupeDeclarations(
-  Iterable<CompilationUnitMember> declarations,
-) {
-  final seen = <String>{};
-  return List.unmodifiable([
-    for (final declaration in declarations)
-      if (seen.add('${declaration.sourcePath}:${declaration.name}')) declaration,
-  ]);
 }

@@ -1,51 +1,46 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/core/rule_chain.dart';
 
 /// Fluent predicate builder for class and type declaration rules.
 ///
 /// Each predicate narrows the declarations that the later condition chain will
 /// validate. The default selection is every imported type declaration.
-final class ClassPredicateBuilder implements HeimdallPredicateBuilder<CompilationUnitMember, ClassPredicateBuilder, ClassShouldBuilder> {
+final class ClassPredicateBuilder implements HeimdallPredicateBuilder<HeimdallDeclaration, ClassPredicateBuilder, ClassShouldBuilder> {
   /// Creates a class predicate builder.
   ClassPredicateBuilder({required this.inverted});
 
   /// Whether generated rules should invert their final condition.
   final bool inverted;
-  HeimdallPredicate<CompilationUnitMember> _predicate = alwaysClass;
-  bool _useOr = false;
-  bool _negateNext = false;
+  final _chain = PredicateChain<HeimdallDeclaration>(alwaysClass);
 
   @override
   ClassPredicateBuilder and() {
-    _useOr = false;
+    _chain.next.isOr = false;
     return this;
   }
 
   @override
   ClassPredicateBuilder or() {
-    _useOr = true;
+    _chain.next.isOr = true;
     return this;
   }
 
   @override
   ClassPredicateBuilder not() {
-    assert(!_negateNext, 'not() called twice in sequence');
-    _negateNext = true;
+    _chain.next.negate();
     return this;
   }
 
   @override
   ClassShouldBuilder should() {
-    return ClassShouldBuilder(predicate: _predicate, inverted: inverted);
+    return ClassShouldBuilder(predicate: _chain.predicate, inverted: inverted);
   }
 
   @override
   ClassPredicateBuilder satisfy(
-    HeimdallPredicate<CompilationUnitMember> predicate,
+    HeimdallPredicate<HeimdallDeclaration> predicate,
   ) {
-    final nextPredicate = _negateNext ? predicate.not() : predicate;
-    _predicate = _predicate == alwaysClass && !_useOr ? nextPredicate : (_useOr ? _predicate.or(nextPredicate) : _predicate.and(nextPredicate));
-    _useOr = false;
-    _negateNext = false;
+    _chain.add(predicate);
     return this;
   }
 
@@ -80,13 +75,13 @@ final class ClassPredicateBuilder implements HeimdallPredicateBuilder<Compilatio
   ClassPredicateBuilder areExtensionTypes() => satisfy(HeimdallPredicate('are extension types', (item, _) => item.isExtensionType));
 
   /// Predicate that accepts every type declaration.
-  static const alwaysClass = HeimdallPredicate<CompilationUnitMember>(
+  static const alwaysClass = HeimdallPredicate<HeimdallDeclaration>(
     'all classes',
     _alwaysDeclarationPredicate,
   );
 
   static bool _alwaysDeclarationPredicate(
-    CompilationUnitMember _,
+    HeimdallDeclaration _,
     HeimdallProject project,
   ) => true;
 }

@@ -1,16 +1,15 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_location_queries.dart';
 
 /// Predicate-side DSL for class type name suffix rules.
 extension ClassHaveTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
   /// Selects declarations whose names end with [suffix].
   ClassPredicateBuilder haveTypeNameEndingWith(String suffix) {
-    return satisfy(HeimdallPredicate('have type name ending with $suffix', (item, _) => item.name.endsWith(suffix)));
+    return satisfy(HeimdallPredicate('have type name ending with $suffix', (item, project) => item.name.endsWith(suffix)));
   }
 
   /// Selects declarations whose names do not end with [suffix].
   ClassPredicateBuilder notHaveTypeNameEndingWith(String suffix) {
-    return satisfy(HeimdallPredicate('not have type name ending with $suffix', (item, _) => !item.name.endsWith(suffix)));
+    return satisfy(HeimdallPredicate('not have type name ending with $suffix', (item, project) => !item.name.endsWith(suffix)));
   }
 
   /// Selects declarations whose names end with at least one suffix in [suffixes].
@@ -19,7 +18,7 @@ extension ClassHaveTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         suffixList.map(
-          (suffix) => HeimdallPredicate<CompilationUnitMember>('have type name ending with $suffix', (item, _) => item.name.endsWith(suffix)),
+          (suffix) => HeimdallPredicate<HeimdallDeclaration>('have type name ending with $suffix', (item, project) => item.name.endsWith(suffix)),
         ),
         description: 'have type name ending with any of ${suffixList.join(', ')}',
       ),
@@ -32,7 +31,7 @@ extension ClassHaveTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         suffixList.map(
-          (suffix) => HeimdallPredicate<CompilationUnitMember>('have type name ending with $suffix', (item, _) => item.name.endsWith(suffix)),
+          (suffix) => HeimdallPredicate<HeimdallDeclaration>('have type name ending with $suffix', (item, project) => item.name.endsWith(suffix)),
         ),
         description: 'have type name ending with all of ${suffixList.join(', ')}',
       ),
@@ -45,7 +44,7 @@ extension ClassHaveTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         suffixList.map(
-          (suffix) => HeimdallPredicate<CompilationUnitMember>('have type name ending with $suffix', (item, _) => item.name.endsWith(suffix)),
+          (suffix) => HeimdallPredicate<HeimdallDeclaration>('have type name ending with $suffix', (item, project) => item.name.endsWith(suffix)),
         ),
         description: 'have type name ending with none of ${suffixList.join(', ')}',
       ),
@@ -56,17 +55,17 @@ extension ClassHaveTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for class type name suffix rules.
 extension ClassHaveTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching class type names to end with [suffix].
-  HeimdallRule<CompilationUnitMember> haveTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEndingWith(String suffix) {
     return satisfy(_classShouldHaveTypeNameEndingWith(suffix));
   }
 
   /// Requires matching class type names to not end with [suffix].
-  HeimdallRule<CompilationUnitMember> notHaveTypeNameEndingWith(String suffix) {
+  HeimdallRule<HeimdallDeclaration> notHaveTypeNameEndingWith(String suffix) {
     return satisfy(_classShouldNotHaveTypeNameEndingWith(suffix));
   }
 
   /// Requires matching class type names to end with at least one suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> haveTypeNameEndingWithAnyOf(
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEndingWithAnyOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -79,7 +78,7 @@ extension ClassHaveTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to end with every suffix in [suffixes].
-  HeimdallRule<CompilationUnitMember> haveTypeNameEndingWithAllOf(
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEndingWithAllOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -92,7 +91,7 @@ extension ClassHaveTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to end with none of [suffixes].
-  HeimdallRule<CompilationUnitMember> haveTypeNameEndingWithNoneOf(
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEndingWithNoneOf(
     Iterable<String> suffixes,
   ) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -105,10 +104,10 @@ extension ClassHaveTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldHaveTypeNameEndingWith(
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeNameEndingWith(
   String suffix,
 ) {
-  return HeimdallCondition('have type name ending with $suffix', (item, _) {
+  return HeimdallCondition('have type name ending with $suffix', (item, project) {
     final findings = item.name.endsWith(suffix)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -126,12 +125,12 @@ HeimdallCondition<CompilationUnitMember> _classShouldHaveTypeNameEndingWith(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotHaveTypeNameEndingWith(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeNameEndingWith(
   String suffix,
 ) {
-  return HeimdallCondition('not have type name ending with $suffix', (item, _) {
+  return HeimdallCondition('not have type name ending with $suffix', (item, project) {
     final matches = item.name.endsWith(suffix);
-    final location = matches ? item.sourceLocationAt(declarationNameOffset(item)) : null;
+    final location = matches ? item.sourceLocationAt(item.node.nameOffset) : null;
     final findings = location == null
         ? const <HeimdallValidationInfo>[]
         : [

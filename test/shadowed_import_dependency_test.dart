@@ -5,9 +5,9 @@ void main() {
   final project = const HeimdallFileImporter(useCache: false).importPath(
     'test/architecture_fixtures/shadowed_import',
   );
-  final domainUser = HeimdallPredicate<CompilationUnitMember>(
+  final domainUser = HeimdallPredicate<HeimdallDeclaration>(
     'are the domain User',
-    (item, _) => item.name == 'User' && item.relativePath.contains('/domain/'),
+    (item, project) => item.name == 'User' && item.relativePath.contains('/domain/'),
   );
 
   test('fixture parses and a prefixed reference depends on the imported User', () {

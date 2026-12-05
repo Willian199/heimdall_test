@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/core/rule_chain.dart';
 import 'package:heimdall_test/src/features/file_features/helpers/public_class_name_mismatch.dart';
 
 /// Fluent predicate builder for source-file rules.
@@ -11,26 +12,23 @@ final class FilePredicateBuilder implements HeimdallPredicateBuilder<HeimdallSou
 
   /// Whether generated rules should invert their final condition.
   final bool inverted;
-  HeimdallPredicate<HeimdallSourceFile> _predicate = alwaysFile;
-  bool _useOr = false;
-  bool _negateNext = false;
+  final _chain = PredicateChain<HeimdallSourceFile>(alwaysFile);
 
   @override
   FilePredicateBuilder and() {
-    _useOr = false;
+    _chain.next.isOr = false;
     return this;
   }
 
   @override
   FilePredicateBuilder or() {
-    _useOr = true;
+    _chain.next.isOr = true;
     return this;
   }
 
   @override
   FilePredicateBuilder not() {
-    assert(!_negateNext, 'not() called twice in sequence');
-    _negateNext = true;
+    _chain.next.negate();
     return this;
   }
 
@@ -38,16 +36,13 @@ final class FilePredicateBuilder implements HeimdallPredicateBuilder<HeimdallSou
   FilePredicateBuilder satisfy(
     HeimdallPredicate<HeimdallSourceFile> predicate,
   ) {
-    final nextPredicate = _negateNext ? predicate.not() : predicate;
-    _predicate = _predicate == alwaysFile && !_useOr ? nextPredicate : (_useOr ? _predicate.or(nextPredicate) : _predicate.and(nextPredicate));
-    _useOr = false;
-    _negateNext = false;
+    _chain.add(predicate);
     return this;
   }
 
   @override
   FileShouldBuilder should() {
-    return FileShouldBuilder(predicate: _predicate, inverted: inverted);
+    return FileShouldBuilder(predicate: _chain.predicate, inverted: inverted);
   }
 
   /// Selects files that declare at most one public class.
@@ -60,7 +55,7 @@ final class FilePredicateBuilder implements HeimdallPredicateBuilder<HeimdallSou
   /// This is useful for policies such as "legacy path must not contain files".
   /// Call `.allowEmpty()` on the returned rule when absence is expected.
   HeimdallRule<HeimdallSourceFile> shouldNotExist() {
-    final filePredicate = _predicate;
+    final filePredicate = _chain.predicate;
     return HeimdallRule(
       descriptionPrefix: _fileRulePrefix(
         inverted: inverted,

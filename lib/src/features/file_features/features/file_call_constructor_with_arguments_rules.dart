@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/executable_syntax_queries.dart';
+import 'package:heimdall_test/src/features/helpers/syntax_condition.dart';
+import 'package:heimdall_test/src/util/analysis/executable_syntax_queries.dart';
 
 /// Predicate-side call constructor rules.
 extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder {
@@ -10,6 +11,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) => satisfy(
     _matches(
       typeName,
@@ -17,6 +19,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
+      strictNullability: strictNullability,
     ),
   );
 
@@ -27,6 +30,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) => satisfy(
     _matches(
       typeName,
@@ -34,6 +38,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
+      strictNullability: strictNullability,
       prohibited: true,
     ),
   );
@@ -45,6 +50,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -56,6 +62,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -69,6 +76,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -80,6 +88,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -93,6 +102,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -104,6 +114,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -120,6 +131,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) => satisfy(
     _requires(
       typeName,
@@ -127,6 +139,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
+      strictNullability: strictNullability,
     ),
   );
 
@@ -137,6 +150,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) => satisfy(
     _requires(
       typeName,
@@ -144,6 +158,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
+      strictNullability: strictNullability,
       prohibited: true,
     ),
   );
@@ -155,6 +170,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -166,6 +182,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -179,6 +196,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -190,6 +208,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -203,6 +222,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
+    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -214,6 +234,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
+            strictNullability: strictNullability,
           ),
         ),
       ),
@@ -227,6 +248,7 @@ HeimdallPredicate<HeimdallSourceFile> _matches(
   Map<String, String> namedArguments = const {},
   List<String>? positionalArguments,
   bool exactArguments = false,
+  bool strictNullability = false,
   bool prohibited = false,
 }) {
   final match = invocationMatcher(
@@ -236,6 +258,7 @@ HeimdallPredicate<HeimdallSourceFile> _matches(
     namedArguments: namedArguments,
     positionalArguments: positionalArguments,
     exactArguments: exactArguments,
+    strictNullability: strictNullability,
   );
   return HeimdallPredicate(
     '${prohibited ? 'not ' : ''}call constructor $typeName.$constructorName with arguments $positionalArguments $namedArguments (exact: $exactArguments)',
@@ -249,6 +272,7 @@ HeimdallCondition<HeimdallSourceFile> _requires(
   Map<String, String> namedArguments = const {},
   List<String>? positionalArguments,
   bool exactArguments = false,
+  bool strictNullability = false,
   bool prohibited = false,
 }) {
   final match = invocationMatcher(
@@ -258,6 +282,7 @@ HeimdallCondition<HeimdallSourceFile> _requires(
     namedArguments: namedArguments,
     positionalArguments: positionalArguments,
     exactArguments: exactArguments,
+    strictNullability: strictNullability,
   );
   return syntaxCondition(
     '${prohibited ? 'not ' : ''}call constructor $typeName.$constructorName with arguments $positionalArguments $namedArguments (exact: $exactArguments)',

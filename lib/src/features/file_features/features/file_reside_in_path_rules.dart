@@ -44,6 +44,7 @@ extension FileResideInPathShouldRules on FileShouldBuilder {
       HeimdallCondition.anyOf(
         patternList.map(_fileShouldResideInPath),
         description: 'reside in any path ${patternList.join(', ')}',
+        failureMessage: (item) => 'should reside in any path ${patternList.join(', ')} (actual: ${item.relativePath})',
       ),
     );
   }

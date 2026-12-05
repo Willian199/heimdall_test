@@ -5,6 +5,7 @@ import 'package:heimdall_test/src/library/code_sight.dart';
 import 'package:heimdall_test/src/library/dependency_sight.dart';
 import 'package:heimdall_test/src/library/layers.dart';
 import 'package:heimdall_test/src/library/slices.dart';
+import 'package:heimdall_test/src/util/enum/member_selection.dart';
 
 /// Entry point for Heimdall's fluent rule DSL.
 ///
@@ -21,9 +22,9 @@ final class Heimdall {
 
   /// Starts a rule where selected type declarations must not satisfy conditions.
   ///
-  /// For example, `Heimdall.noClasses().that().resideInPath('data').should()
+  /// For example, `Heimdall.noClasses().that().resideInPath('data/**').should()
   /// .haveTypeNameEndingWith('Dto')` fails for every selected declaration in
-  /// `data` whose name ends with `Dto`.
+  /// `data/` whose name ends with `Dto`.
   static ClassRules noClasses() => const ClassRules(inverted: true);
 
   /// Starts a rule over imported source files.

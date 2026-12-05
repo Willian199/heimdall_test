@@ -1,7 +1,7 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/queries/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/features/queries/member_queries.dart';
+import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatHaveMixinStartingWithPredicateRules on MemberPredicateBuilder {
@@ -52,17 +52,17 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithPredicateRules on Memb
 /// Condition-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that mixin type name starting with [prefix].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWith(String prefix) {
     return beDeclaredInClassesThat(classMixesInTypeNameStartingWith(prefix));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatApplyMixinTypeNameStartingWith`.
-  HeimdallRule<ClassMember> notBeDeclaredInClassesThatApplyMixinTypeNameStartingWith(String prefix) {
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatApplyMixinTypeNameStartingWith(String prefix) {
     return satisfy(_memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameStartingWith(prefix));
   }
 
   /// Requires members to be declared in classes that mixin type name starting with any value in [prefixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -73,7 +73,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
   }
 
   /// Requires members to be declared in classes that mixin type name starting with every value in [prefixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWithAllOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -84,7 +84,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
   }
 
   /// Requires members to be declared in classes that mixin type name starting with none of [prefixes].
-  HeimdallRule<ClassMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -95,18 +95,18 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
   }
 }
 
-HeimdallCondition<ClassMember> _memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameStartingWith(String prefix) {
+HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameStartingWith(String prefix) {
   final classPredicate = classMixesInTypeNameStartingWith(prefix);
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(item.owner, project),
+    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
   );
 }
 
-HeimdallPredicate<ClassMember> _memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameStartingWith(String prefix) {
   final classPredicate = classMixesInTypeNameStartingWith(prefix);
   return HeimdallPredicate(
     'not be declared in classes that have mixin type name starting with $prefix',
-    (item, project) => !classPredicate.test(item.owner, project),
+    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

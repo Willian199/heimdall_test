@@ -1,9 +1,9 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/declaration_dependency_queries.dart';
+import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
 
 /// Matches declarations with a dependency satisfying [targetPredicate].
-HeimdallPredicate<CompilationUnitMember> classDependsOnTarget(
-  HeimdallPredicate<CompilationUnitMember> targetPredicate,
+HeimdallPredicate<HeimdallDeclaration> classDependsOnTarget(
+  HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallPredicate(
     'depend on classes with type name that ${targetPredicate.description}',
@@ -15,8 +15,8 @@ HeimdallPredicate<CompilationUnitMember> classDependsOnTarget(
 }
 
 /// Matches declarations without a dependency satisfying [targetPredicate].
-HeimdallPredicate<CompilationUnitMember> classDoesNotDependOnTarget(
-  HeimdallPredicate<CompilationUnitMember> targetPredicate,
+HeimdallPredicate<HeimdallDeclaration> classDoesNotDependOnTarget(
+  HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallPredicate(
     'not depend on classes with type name that ${targetPredicate.description}',
@@ -28,8 +28,8 @@ HeimdallPredicate<CompilationUnitMember> classDoesNotDependOnTarget(
 }
 
 /// Requires a dependency satisfying [targetPredicate].
-HeimdallCondition<CompilationUnitMember> classShouldDependOnTarget(
-  HeimdallPredicate<CompilationUnitMember> targetPredicate,
+HeimdallCondition<HeimdallDeclaration> classShouldDependOnTarget(
+  HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallCondition('depend on classes with type name that ${targetPredicate.description}', (item, project) {
     final findings =
@@ -54,8 +54,8 @@ HeimdallCondition<CompilationUnitMember> classShouldDependOnTarget(
 }
 
 /// Reports each forbidden dependency at its originating directive's source line.
-HeimdallCondition<CompilationUnitMember> classShouldNotDependOnTarget(
-  HeimdallPredicate<CompilationUnitMember> targetPredicate,
+HeimdallCondition<HeimdallDeclaration> classShouldNotDependOnTarget(
+  HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallCondition('not depend on classes with type name that ${targetPredicate.description}', (item, project) {
     final findings = declarationDependenciesFrom(item, project)

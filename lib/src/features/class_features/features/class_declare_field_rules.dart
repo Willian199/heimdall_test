@@ -12,7 +12,7 @@ extension ClassDeclareFieldPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'not declare field $fieldName',
-        (item, _) => !_declaresField(item, fieldName),
+        (item, project) => !_declaresField(item, fieldName),
       ),
     );
   }
@@ -54,17 +54,17 @@ extension ClassDeclareFieldPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for declared field rules.
 extension ClassDeclareFieldShouldRules on ClassShouldBuilder {
   /// Requires matching classes to declare a field named [fieldName].
-  HeimdallRule<CompilationUnitMember> declareField(String fieldName) {
+  HeimdallRule<HeimdallDeclaration> declareField(String fieldName) {
     return satisfy(_classShouldDeclareField(fieldName));
   }
 
   /// Requires matching classes to not declare a field named [fieldName].
-  HeimdallRule<CompilationUnitMember> notDeclareField(String fieldName) {
+  HeimdallRule<HeimdallDeclaration> notDeclareField(String fieldName) {
     return satisfy(_classShouldNotDeclareField(fieldName));
   }
 
   /// Requires matching classes to declare every field in [fieldNames].
-  HeimdallRule<CompilationUnitMember> declareAllFields(
+  HeimdallRule<HeimdallDeclaration> declareAllFields(
     Iterable<String> fieldNames,
   ) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
@@ -77,7 +77,7 @@ extension ClassDeclareFieldShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to declare at least one field in [fieldNames].
-  HeimdallRule<CompilationUnitMember> declareAnyField(
+  HeimdallRule<HeimdallDeclaration> declareAnyField(
     Iterable<String> fieldNames,
   ) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
@@ -90,7 +90,7 @@ extension ClassDeclareFieldShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to declare none of [fieldNames].
-  HeimdallRule<CompilationUnitMember> declareNoFields(
+  HeimdallRule<HeimdallDeclaration> declareNoFields(
     Iterable<String> fieldNames,
   ) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
@@ -103,10 +103,10 @@ extension ClassDeclareFieldShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldDeclareField(
+HeimdallCondition<HeimdallDeclaration> _classShouldDeclareField(
   String fieldName,
 ) {
-  return HeimdallCondition('declare field $fieldName', (item, _) {
+  return HeimdallCondition('declare field $fieldName', (item, project) {
     final findings = _declaresField(item, fieldName)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -125,10 +125,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldDeclareField(
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotDeclareField(
+HeimdallCondition<HeimdallDeclaration> _classShouldNotDeclareField(
   String fieldName,
 ) {
-  return HeimdallCondition('not declare field $fieldName', (item, _) {
+  return HeimdallCondition('not declare field $fieldName', (item, project) {
     final findings = _matchingFieldVariables(item, fieldName)
         .map(
           (match) => HeimdallValidationInfo(
@@ -148,21 +148,21 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotDeclareField(
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDeclaresField(
+HeimdallPredicate<HeimdallDeclaration> _classDeclaresField(
   String fieldName,
 ) {
   return HeimdallPredicate(
     'declare field $fieldName',
-    (item, _) => _declaresField(item, fieldName),
+    (item, project) => _declaresField(item, fieldName),
   );
 }
 
-bool _declaresField(CompilationUnitMember item, String fieldName) {
+bool _declaresField(HeimdallDeclaration item, String fieldName) {
   return item.fieldVariables.any((variable) => variable.name.lexeme == fieldName);
 }
 
 Iterable<({int line, int column})> _matchingFieldVariables(
-  CompilationUnitMember item,
+  HeimdallDeclaration item,
   String fieldName,
 ) sync* {
   for (final variable in item.fieldVariables) {

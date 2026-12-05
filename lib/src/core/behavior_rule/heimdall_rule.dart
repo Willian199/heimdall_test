@@ -54,9 +54,17 @@ final class HeimdallRule<T> {
 
   /// Runs this rule against [project].
   ///
-  /// The returned report includes selected item count and all visible findings.
-  /// Hidden findings are removed using
-  /// [HeimdallConfiguration.ignoredViolationPatterns].
+  /// Evaluates the condition once for each candidate accepted by the predicate.
+  /// The report's `checkedCount` counts those accepted items, including items
+  /// that pass; it does not count all candidates or individual findings.
+  ///
+  /// Empty candidate and predicate results produce a finding when both this
+  /// rule and [HeimdallConfiguration.failOnEmptySelection] require a selection.
+  /// [HeimdallConfiguration.ignoredViolationPatterns] then filters finding text.
+  ///
+  /// Violations are returned rather than thrown. Call the report's
+  /// `assertNoFindings()` to fail a test. Exceptions from selectors, predicates
+  /// or conditions still propagate to the caller.
   HeimdallReport check(HeimdallProject project) {
     final findings = <HeimdallValidationInfo>[];
     var candidateCount = 0;
@@ -94,16 +102,18 @@ final class HeimdallRule<T> {
 
     final visibleFindings = findings.where((finding) => !HeimdallConfiguration.ignores(finding.toString())).toList();
 
-    return HeimdallReport(
+    return HeimdallReport.evaluated(
       description: description,
       checkedCount: selectedCount,
       findings: visibleFindings,
-      // An ignored empty-selection finding must not reappear at assertion time.
-      failOnEmptySelection: failOnEmptySelection && (selectedCount != 0 || visibleFindings.isNotEmpty),
+      failOnEmptySelection: failOnEmptySelection,
     );
   }
 
   /// Returns a copy with [reason] appended to its generated description.
+  ///
+  /// Changes the explanation in reports, not selection or validation. Retain
+  /// the returned rule or continue its fluent chain; the original is unchanged.
   HeimdallRule<T> because(String reason) {
     return HeimdallRule(
       customDescription: '$description, because $reason',
@@ -118,6 +128,9 @@ final class HeimdallRule<T> {
   }
 
   /// Returns a copy with a custom [description].
+  ///
+  /// Renames the rule in reports without changing what it checks. The returned
+  /// rule uses this description as the prefix if more conditions are chained.
   HeimdallRule<T> as(String description) {
     return HeimdallRule(
       customDescription: description,
@@ -132,9 +145,20 @@ final class HeimdallRule<T> {
   }
 
   /// Returns a copy that allows this rule to select no items.
+  ///
+  /// Equivalent to `failOnEmpty(false)`. No candidates or no predicate matches
+  /// can then pass without an empty-selection finding. If items are selected,
+  /// all their conditions are still evaluated and violations remain visible.
+  /// This setting does not permit a selected item to lack a dependency, member
+  /// or other property required by its condition.
   HeimdallRule<T> allowEmpty() => failOnEmpty(false);
 
   /// Returns a copy with explicit empty-selection behavior.
+  ///
+  /// `false` permits an empty selector or predicate result. `true` requires at
+  /// least one selected item only while
+  /// [HeimdallConfiguration.failOnEmptySelection] is also `true`; a local setting
+  /// cannot override a globally disabled empty-selection check.
   HeimdallRule<T> failOnEmpty(bool value) {
     return HeimdallRule(
       customDescription: description,

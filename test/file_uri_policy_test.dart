@@ -11,7 +11,7 @@ void main() {
       project =
           HeimdallFileImporter(
             useCache: false,
-            importOptions: [PathPredicateImportOption((path) => !pathMatches(path, 'nested'))],
+            importOptions: [PathPredicateImportOption((path) => !pathMatches(path, '**/nested/**'))],
           ).importPath(
             'test/file_member_fixtures/uri_policy/app/lib',
           );

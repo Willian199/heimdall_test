@@ -1,7 +1,12 @@
-import 'dart:io';
-
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:test/test.dart';
+
+import 'support/memory_freeze_store.dart';
+
+abstract final class _RegexPatterns {
+  static final data = RegExp('data');
+  static final composite = RegExp('Composite');
+}
 
 void main() {
   group('Class rules', () {
@@ -29,7 +34,7 @@ void main() {
         predicate: HeimdallPredicate('match everything', (_, _) => true),
         condition: HeimdallCondition(
           'pass',
-          (item, _) => HeimdallFindings(
+          (item, project) => HeimdallFindings(
             subject: item,
             passed: true,
           ),
@@ -64,7 +69,7 @@ void main() {
         basicFixture,
       );
 
-      final result = Heimdall.classes().that().resideInPath('data').should().haveTypeNameEndingWith('Repository').check(project);
+      final result = Heimdall.classes().that().resideInPath('**/data/**').should().haveTypeNameEndingWith('Repository').check(project);
 
       expect(result.checkedCount, 1);
       expect(result.findings, isEmpty);
@@ -77,7 +82,7 @@ void main() {
       );
 
       final result = Heimdall.classes().that().haveTypeName('User').should().resideInPath('lib/src/data/**').check(project);
-      final matchingResult = Heimdall.classes().that().haveTypeName('User').should().resideInPathMatching(RegExp('data')).check(project);
+      final matchingResult = Heimdall.classes().that().haveTypeName('User').should().resideInPathMatching(_RegexPatterns.data).check(project);
       final outsideResult = Heimdall.classes().that().haveTypeName('User').should().resideOutsideOfPath('lib/src/domain/**').check(project);
 
       expect(
@@ -115,7 +120,7 @@ void main() {
 
       final result = Heimdall.classes()
           .that()
-          .resideInPath('repository')
+          .resideInPath('**/repository/**')
           .and()
           .not()
           .haveTypeNameEndingWith('RepositoryImpl')
@@ -335,7 +340,7 @@ void main() {
           .notDependOnClassesThat(
             HeimdallPredicate(
               'reside in domain',
-              (item, _) => item.relativePath.contains('domain'),
+              (item, project) => item.relativePath.contains('domain'),
             ),
           )
           .check(project);
@@ -347,9 +352,9 @@ void main() {
       final project = const HeimdallFileImporter(useCache: false).importPath(
         fixture,
       );
-      final target = HeimdallPredicate<CompilationUnitMember>(
+      final target = HeimdallPredicate<HeimdallDeclaration>(
         'reside in domain',
-        (item, _) => item.relativePath.contains('domain'),
+        (item, project) => item.relativePath.contains('domain'),
       );
 
       final predicateResult = Heimdall.classes().that().haveTypeName('User').and().onlyDependOnClassesThat(target).should().bePublic().check(project);
@@ -364,17 +369,17 @@ void main() {
       final project = const HeimdallFileImporter(useCache: false).importPath(
         fixture,
       );
-      final domainTarget = HeimdallPredicate<CompilationUnitMember>(
+      final domainTarget = HeimdallPredicate<HeimdallDeclaration>(
         'are domain targets',
-        (item, _) => item.name == 'DomainType',
+        (item, project) => item.name == 'DomainType',
       );
-      final dataTarget = HeimdallPredicate<CompilationUnitMember>(
+      final dataTarget = HeimdallPredicate<HeimdallDeclaration>(
         'are data targets',
-        (item, _) => item.name == 'DataType',
+        (item, project) => item.name == 'DataType',
       );
-      final forbiddenTarget = HeimdallPredicate<CompilationUnitMember>(
+      final forbiddenTarget = HeimdallPredicate<HeimdallDeclaration>(
         'are forbidden targets',
-        (item, _) => item.name == 'ForbiddenType',
+        (item, project) => item.name == 'ForbiddenType',
       );
 
       final anyCondition = Heimdall.classes()
@@ -651,7 +656,7 @@ void main() {
           .and()
           .haveTypeNameStartingWithNoneOf(['_'])
           .and()
-          .haveTypeNameMatchingAnyOf([RegExp('Composite')])
+          .haveTypeNameMatchingAnyOf([_RegexPatterns.composite])
           .and()
           .resideInAnyPath(['missing', '**domain/**'])
           .and()
@@ -777,29 +782,18 @@ void main() {
     });
 
     test('freezes known findings and ignore patterns hide matches', () {
-      const storePath = '$fixture/heimdall_freeze_test.json';
-      final store = File(storePath);
-      if (store.existsSync()) {
-        store.deleteSync();
-      }
-      addTearDown(() {
-        if (store.existsSync()) {
-          store.deleteSync();
-        }
-      });
+      final store = MemoryFreezeStore();
       final project = const HeimdallFileImporter(useCache: false).importPath(
         fixture,
       );
       final rule = Heimdall.classes().that().haveTypeName('User').should().haveTypeNameEndingWith('Repository');
 
-      final first = rule.freeze(storePath: storePath).check(project);
-      final unchangedTimestamp = DateTime(2000);
-      store.setLastModifiedSync(unchangedTimestamp);
-      final second = rule.freeze(storePath: storePath).check(project);
+      final first = rule.freeze(store: store).check(project);
+      final second = rule.freeze(store: store).check(project);
 
       expect(first.findings, hasLength(1));
       expect(second.findings, isEmpty);
-      expect(store.lastModifiedSync(), unchangedTimestamp);
+      expect(store.writes, 1);
 
       HeimdallConfiguration.addIgnoredViolationPattern('should end with');
       try {
@@ -810,55 +804,52 @@ void main() {
     });
 
     test('reports findings missing from the freeze store', () {
-      const storePath = '$fixture/heimdall_freeze_new_findings_test.json';
-      final store = File(storePath);
-      if (store.existsSync()) {
-        store.deleteSync();
-      }
-      addTearDown(() {
-        if (store.existsSync()) {
-          store.deleteSync();
-        }
-      });
+      final store = MemoryFreezeStore();
       final project = const HeimdallFileImporter(useCache: false).importPath(
         fixture,
       );
       final userRule = Heimdall.classes().that().haveTypeName('User').should().haveTypeNameEndingWith('Repository');
       final allClassesRule = Heimdall.classes().should().haveTypeNameEndingWith('Repository');
 
-      final first = userRule.freeze(storePath: storePath).check(project);
-      final second = allClassesRule.freeze(storePath: storePath).check(project);
-      final third = allClassesRule.freeze(storePath: storePath).check(project);
+      final first = userRule.freeze(store: store).check(project);
+      final second = allClassesRule.freeze(store: store).check(project);
+      final third = allClassesRule.freeze(store: store).check(project);
 
+      expect(first.findings.single.message, 'User should end with Repository');
+      for (final report in [second, third]) {
+        final messages = report.findings.map((finding) => finding.message);
+        expect(messages, contains('Entity should end with Repository'));
+        expect(messages, isNot(contains('User should end with Repository')));
+      }
+    });
+
+    test('freeze respects known empty-selection findings', () {
+      final store = MemoryFreezeStore();
+      final project = const HeimdallFileImporter(useCache: false).importPath(basicFixture);
+      final frozen = Heimdall.classes().that().haveTypeName('Missing').should().beFinal().freeze(store: store);
+      final first = frozen.check(project);
       expect(first.findings, hasLength(1));
-      expect(second.findings, isNotEmpty);
-      expect(second.findings.join('\n'), contains('Entity'));
-      expect(second.findings.join('\n'), isNot(contains('User')));
-      expect(third.findings.join('\n'), contains('Entity'));
-      expect(third.findings.join('\n'), isNot(contains('User')));
+      expect(first.assertNoFindings, throwsStateError);
+      final known = frozen.check(project);
+      expect(known.checkedCount, 0);
+      expect(known.findings, isEmpty);
+      known.assertNoFindings();
+      // Freezing does not disable the protection on the original rule.
+      expect(frozen.rule.check(project).assertNoFindings, throwsStateError);
     });
 
     test('freeze creates an empty baseline before later violations', () {
-      const storePath = '$fixture/heimdall_freeze_empty_baseline_test.json';
-      final store = File(storePath);
-      if (store.existsSync()) {
-        store.deleteSync();
-      }
-      addTearDown(() {
-        if (store.existsSync()) {
-          store.deleteSync();
-        }
-      });
+      final store = MemoryFreezeStore();
       final project = const HeimdallFileImporter(useCache: false).importPath(
         fixture,
       );
       final cleanRule = Heimdall.classes().that().haveTypeName('User').should().haveTypeName('User');
       final violatingRule = Heimdall.classes().that().haveTypeName('User').should().haveTypeNameEndingWith('Repository');
 
-      expect(cleanRule.freeze(storePath: storePath).check(project).findings, isEmpty);
-      expect(store.existsSync(), isTrue);
-      expect(violatingRule.freeze(storePath: storePath).check(project).findings, hasLength(1));
-      expect(violatingRule.freeze(storePath: storePath).check(project).findings, hasLength(1));
+      expect(cleanRule.freeze(store: store).check(project).findings, isEmpty);
+      expect(store.content, isNotNull);
+      expect(violatingRule.freeze(store: store).check(project).findings, hasLength(1));
+      expect(violatingRule.freeze(store: store).check(project).findings, hasLength(1));
     });
   });
 }

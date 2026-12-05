@@ -49,17 +49,17 @@ extension ClassHavePublicFieldsPredicateRules on ClassPredicateBuilder {
 /// Condition-side DSL for public field rules.
 extension ClassHavePublicFieldsShouldRules on ClassShouldBuilder {
   /// Requires matching classes to declare only public fields.
-  HeimdallRule<CompilationUnitMember> haveOnlyPublicFields() {
+  HeimdallRule<HeimdallDeclaration> haveOnlyPublicFields() {
     return satisfy(_classShouldHaveOnlyPublicFields());
   }
 
   /// Requires matching classes to have at least one private field.
-  HeimdallRule<CompilationUnitMember> notHaveOnlyPublicFields() {
+  HeimdallRule<HeimdallDeclaration> notHaveOnlyPublicFields() {
     return satisfy(_classShouldNotHaveOnlyPublicFields());
   }
 
   /// Requires every field in [fieldNames] to be public.
-  HeimdallRule<CompilationUnitMember> havePublicFieldsNamedAllOf(
+  HeimdallRule<HeimdallDeclaration> havePublicFieldsNamedAllOf(
     Iterable<String> fieldNames,
   ) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
@@ -72,7 +72,7 @@ extension ClassHavePublicFieldsShouldRules on ClassShouldBuilder {
   }
 
   /// Requires at least one field in [fieldNames] to be public.
-  HeimdallRule<CompilationUnitMember> havePublicFieldNamedAnyOf(
+  HeimdallRule<HeimdallDeclaration> havePublicFieldNamedAnyOf(
     Iterable<String> fieldNames,
   ) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
@@ -85,7 +85,7 @@ extension ClassHavePublicFieldsShouldRules on ClassShouldBuilder {
   }
 
   /// Requires none of [fieldNames] to be public.
-  HeimdallRule<CompilationUnitMember> haveNoPublicFieldsNamed(
+  HeimdallRule<HeimdallDeclaration> haveNoPublicFieldsNamed(
     Iterable<String> fieldNames,
   ) {
     final fieldList = fieldNames.toNonEmptyList('fieldNames');
@@ -98,8 +98,8 @@ extension ClassHavePublicFieldsShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldHaveOnlyPublicFields() {
-  return HeimdallCondition('have only public fields', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveOnlyPublicFields() {
+  return HeimdallCondition('have only public fields', (item, project) {
     final fieldVariables = item.fieldVariables;
     final findings = fieldVariables.isEmpty
         ? [
@@ -128,8 +128,8 @@ HeimdallCondition<CompilationUnitMember> _classShouldHaveOnlyPublicFields() {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldNotHaveOnlyPublicFields() {
-  return HeimdallCondition('not have only public fields', (item, _) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveOnlyPublicFields() {
+  return HeimdallCondition('not have only public fields', (item, project) {
     final fieldVariables = item.fieldVariables;
     final findings = fieldVariables.isEmpty || fieldVariables.any(_isPrivateFieldVariable)
         ? const <HeimdallValidationInfo>[]
@@ -148,10 +148,10 @@ HeimdallCondition<CompilationUnitMember> _classShouldNotHaveOnlyPublicFields() {
   });
 }
 
-HeimdallCondition<CompilationUnitMember> _classShouldHavePublicField(
+HeimdallCondition<HeimdallDeclaration> _classShouldHavePublicField(
   String fieldName,
 ) {
-  return HeimdallCondition('have public field $fieldName', (item, _) {
+  return HeimdallCondition('have public field $fieldName', (item, project) {
     final findings = _hasPublicField(item, fieldName)
         ? const <HeimdallValidationInfo>[]
         : [
@@ -169,36 +169,36 @@ HeimdallCondition<CompilationUnitMember> _classShouldHavePublicField(
   });
 }
 
-HeimdallPredicate<CompilationUnitMember> _classHasOnlyPublicFields() {
+HeimdallPredicate<HeimdallDeclaration> _classHasOnlyPublicFields() {
   return HeimdallPredicate(
     'have only public fields',
-    (item, _) {
+    (item, project) {
       final fieldVariables = item.fieldVariables;
       return fieldVariables.isNotEmpty && fieldVariables.every((variable) => !variable.name.lexeme.startsWith('_'));
     },
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classDoesNotHaveOnlyPublicFields() {
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveOnlyPublicFields() {
   return HeimdallPredicate(
     'not have only public fields',
-    (item, _) {
+    (item, project) {
       final fieldVariables = item.fieldVariables;
       return fieldVariables.isEmpty || fieldVariables.any(_isPrivateFieldVariable);
     },
   );
 }
 
-HeimdallPredicate<CompilationUnitMember> _classHasPublicField(
+HeimdallPredicate<HeimdallDeclaration> _classHasPublicField(
   String fieldName,
 ) {
   return HeimdallPredicate(
     'have public field $fieldName',
-    (item, _) => _hasPublicField(item, fieldName),
+    (item, project) => _hasPublicField(item, fieldName),
   );
 }
 
-bool _hasPublicField(CompilationUnitMember item, String fieldName) {
+bool _hasPublicField(HeimdallDeclaration item, String fieldName) {
   return item.fieldVariables.any(
     (variable) => variable.name.lexeme == fieldName && !fieldName.startsWith('_'),
   );

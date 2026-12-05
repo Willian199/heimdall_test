@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/features/queries/executable_syntax_queries.dart';
+import 'package:heimdall_test/src/features/helpers/syntax_condition.dart';
+import 'package:heimdall_test/src/util/analysis/executable_syntax_queries.dart';
 
 /// Predicate-side DSL for scoped executable syntax.
 ///
@@ -28,14 +29,14 @@ extension MemberContainNullAssertionPredicateRules on MemberPredicateBuilder {
 extension MemberContainNullAssertionShouldRules on MemberShouldBuilder {
   /// Requires members that match this syntax.
   /// Includes nested closures; no control-flow safety inference is performed.
-  HeimdallRule<ClassMember> containNullAssertion() {
+  HeimdallRule<HeimdallMember> containNullAssertion() {
     const match = nullAssertionMatch;
     return satisfy(syntaxCondition('contain a null assertion', match));
   }
 
   /// Requires members that do not match this syntax.
   /// Includes nested closures; no control-flow safety inference is performed.
-  HeimdallRule<ClassMember> notContainNullAssertion() {
+  HeimdallRule<HeimdallMember> notContainNullAssertion() {
     const match = nullAssertionMatch;
     return satisfy(syntaxCondition('not contain a null assertion', match, prohibited: true));
   }

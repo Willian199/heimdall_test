@@ -1,25 +1,34 @@
-## Unreleased
+## 0.12.0
 
-- **Breaking change:** Represent each field variable as an individual `HeimdallMember`. Use `membersOf(node)` or `memberOf(node, variable: variable)` for shared declarations and regenerate affected frozen field baselines.
-- **Behavior change:** Infer static field, return and parameter types by default, including generics, inherited signatures and function calls. Unavailable or cyclic inference stays unknown.
+### Changes and improvements
+
 - Add `allowDynamicDowncast` (default `true`) to field and parameter assignability rules.
-- Fix type and constant annotation resolution through prefixed imports, lexical scopes and common supertypes.
-- Resolve [#12](https://github.com/Willian199/heimdall_test/issues/12): report one finding when all `or` or `anyOf` alternatives fail, with nested diagnostics expanded by `assertNoFindings(verbose: true)`. Path alternatives retain the actual path in the summary; ignore patterns match the summary and freezing includes alternative causes.
-- Resolve [#22](https://github.com/Willian199/heimdall_test/issues/22): add `definedByDependencyPaths()` to check excluded or missing local targets through imports and barrel exports, respecting `show`/`hide`. `consideringOnlyDependenciesInLayers()` ignores undeclared targets. **Behavior change:** `consideringAllDependencies()` also reports them; use `consideringOnlyImportedDependencies()` to retain its previous scope.
-- **Breaking change:** Fix [#11](https://github.com/Willian199/heimdall_test/issues/11): keep frozen findings stable across line shifts with configurable matching and portable paths. Existing baseline files must be regenerated.
-- Resolve [#20](https://github.com/Willian199/heimdall_test/issues/20): add `mayOnlyAccessItself()`, `mayNotAccessItself()`, `mayOnlyBeAccessedByItself()` and `mayNotBeAccessedByItself()` to layer rules, preserving existing restrictions and clarifying internal access in documentation and examples.
+- Type-name equality accepts a bare generic name or explicit arguments. Class references, extension targets, constructor calls and class/member annotations share these comparisons without regex. Add class and file parameter type-name rules, including negative and list variants, with precise parameter locations.
 - Support percent-encoded local URIs, nested package identity and language context, and directory pruning through `ExcludeDirectoriesImportOption` and test exclusions.
+- Expand documentation for mapper APIs, snapshot ownership, importer filters, external-library allowlists and SDK selection.
+
+### Fixes
+
+- Fix type and constant annotation resolution through prefixed imports, lexical scopes and common supertypes.
 - Correct dependency resolution through cyclic exports and preserve inherited generic signatures from external libraries and conditional imports, including aliases and `super` parameters.
 - Fix parameter forwarding and flow promotion checks for static calls, shadowed names, binding-specific writes and guard evaluation order.
 - Keep frozen or ignored empty-selection findings from reappearing during assertion.
-- Expand documentation for mapper APIs, snapshot ownership, importer filters, external-library allowlists and SDK selection.
+- Resolve [#12](https://github.com/Willian199/heimdall_test/issues/12): report one finding when all `or` or `anyOf` alternatives fail, with nested diagnostics expanded by `assertNoFindings(verbose: true)`. Path alternatives retain the actual path in the summary; ignore patterns match the summary and freezing includes alternative causes.
+- Resolve [#20](https://github.com/Willian199/heimdall_test/issues/20): add `mayOnlyAccessItself()`, `mayNotAccessItself()`, `mayOnlyBeAccessedByItself()` and `mayNotBeAccessedByItself()` to layer rules, preserving existing restrictions and clarifying internal access in documentation and examples.
+- Resolve [#22](https://github.com/Willian199/heimdall_test/issues/22): add `definedByDependencyPaths()` to check excluded or missing local targets through imports and barrel exports, respecting `show`/`hide`. `consideringOnlyDependenciesInLayers()` ignores undeclared targets.
 - Fix [#23](https://github.com/Willian199/heimdall_test/issues/23): infer omitted mixin arguments from `on` constraints and instantiated supertypes in public dynamic signature checks, including inherited signatures, while retaining findings for actual `dynamic` arguments.
-- **Behavior change:** Type-name rules ignore nullable suffixes at every nesting level by default (`A` matches `A?`, and `State<A?>?` matches `State<A>`). Set `strictNullability: true` to consider every nullable suffix. The literal type `Null` remains distinct, and `AssignableTo` retains Dart's directional semantics (`A` to `A?`, but not `A?` to `A`).
-- Type-name equality accepts a bare generic name or explicit arguments. Class references, extension targets, constructor calls and class/member annotations share these comparisons without regex. Add class and file parameter type-name rules, including negative and list variants, with precise parameter locations.
-- **Breaking change:** Layer definitions require matching imported files by default. Use `.layer(name).allowEmpty().definedBy(...)` for an optional layer. Registering a layer name more than once throws `ArgumentError`. `HeimdallLayers.asRule()` now returns `HeimdallRule<HeimdallProject>`, reports missing layers alongside dependency findings, and counts the project once (`checkedCount == 1`).
-- **Breaking change:** Declaration rules and dependency targets now use `HeimdallDeclaration`; member rules use `HeimdallMember`. Both expose the original AST node and its owner.
-- **Breaking change:** Access member metadata through `project.memberOf(node)` and directive resolution through `project.dependencyOf(directive)`. File-level resolution queries now require the project, keeping shared parsed files isolated between snapshots.
-- **Breaking change:** Fix [#21](https://github.com/Willian199/heimdall_test/issues/21): support analyzer 13 and 14 with `>=13.0.0 <15.0.0`, dropping analyzer 12 support, and migrate formal parameter, named argument, record field, and extension type queries to the updated AST APIs.
+
+### Breaking changes
+
+- Static type inference is now enabled by default for fields, return types and parameters, including generics, inherited signatures and function calls. Unavailable or cyclic inference stays unknown.
+- Type-name rules now ignore nullable suffixes at every nesting level by default (`A` matches `A?`, and `State<A?>?` matches `State<A>`). Set `strictNullability: true` to consider every nullable suffix. The literal type `Null` remains distinct, and `AssignableTo` retains Dart's directional semantics (`A` to `A?`, but not `A?` to `A`).
+- `consideringAllDependencies()` now reports undeclared local dependency targets. Use `consideringOnlyImportedDependencies()` to retain the previous scope. See [#22](https://github.com/Willian199/heimdall_test/issues/22).
+- Declaration rules and dependency targets now use `HeimdallDeclaration`; member rules use `HeimdallMember`. Both expose the original AST node and its owner.
+- Access member metadata through `project.memberOf(node)` and directive resolution through `project.dependencyOf(directive)`. File-level resolution queries now require the project, keeping shared parsed files isolated between snapshots.
+- Represent each field variable as an individual `HeimdallMember`. Use `membersOf(node)` or `memberOf(node, variable: variable)` for shared declarations and regenerate affected frozen field baselines.
+- Fix [#11](https://github.com/Willian199/heimdall_test/issues/11): keep frozen findings stable across line shifts with configurable matching and portable paths. Existing baseline files must be regenerated.
+- Layer definitions require matching imported files by default. Use `.layer(name).allowEmpty().definedBy(...)` for an optional layer. Registering a layer name more than once throws `ArgumentError`. `HeimdallLayers.asRule()` now returns `HeimdallRule<HeimdallProject>`, reports missing layers alongside dependency findings, and counts the project once (`checkedCount == 1`).
+- Fix [#21](https://github.com/Willian199/heimdall_test/issues/21): support analyzer 13 and 14 with `>=13.0.0 <15.0.0`, dropping analyzer 12 support, and migrate formal parameter, named argument, record field, and extension type queries to the updated AST APIs.
 
 ## 0.11.1
 

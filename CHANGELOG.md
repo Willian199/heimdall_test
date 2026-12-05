@@ -1,3 +1,7 @@
+## 0.12.1
+
+- Fix export namespace propagation under strict casts by explicitly typing the empty dependent list, resolving the three analysis errors reported by pub.dev for 0.12.0.
+
 ## 0.12.0
 
 ### Changes and improvements

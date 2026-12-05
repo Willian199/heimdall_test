@@ -235,12 +235,13 @@ final class StaticTypeResolver {
         return element == null ? null : source.sdkType('List', project, arguments: [element], library: library);
       case SetOrMapLiteral():
         return value._resolvedStaticType(this, source, library: library);
-      case IndexExpression(:final target):
+      case IndexExpression(:final target, :final isNullAware):
         final type = target == null ? null : expression(target, source, library: library);
         if (type == null) {
           return null;
         }
-        return _member(type, '[]');
+        final result = _member(type, '[]');
+        return result?.withNullability(result.nullable || isNullAware);
       case RecordLiteral():
         return value._resolvedStaticType(this, source, library: library);
       case FunctionExpression(:final body, :final parameters):
@@ -645,26 +646,46 @@ final class StaticTypeResolver {
     } else if (body is BlockFunctionBody) {
       final visitor = _Returns();
       body.block.accept(visitor);
-      result = visitor.values.isEmpty
-          ? source.sdkType('Null', project, library: library)
-          : _hierarchy.commonTypeOf(
-              visitor.values.map(
-                (value) => value == null ? source.sdkType('Null', project, library: library) : expression(value, source, library: library),
-              ),
-              source,
-              library: library,
-            );
+      final values = body.isGenerator
+          ? visitor.yields.map((yielded) => _yieldedType(yielded, source, asynchronous: body.isAsynchronous, library: library)).toList()
+          : visitor.values
+                .map((value) => value == null ? source.sdkType('Null', project, library: library) : expression(value, source, library: library))
+                .toList();
+      if (!body.isGenerator && values.isNotEmpty) {
+        final completesNormally = _canCompleteNormally(body.block);
+        if (completesNormally == null) {
+          return null;
+        }
+        if (completesNormally) {
+          values.add(source.sdkType('Null', project, library: library));
+        }
+      }
+      result = values.isEmpty ? source.sdkType('Null', project, library: library) : _hierarchy.commonTypeOf(values, source, library: library);
     }
     if (result == null) {
       return null;
     }
-    if (body.isAsynchronous) {
-      return source.sdkType(body.isGenerator ? 'Stream' : 'Future', project, arguments: [_hierarchy.awaited(result)], library: library);
-    }
     if (body.isGenerator) {
-      return source.sdkType('Iterable', project, arguments: [result], library: library);
+      return source.sdkType(body.isAsynchronous ? 'Stream' : 'Iterable', project, arguments: [result], library: library);
+    }
+    if (body.isAsynchronous) {
+      return source.sdkType('Future', project, arguments: [_hierarchy.awaited(result)], library: library);
     }
     return result;
+  }
+
+  TypeUse? _yieldedType(YieldStatement statement, CompilationUnitMember source, {required bool asynchronous, ReferenceLibrary? library}) {
+    final type = expression(statement.expression, source, library: library);
+    if (type == null || statement.star == null) {
+      return type;
+    }
+    final container = _hierarchy
+        .supertypes(type)
+        .where(
+          (candidate) => candidate.isSdkType(project, asynchronous ? 'Stream' : 'Iterable', libraryUri: asynchronous ? 'dart:async' : 'dart:core'),
+        )
+        .firstOrNull;
+    return container?.arguments.singleOrNull;
   }
 
   TypeUse? _collectionElement(Iterable<CollectionElement> elements, CompilationUnitMember source, {ReferenceLibrary? library}) {
@@ -689,6 +710,7 @@ final class StaticTypeResolver {
 
 final class _Returns extends RecursiveAstVisitor<void> {
   final values = <Expression?>[];
+  final yields = <YieldStatement>[];
   @override
   void visitFunctionExpression(FunctionExpression node) {}
   @override
@@ -696,7 +718,62 @@ final class _Returns extends RecursiveAstVisitor<void> {
   @override
   void visitReturnStatement(ReturnStatement node) => values.add(node.expression);
   @override
-  void visitYieldStatement(YieldStatement node) => values.add(node.expression);
+  void visitYieldStatement(YieldStatement node) => yields.add(node);
+}
+
+// Unknown control flow must not be mistaken for a proven implicit null return.
+bool? _canCompleteNormally(Statement statement) {
+  switch (statement) {
+    case ReturnStatement():
+      return false;
+    case ExpressionStatement(:final expression):
+      return expression is! ThrowExpression && expression is! RethrowExpression;
+    case Block(:final statements):
+      bool? completes = true;
+      for (final child in statements) {
+        final next = _canCompleteNormally(child);
+        if (next == false) {
+          return false;
+        }
+        if (next == null) {
+          completes = null;
+        }
+      }
+      return completes;
+    case IfStatement(:final expression, :final thenStatement, :final elseStatement):
+      if (expression is BooleanLiteral) {
+        if (expression.value) {
+          return _canCompleteNormally(thenStatement);
+        }
+        return elseStatement == null ? true : _canCompleteNormally(elseStatement);
+      }
+      final thenCompletes = _canCompleteNormally(thenStatement);
+      final elseCompletes = elseStatement == null ? true : _canCompleteNormally(elseStatement);
+      return thenCompletes == true || elseCompletes == true
+          ? true
+          : thenCompletes == false && elseCompletes == false
+          ? false
+          : null;
+    case TryStatement(:final body, :final catchClauses, :final finallyBlock):
+      final finallyCompletes = finallyBlock == null ? true : _canCompleteNormally(finallyBlock);
+      if (finallyCompletes != true) {
+        return finallyCompletes;
+      }
+      final branches = [_canCompleteNormally(body), for (final clause in catchClauses) _canCompleteNormally(clause.body)];
+      return branches.contains(true)
+          ? true
+          : branches.contains(null)
+          ? null
+          : false;
+    case VariableDeclarationStatement() ||
+        PatternVariableDeclarationStatement() ||
+        FunctionDeclarationStatement() ||
+        EmptyStatement() ||
+        AssertStatement():
+      return true;
+    default:
+      return null;
+  }
 }
 
 extension _PrefixedIdentifierTypes on PrefixedIdentifier {

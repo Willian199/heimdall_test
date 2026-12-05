@@ -102,12 +102,12 @@ final class HeimdallRule<T> {
 
     final visibleFindings = findings.where((finding) => !HeimdallConfiguration.ignores(finding.toString())).toList();
 
-    return HeimdallReport(
+    return HeimdallReport.evaluated(
       description: description,
       checkedCount: selectedCount,
-      findings: findings,
+      findings: visibleFindings,
       failOnEmptySelection: failOnEmptySelection,
-    ).withFindings(visibleFindings);
+    );
   }
 
   /// Returns a copy with [reason] appended to its generated description.

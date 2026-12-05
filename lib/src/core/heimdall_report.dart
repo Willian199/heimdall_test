@@ -24,6 +24,25 @@ final class HeimdallReport {
     this.failOnEmptySelection = true,
   });
 
+  /// Creates a report after selection checks and finding filtering or freezing.
+  ///
+  /// Copies the final [findings] into an unmodifiable list. Empty-selection
+  /// failures have already been evaluated, so removing their findings must not
+  /// recreate them during assertion.
+  factory HeimdallReport.evaluated({
+    required String description,
+    required int checkedCount,
+    required List<HeimdallValidationInfo> findings,
+    bool failOnEmptySelection = true,
+  }) {
+    return HeimdallReport(
+      description: description,
+      checkedCount: checkedCount,
+      findings: List.unmodifiable(findings),
+      failOnEmptySelection: failOnEmptySelection && (checkedCount != 0 || findings.isNotEmpty),
+    );
+  }
+
   /// Human-readable description of the executed rule.
   final String description;
 
@@ -46,19 +65,6 @@ final class HeimdallReport {
   /// selection can still fail [assertNoFindings] when empty selections are
   /// forbidden, even if this getter returns `false`.
   bool get hasFindings => findings.isNotEmpty;
-
-  /// Replaces evaluated findings after filtering or freezing.
-  ///
-  /// An empty-selection failure is already represented by a finding at this
-  /// stage. Removing it must not recreate the failure during assertion.
-  HeimdallReport withFindings(List<HeimdallValidationInfo> findings, {String? description}) {
-    return HeimdallReport(
-      description: description ?? this.description,
-      checkedCount: checkedCount,
-      findings: List.unmodifiable(findings),
-      failOnEmptySelection: failOnEmptySelection && (checkedCount != 0 || findings.isNotEmpty),
-    );
-  }
 
   /// Throws [StateError] when findings are present.
   ///

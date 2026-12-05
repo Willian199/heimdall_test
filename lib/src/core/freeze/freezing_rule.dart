@@ -143,7 +143,12 @@ final class FreezingHeimdallRule<T> {
         }
       }
     }
-    return report.withFindings(newFindings, description: '${report.description} (frozen)');
+    return HeimdallReport.evaluated(
+      description: '${report.description} (frozen)',
+      checkedCount: report.checkedCount,
+      findings: newFindings,
+      failOnEmptySelection: report.failOnEmptySelection,
+    );
   }
 
   Map<String, Object?> get _configuration => {

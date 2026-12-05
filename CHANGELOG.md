@@ -9,6 +9,7 @@
 
 ### Fixes
 
+- Preserve nullable index results and implicit null returns in closure inference, and infer `yield*` element types in synchronous and asynchronous generators.
 - Fix type and constant annotation resolution through prefixed imports, lexical scopes and common supertypes.
 - Correct dependency resolution through cyclic exports and preserve inherited generic signatures from external libraries and conditional imports, including aliases and `super` parameters.
 - Fix parameter forwarding and flow promotion checks for static calls, shadowed names, binding-specific writes and guard evaluation order.

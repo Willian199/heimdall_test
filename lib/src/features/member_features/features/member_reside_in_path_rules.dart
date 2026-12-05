@@ -26,7 +26,13 @@ extension MemberResideInPathShouldRules on MemberShouldBuilder {
   /// Requires members to reside in at least one path matching [patterns].
   HeimdallRule<HeimdallMember> resideInAnyPath(Iterable<String> patterns) {
     final patternList = patterns.toNonEmptyList('patterns');
-    return satisfy(HeimdallCondition.anyOf(patternList.map(_memberShouldResideInPath), description: 'reside in any path ${patternList.join(', ')}'));
+    return satisfy(
+      HeimdallCondition.anyOf(
+        patternList.map(_memberShouldResideInPath),
+        description: 'reside in any path ${patternList.join(', ')}',
+        failureMessage: (item) => '${item.ownerName}.${item.name} should reside in any path ${patternList.join(', ')} (actual: ${item.relativePath})',
+      ),
+    );
   }
 
   /// Requires members to reside in every path matching [patterns].

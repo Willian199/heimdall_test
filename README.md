@@ -493,6 +493,10 @@ This passes when there are no DTOs. If DTOs exist, each one must satisfy the con
 
 A `HeimdallReport` contains `checkedCount`, `findings`, and `description`. Use `.as('description')` to name a rule or `.because('reason')` to explain its purpose. Neither `.check(project)` nor reading a report throws for violations; call `.assertNoFindings()` to enforce the result.
 
+`or` and `anyOf` produce a single finding per item when all alternatives fail. Use `assertNoFindings(verbose: true)` to see each alternative's diagnostics. `and` and `allOf` report independent failures separately.
+
+Ignore patterns match the summary and hide the whole finding. Freezing keeps accepted causes frozen and reports new ones.
+
 ## Freezing Known Violations
 
 Freezing lets you adopt a rule without immediately fixing all existing violations. The first run saves the findings as a versioned JSON baseline **and still reports them**; later runs report only new occurrences. Fixed findings in analyzed files are removed. New findings never enter an existing baseline automatically.

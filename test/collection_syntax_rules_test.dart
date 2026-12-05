@@ -161,6 +161,19 @@ void main() {
     );
   });
 
+  test('relationship any groups failed alternatives for the same field variable', () {
+    final parameters = stateFields().should().haveMatchingParameterInAnyMethod(['copyFirst', 'missing']).check(project).findings.single;
+    expect(parameters.alternatives.map((alternative) => alternative.findings.single.message), [
+      'VariantState.second should have a matching parameter in copyFirst',
+      'VariantState.second should have a matching parameter in missing',
+    ]);
+    final lists = stateFields().should().beIncludedInReturnedListOfAnyMethod(['firstProps', 'missing']).check(project).findings.single;
+    expect(lists.alternatives.map((alternative) => alternative.findings.single.message), [
+      'VariantState.second should be included in a returned list of firstProps',
+      'VariantState.second should be included in a returned list of missing',
+    ]);
+  });
+
   test('relationship selectors select only the matching individual variables', () {
     final matching = stateFields().haveMatchingParameterIn('copyFirst').should().haveName('first').check(project);
     expect(matching.checkedCount, 1);

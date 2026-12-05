@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/core/finding_paths.dart';
+import 'package:heimdall_test/src/core/freeze/finding_paths.dart';
 import 'package:meta/meta.dart';
 
 /// Original analysis coverage required before pruning any baseline finding.
@@ -125,19 +125,34 @@ final class FreezeStore {
     } on FormatException {
       throw FormatException('Invalid freeze identity at $path.');
     }
-    if (identity is! List || identity.length != 6) {
+    if (identity is! List || identity.length != 6 && identity.length != 7) {
       throw FormatException('Invalid freeze identity shape at $path.');
     }
-    if (!_isIdentityContext(identity[0], identity[5]) ||
-        identity[1] != scanRoot ||
-        identity[2] != null && !FindingPaths.isRelativePath(identity[2]) ||
-        identity[3] is! String ||
-        identity[4] != null && identity[4] is! String ||
-        filePath != (identity[2] == '.' ? null : identity[2]) ||
-        jsonEncode(identity) != key) {
+    if (!_isIdentity(identity, scanRoot) || filePath != (identity[2] == '.' ? null : identity[2]) || jsonEncode(identity) != key) {
       throw FormatException('Inconsistent freeze identity or file coverage at $path.');
     }
   }
+
+  static bool _isIdentity(Object? identity, String scanRoot) {
+    if (identity is! List || identity.length != 6 && identity.length != 7) {
+      return false;
+    }
+    final hasAlternatives = identity.length == 7;
+    final contextFromAlternatives = hasAlternatives && identity[5] == null && FreezeAlgorithm.values.any((mode) => mode.name == identity[0]);
+    return (_isIdentityContext(identity[0], identity[5]) || contextFromAlternatives) &&
+        identity[1] == scanRoot &&
+        (identity[2] == null || FindingPaths.isRelativePath(identity[2])) &&
+        identity[3] is String &&
+        (identity[4] == null || identity[4] is String) &&
+        (!hasAlternatives || _isAlternatives(identity[6], scanRoot));
+  }
+
+  static bool _isAlternatives(Object? value, String scanRoot) =>
+      value is List &&
+      value.isNotEmpty &&
+      value.every(
+        (alternative) => alternative is List && alternative.isNotEmpty && alternative.every((finding) => _isIdentity(finding, scanRoot)),
+      );
 
   static bool _isIdentityContext(Object? mode, Object? context) => switch (mode) {
     'exactLocation' => context is List && context.length == 2 && context.every((value) => value == null || value is int),

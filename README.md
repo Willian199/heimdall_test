@@ -334,11 +334,7 @@ Builder `.not()` negates the next predicate or condition; prefer a directly nega
 
 ## Layers
 
-Layers group declarations by source path. A dependency `Application -> Domain` means that a declaration in Application uses an imported declaration from Domain, such as `UserService` using `User`.
-
-Use `.whereLayer('Application').mayOnlyAccessLayers(...)` to restrict the destinations Application can depend on. Use `.whereLayer('Domain').mayOnlyBeAccessedByLayers(...)` to restrict the sources that can depend on Domain. Each method checks one direction; restricting Application's dependencies does not restrict who can depend on Application.
-
-With the default importer, paths are relative to `lib/`. This example permits dependencies within each layer and these dependencies between layers: `Application -> Domain`, `Infrastructure -> Application`, and `Infrastructure -> Domain`:
+Layers group declarations by paths relative to the imported root (`lib/` by default). This example allows internal dependencies and directs Application and Infrastructure toward Domain:
 
 ```dart
 final project = const HeimdallFileImporter().importPath();
@@ -355,55 +351,49 @@ Heimdall.layers()
     .assertNoFindings();
 ```
 
-Every defined layer must match at least one imported file. An unmatched layer produces a finding naming the layer, its patterns and the imported root, even if other layers match. `check(project)` returns these findings alongside dependency violations; `assertNoFindings()` fails the test.
+Each conventional layer must match an imported file. Use `.layer('Optional').allowEmpty().definedBy(['optional/**'])` to make it optional.
 
-For an explicitly optional layer, call `allowEmpty()` before `definedBy`:
+### Access within the same layer
+
+Include the current layer in an allowed-layer list to permit internal dependencies: `mayOnlyAccessLayers(['Application', 'Domain'])` allows `Application -> Application`. `mayOnlyAccessItself()` allows only internal access; `mayNotAccessItself()` forbids it. Incoming `Itself` variants restrict who can access the layer.
+
+### Combining restrictions
+
+`mayOnlyAccessLayers(...)` restricts outgoing dependencies; `mayOnlyBeAccessedByLayers(...)` restricts incoming dependencies. Their `mayNot...AnyLayer()` counterparts forbid all dependencies in that direction. Restrictions accumulate rather than replace earlier calls, so both ends must permit access.
+
+### Dependency scope and findings
+
+Only sources in conventional layers are checked; the first matching definition assigns their layer. Imported targets are checked through actual uses of types, functions, values and extensions. Unused imports of these targets produce no findings. Findings point to the import introducing the dependency.
+
+| Scope | Targets considered |
+| --- | --- |
+| `consideringOnlyDependenciesInLayers()` | Imported targets assigned to conventional layers plus excluded or missing local import paths matching dependency-path layers. Targets outside declared layers are ignored. |
+| `consideringOnlyImportedDependencies()` | All imported targets; this is the default. Targets outside declared layers produce findings. |
+| `consideringAllDependencies()` | Imported targets plus import-path fallback for excluded or missing local targets inside the imported root. |
+
+### Excluded and missing targets
+
+Define fallback destinations with `definedByDependencyPaths`. Use `consideringOnlyDependenciesInLayers()` to check only declared layers, or `consideringAllDependencies()` to also report targets outside declared layers:
 
 ```dart
 Heimdall.layers()
     .layer('Domain').definedBy(['domain/**'])
-    .layer('Infrastructure').allowEmpty().definedBy(['data/**'])
+    .layer('Generated').allowEmpty()
+    .definedByDependencyPaths(['l10n/**', '**/*.g.dart'])
+    .whereLayer('Generated').mayNotBeAccessedByAnyLayer()
+    .consideringOnlyDependenciesInLayers()
     .asRule()
     .check(project)
     .assertNoFindings();
 ```
 
-Only Infrastructure may be empty in this example. Its dependency constraints still apply when files exist. Matching uses imported files, including files with only exports or no declarations. At least one pattern must match; overlapping patterns may match the same file while declaration assignment still follows the first matching layer. Calling `allowEmpty()` after `asRule()` does not permit an individual required layer to be empty.
+Fallback uses import paths without reading or parsing destinations, so unused imports can produce findings. Unmatched targets inside the root produce undeclared-layer findings only with `consideringAllDependencies()`; `consideringOnlyDependenciesInLayers()` ignores them. Targets outside the root, SDK imports and external packages are ignored in both modes. Already imported targets keep the actual-use analysis.
 
-### Access within the same layer
+Fallback also follows transitive `export` directives in imported barrels. For example, a service importing `api/transport.dart`, which exports `wire/envelope.g.dart`, can depend on a fallback layer matching `wire/**`. Import and export `show`/`hide` filters are combined along the route; a route exposing no possible public names is ignored. Local declarations shadow their corresponding namespace entries: a local getter does not hide a reexported setter, and vice versa. Cycles terminate, and equivalent routes to the same target are reported once per source import branch.
 
-"Itself" means the selected layer. For example, `lib/domain/user.dart` using `UserId` imported from `lib/domain/user_id.dart` creates a `Domain -> Domain` dependency. `mayOnlyAccessItself()` permits that dependency; `mayNotAccessItself()` rejects it.
+The route itself is evidence, even with an unused barrel import or an open export: fallback does not prove that the missing target declares or supplies a used symbol. Only already imported barrels are traversed; missing targets are never read. Findings point to the original import and show the URI chain, such as `../api/transport.dart -> ../wire/envelope.g.dart (import path fallback)`. Imported final targets retain actual-use analysis.
 
-Allowed-layer lists must include the selected layer's name to permit internal dependencies. For example, `.whereLayer('Application').mayOnlyAccessLayers(['Domain'])` rejects `Application -> Application`, while `mayOnlyAccessLayers(['Application', 'Domain'])` permits it.
-
-The table below assumes `.whereLayer('Domain')`. Each row describes the restriction added by that method; all other applicable restrictions still apply.
-
-| Method | Restriction |
-| --- | --- |
-| `mayOnlyAccessLayers(['Domain', 'Application'])` | Domain can depend only on Domain and Application. Rejects `Domain -> Infrastructure`. |
-| `mayOnlyAccessItself()` | Domain can depend only on Domain. Rejects `Domain -> Application` and `Domain -> Infrastructure`. |
-| `mayNotAccessItself()` | Rejects `Domain -> Domain`. Adds no restriction on dependencies to other declared layers. |
-| `mayNotAccessAnyLayer()` | Domain cannot depend on any declared layer, including Domain. |
-| `mayOnlyBeAccessedByLayers(['Domain', 'Application'])` | Only Domain and Application can depend on Domain. Rejects `Infrastructure -> Domain`. |
-| `mayOnlyBeAccessedByItself()` | Only Domain can depend on Domain. Rejects `Application -> Domain` and `Infrastructure -> Domain`. |
-| `mayNotBeAccessedByItself()` | Rejects `Domain -> Domain`. Adds no restriction on dependencies from other declared layers. |
-| `mayNotBeAccessedByAnyLayer()` | No declared layer can depend on Domain, including Domain itself. |
-
-The two `mayNot...Itself()` methods reject the same internal dependencies. The two `mayOnly...Itself()` methods differ: `mayOnlyAccessItself()` prevents Domain from using other layers, while `mayOnlyBeAccessedByItself()` prevents other layers from using Domain. None of these methods requires a dependency to exist.
-
-### Combining restrictions
-
-Each call adds a restriction. A dependency passes only when it satisfies every restriction on its source and destination. For example, allowing `Application -> Domain` in Application's list is insufficient if Domain uses `mayOnlyBeAccessedByItself()`.
-
-Later calls do not replace earlier ones. Adding `mayOnlyAccessItself()` after `mayNotAccessAnyLayer()` still rejects internal dependencies. To allow both internal access and access to Domain, use `.whereLayer('Application').mayOnlyAccessLayers(['Application', 'Domain'])` as one restriction.
-
-### Dependency scope and findings
-
-Only declarations assigned to a layer are checked as dependency sources. When path patterns overlap, the first declared matching layer wins.
-
-By default, a dependency from a declared layer to an imported declaration outside all declared layers produces a finding. For example, if only Domain and Application are declared, `Application -> Shared` produces a finding even when Application has no access restriction. Add `.consideringOnlyDependenciesInLayers()` before `.asRule()` to ignore such targets. `.consideringAllDependencies()` restores the default scope. Both modes keep the restrictions between declared layers, including internal dependencies.
-
-Layer checks follow used types, top-level functions, getters, setters, variables, and implicit extension accesses. Unused imports do not produce findings. A finding points to the import that introduced the dependency, including the owning library's import when the use occurs in a `part` file. Repeated uses from one declaration through the same import to the same destination layer produce one finding per conditional URI branch.
+Fallback layers require a matching dependency unless `allowEmpty()` is used. They can only be destinations: using them as sources, including in another layer's incoming list, throws `StateError`. These definitions require `consideringAllDependencies()` or `consideringOnlyDependenciesInLayers()`. The default scope and `consideringOnlyImportedDependencies()` reject fallback layer definitions. Conventional and fallback definitions remain separate, with unique names across both kinds.
 
 ## Feature Slices
 

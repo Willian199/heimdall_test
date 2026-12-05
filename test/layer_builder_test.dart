@@ -108,4 +108,20 @@ void main() {
     builder.consideringAllDependencies();
     expect(rule.check(project).findings.single.message, contains('accesses undeclared layer'));
   });
+
+  for (final incoming in [false, true]) {
+    test('caller mutations cannot change conventional-layer restrictions (incoming=$incoming)', () {
+      final allowed = [if (incoming) 'UI' else 'Domain'];
+      final builder = Heimdall.layers().layer('UI').definedBy(['ui/**']).layer('Domain').definedBy(['domain/**']);
+      if (incoming) {
+        builder.whereLayer('Domain').mayOnlyBeAccessedByLayers(allowed);
+      } else {
+        builder.whereLayer('UI').mayOnlyAccessLayers(allowed);
+      }
+      final rule = builder.asRule();
+      rule.check(project).assertNoFindings();
+      allowed.clear();
+      rule.check(project).assertNoFindings();
+    });
+  }
 }

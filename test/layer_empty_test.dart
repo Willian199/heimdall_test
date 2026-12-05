@@ -169,6 +169,15 @@ void main() {
     rule.check(project).assertNoFindings();
   });
 
+  test('a failed redefinition of the same object cannot make a required layer optional', () {
+    final builder = Heimdall.layers();
+    final definition = builder.layer('Domain')..definedBy(['missing/**']);
+    final rule = builder.asRule();
+    expect(() => definition.allowEmpty().definedBy(['domain/**']), throwsArgumentError);
+    expect(rule.check(empty).findings.single.message, contains('Layer "Domain"'));
+    expect(rule.check(empty).findings.single.message, contains('Patterns: [missing/**]'));
+  });
+
   test('checks each project independently instead of caching matches', () {
     final rule = Heimdall.layers().layer('Domain').definedBy(['domain/**']).asRule();
     rule.check(project).assertNoFindings();

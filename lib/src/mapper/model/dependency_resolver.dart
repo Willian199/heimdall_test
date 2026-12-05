@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
 /// Resolves directives against source snapshots without accessing the filesystem.
@@ -15,9 +16,9 @@ final class DependencyResolver {
     final targets = [
       if (!namedPartOf)
         for (final uri in node.targetUris)
-          if (_resolveUri(file, uri) case final path?) (uri: uri, path: path, file: _filesByPath[path]),
+          if (resolveLocalUri(file, uri) case final path?) (uri: uri, path: path, file: _filesByPath[path]),
     ];
-    final primaryPath = namedPartOf ? null : _resolveUri(file, node.targetUri);
+    final primaryPath = namedPartOf ? null : resolveLocalUri(file, node.targetUri);
     return HeimdallDependency(
       node: node,
       file: file,
@@ -32,7 +33,11 @@ final class DependencyResolver {
     );
   }
 
-  String? _resolveUri(HeimdallSourceFile file, String? value) {
+  /// Resolves one relative or own-package URI without accessing its target.
+  ///
+  /// Preserves branch identity when callers inspect non-imported targets.
+  @internal
+  String? resolveLocalUri(HeimdallSourceFile file, String? value) {
     if (value == null || value.isEmpty || value.contains(r'\')) {
       return null;
     }
@@ -40,7 +45,13 @@ final class DependencyResolver {
     if (uri == null || uri.hasQuery || uri.hasFragment || uri.hasAuthority || uri.path.isEmpty) {
       return null;
     }
-    final segments = uri.pathSegments;
+    final List<String> segments;
+    try {
+      segments = uri.pathSegments;
+    } on FormatException {
+      // Syntactically valid percent escapes can still contain invalid UTF-8.
+      return null;
+    }
     if (segments.any((segment) => segment.contains('/') || segment.contains(r'\') || segment.contains('\u0000'))) {
       return null;
     }
@@ -49,11 +60,23 @@ final class DependencyResolver {
       if (segments.length < 2 || segments.first != package.name || segments.any((segment) => segment.isEmpty || segment == '.' || segment == '..')) {
         return null;
       }
-      return p.normalize(p.joinAll([package.rootPath, 'lib', ...segments.skip(1)]));
+      return _localPath(Uri.directory(package.rootPath), Uri(pathSegments: ['lib', ...segments.skip(1)]));
     }
     if (uri.hasScheme || uri.path.startsWith('/')) {
       return null;
     }
-    return p.normalize(Uri.file(file.absolutePath).resolveUri(uri).toFilePath());
+    return _localPath(Uri.file(file.absolutePath), uri);
+  }
+
+  String? _localPath(Uri base, Uri target) {
+    try {
+      return p.normalize(base.resolveUri(target).toFilePath());
+      // Uri.toFilePath reports platform-invalid input as UnsupportedError.
+      // ignore: avoid_catching_errors
+    } on UnsupportedError {
+      // A URI may contain decoded characters forbidden by this platform's
+      // filesystem, such as a colon in a Windows filename. Keep it unresolved.
+      return null;
+    }
   }
 }

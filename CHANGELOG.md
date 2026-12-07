@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Breaking Change:** replace the plugin API with a native group per plugin and an independent test per rule. Accept DSL `.check` directly. Use `check.call` when passing checks as functions.
+
 ## 0.12.1
 
 - Fix export namespace propagation under strict casts by explicitly typing the empty dependent list, resolving the three analysis errors reported by pub.dev for 0.12.0.
@@ -65,7 +69,7 @@
 
 ## 0.10.2
 
-- **Breaking:** Class collections now include named mixin applications (`ClassTypeAlias`) and expose `CompilationUnitMember` elements. Use `whereType<ClassDeclaration>()` for APIs specific to class bodies.
+- **Breaking Change:** Class collections now include named mixin applications (`ClassTypeAlias`) and expose `CompilationUnitMember` elements. Use `whereType<ClassDeclaration>()` for APIs specific to class bodies.
 - Traverse mixin interfaces and class aliases in inheritance rules; distinguish guaranteed list entries from conditional or loop entries.
 - Respect pattern guards and value shadowing when checking field access and constructor calls, and include parameter defaults in executable checks.
 - Preserve collection generic information in inferred closure signatures. Unannotated top-level functions and non-overriding methods/getters correctly expose dynamic returns.
@@ -84,7 +88,7 @@
 
 ## 0.10.0
 
-- **Breaking:** Renamed negative and collection rules, clarified count semantics (`haveAtMost...`, `...CountOtherThan`), and removed redundant APIs.
+- **Breaking Change:** Renamed negative and collection rules, clarified count semantics (`haveAtMost...`, `...CountOtherThan`), and removed redundant APIs.
 - Unified import policies and improved conditional-URI diagnostics, parse-error combinations, and declaration checks.
 
 ## 0.9.1
@@ -93,7 +97,7 @@
 
 ## 0.9.0
 
-- **Breaking change:** Frozen violation baselines now use package-relative paths with `/` separators. Recreate baselines previously stored with absolute paths; no legacy migration is performed.
+- **Breaking Change:** Frozen violation baselines now use package-relative paths with `/` separators. Recreate baselines previously stored with absolute paths; no legacy migration is performed.
 - Fixed default feature dependency rules when importing `lib/` or another source subtree.
 - Fixed incomplete exported type caches for circular exports while preserving `show` and `hide` combinators.
 - Fixed dependency rules for declarations in `part` files by including imports from their owning library.
@@ -136,9 +140,9 @@
 
 ## 0.7.0
 
-- **Breaking change:** Removed `conditionDescription` from `HeimdallFindings`; generic failure messages now use the owning `HeimdallCondition.description`.
-- **Breaking change:** `HeimdallRule` now derives its description from `descriptionPrefix` and the condition by default; use `customDescription` for direct constructor overrides and `.as(...)` for fluent custom rule names.
-- **Breaking change:** `HeimdallLayers.asRule()` no longer accepts a `description` parameter; call `.asRule().as('...')` to customize the generated rule description.
+- **Breaking Change:** Removed `conditionDescription` from `HeimdallFindings`; generic failure messages now use the owning `HeimdallCondition.description`.
+- **Breaking Change:** `HeimdallRule` now derives its description from `descriptionPrefix` and the condition by default; use `customDescription` for direct constructor overrides and `.as(...)` for fluent custom rule names.
+- **Breaking Change:** `HeimdallLayers.asRule()` no longer accepts a `description` parameter; call `.asRule().as('...')` to customize the generated rule description.
 - Added negative class rule variants for multiple exact names.
 - Improved `publicSignaturesShouldNotUseDynamic()` to scan all paths by default and to resolve field-formal and super-formal constructor parameters before reporting public dynamic usage.
 - Reduced duplicate slice and feature-dependency findings by checking dependencies per source file instead of per declaration.
@@ -170,7 +174,7 @@
 
 ## 0.5.0
 
-- **Breaking change:** Overhauled `.not()` and `.noneOf` handling. The internal logic was largely rewritten to fix incorrect behavior; 
+- **Breaking Change:** Overhauled `.not()` and `.noneOf` handling. The internal logic was largely rewritten to fix incorrect behavior; 
 
 ## 0.4.1
 

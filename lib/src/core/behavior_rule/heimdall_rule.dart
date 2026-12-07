@@ -52,7 +52,7 @@ final class HeimdallRule<T> {
   /// [HeimdallConfiguration.failOnEmptySelection].
   final bool failOnEmptySelection;
 
-  /// Runs this rule against [project].
+  /// A named check that runs this rule against the supplied project.
   ///
   /// Evaluates the condition once for each candidate accepted by the predicate.
   /// The report's `checkedCount` counts those accepted items, including items
@@ -62,10 +62,16 @@ final class HeimdallRule<T> {
   /// rule and [HeimdallConfiguration.failOnEmptySelection] require a selection.
   /// [HeimdallConfiguration.ignoredViolationPatterns] then filters finding text.
   ///
+  /// Reading this object preserves [description] without evaluating the rule.
   /// Violations are returned rather than thrown. Call the report's
   /// `assertNoFindings()` to fail a test. Exceptions from selectors, predicates
   /// or conditions still propagate to the caller.
-  HeimdallReport check(HeimdallProject project) {
+  late final HeimdallCheck check = HeimdallCheck(
+    description: description,
+    check: _evaluate,
+  );
+
+  HeimdallReport _evaluate(HeimdallProject project) {
     final findings = <HeimdallValidationInfo>[];
     var candidateCount = 0;
     var selectedCount = 0;

@@ -14,7 +14,7 @@ Heimdall Test is an architecture testing package for Dart, inspired by ArchUnit.
 - Model layer rules with allowed access constraints.
 - Model repeated path slices and detect cycles or cross-slice dependencies.
 - Freeze existing findings so only new violations fail later test runs.
-- Group reusable checks with plugins and execute them through `HeimdallRunner`.
+- Publish reusable plugins that register one native test group per plugin and one test per rule.
 
 See the [feature catalog](FEATURES.md) for the list of built-in rules.
 
@@ -464,29 +464,32 @@ Custom finding paths may be relative to the imported root, `file:` URIs, or abso
 
 ## Plugins
 
-Plugins group reusable, named checks. Define the plugin class at library scope:
+Declare a plugin with DSL checks and register it inside a `group`:
 
 ```dart
-final class ArchitecturePlugin implements HeimdallRulePlugin {
-  @override
-  String get name => 'architecture';
+import 'package:heimdall_test/heimdall_test.dart';
+import 'package:test/test.dart';
+
+final class SourcePolicy extends HeimdallPlugin {
+  const SourcePolicy() : super(name: 'Source policies');
 
   @override
-  Iterable<PluginRule> rules() => [
-    PluginRule(
-      'code parses',
-      (project) => Heimdall.code().shouldParse().check(project),
-    ),
+  Iterable<HeimdallCheck> get rules => [
+    Heimdall.code().shouldParse().check,
+    Heimdall.code().shouldNotImportDartMirrors().check,
   ];
 }
-```
 
-Run its checks inside the test:
-
-```dart
-final reports = HeimdallRunner([ArchitecturePlugin()]).run(project);
-
-for (final report in reports) {
-  report.assertNoFindings();
+void main() {
+  group('Architecture', () {
+    final project = const HeimdallFileImporter().importPath('lib');
+    const SourcePolicy().check(project).assertNoFindings();
+  });
 }
 ```
+
+Each plugin becomes a native `group` and each check becomes an independent `test`. The DSL supplies the test names. Prepare the project before registration and keep the call outside `test`, `setUp` and `setUpAll`.
+
+Extend `CompositeHeimdallPlugin` and declare `plugins` to combine policies. Use `HeimdallPluginRule` for custom callbacks or `HeimdallPluginRule.fromCheck` to configure skip, retry and timeout on an existing check.
+
+In VS Code, click **Run** above the `Architecture` group. The plugin's groups and tests are registered during that execution. See the [complete example](example/plugin_test.dart), also runnable with `dart test example/plugin_test.dart` or `flutter test example/plugin_test.dart`. Interactive debugging remains unverified.

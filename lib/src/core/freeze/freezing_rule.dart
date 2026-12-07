@@ -111,7 +111,12 @@ final class FreezingHeimdallRule<T> {
   /// Preserves selected-item counts and finding locations. Malformed baselines,
   /// changed identity settings and missing required source context throw before
   /// a write. An unchanged baseline is not rewritten.
-  HeimdallReport check(HeimdallProject project) {
+  late final HeimdallCheck check = HeimdallCheck(
+    description: rule.description,
+    check: _evaluate,
+  );
+
+  HeimdallReport _evaluate(HeimdallProject project) {
     final paths = FindingPaths(project);
     final codec = FreezeStore(store, _configuration);
     final baseline = codec.read();

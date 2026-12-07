@@ -98,6 +98,8 @@ linter:
 
 analyzer:
   exclude:
+    # Explicit Flutter-runner fixture; the package itself remains pure Dart.
+    - test/plugin_fixtures/flutter_suite.dart
     - test/architecture_fixtures/**
     - test/bug_audit_fixtures/**
     - test/bug_audit_regression_test.dart

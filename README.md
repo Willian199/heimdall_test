@@ -1,5 +1,14 @@
 # Heimdall Test
 
+[![pub package](https://img.shields.io/pub/v/heimdall_test.svg?logo=dart&logoColor=00b9fc)](https://pub.dev/packages/heimdall_test)
+[![CI](https://img.shields.io/github/actions/workflow/status/Willian199/heimdall_test/dart.yml?branch=master&logo=github-actions&logoColor=white)](https://github.com/Willian199/heimdall_test/actions)
+[![Last Commits](https://img.shields.io/github/last-commit/Willian199/heimdall_test?logo=git&logoColor=white)](https://github.com/Willian199/heimdall_test/commits/master)
+[![Issues](https://img.shields.io/github/issues/Willian199/heimdall_test?logo=github&logoColor=white)](https://github.com/Willian199/heimdall_test/issues)
+[![Pull Requests](https://img.shields.io/github/issues-pr/Willian199/heimdall_test?logo=github&logoColor=white)](https://github.com/Willian199/heimdall_test/pulls)
+[![License](https://img.shields.io/github/license/Willian199/heimdall_test?logo=open-source-initiative&logoColor=green)](https://github.com/Willian199/heimdall_test/blob/master/LICENSE)
+
+## Overview
+
 > **Development status:** The package is under active development. Public APIs may change between minor versions. See the [changelog](CHANGELOG.md) for release notes.
 
 Heimdall Test is an architecture testing package for Dart, inspired by ArchUnit. It parses source with `package:analyzer` and exposes the original AST, source locations, and dependencies to your rules.

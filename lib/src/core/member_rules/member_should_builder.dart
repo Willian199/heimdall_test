@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/core/rule_chain.dart';
+import 'package:meta/meta.dart';
 
 /// Fluent condition builder for class-member rules.
 ///
@@ -17,6 +18,7 @@ final class MemberShouldBuilder {
        _failOnEmptySelection = true;
 
   /// Creates a member condition builder that continues an existing [rule].
+  @internal
   MemberShouldBuilder.fromRule(
     HeimdallRule<HeimdallMember> rule, {
     required bool useOr,

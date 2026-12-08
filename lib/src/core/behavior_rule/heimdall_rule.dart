@@ -1,4 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
+import 'package:meta/meta.dart';
 
 /// Selects the items a rule evaluates from a project.
 typedef Selector<T> = Iterable<T> Function(HeimdallProject project);
@@ -26,18 +28,26 @@ final class HeimdallRule<T> {
   final String description;
 
   /// Description prefix used when this rule is continued with another condition.
+  @internal
   final String? descriptionPrefix;
 
   /// Internal context used by condition-chain builders.
+  @internal
   final MemberSelection? continuationContext;
 
   /// Selects candidate items from a project.
+  ///
+  /// Internal infrastructure for rule evaluation and DSL continuations. This
+  /// does not apply [predicate] or evaluate [condition]; use [check] to run a rule.
+  @internal
   final Selector<T> selector;
 
   /// Filters selected candidates.
+  @internal
   final HeimdallPredicate<T> predicate;
 
   /// Checks each matching item.
+  @internal
   final HeimdallCondition<T> condition;
 
   /// When `true`, satisfying the condition is considered a failure.
@@ -82,7 +92,7 @@ final class HeimdallRule<T> {
         findings.addAll(
           condition.unexpectedPassFindingsFrom(
             result,
-            'must not ${condition.description}',
+            'must ${condition.description.negateDescription(parenthesize: false)}',
           ),
         );
       } else {

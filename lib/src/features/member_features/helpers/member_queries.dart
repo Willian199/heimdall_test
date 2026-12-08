@@ -29,12 +29,15 @@ HeimdallCondition<HeimdallMember> memberCondition(
 }
 
 /// Creates a member condition that fails when a prohibited structure is found.
+///
+/// [description] names the prohibited structure; the condition adds `not` to
+/// describe the requirement while findings retain `must not` diagnostics.
 HeimdallCondition<HeimdallMember> prohibitedMemberCondition(
   String description,
   bool Function(HeimdallMember item, HeimdallProject project) test, {
   int Function(HeimdallMember item)? offset,
 }) {
-  return HeimdallCondition(description, (item, project) {
+  return HeimdallCondition('not $description', (item, project) {
     if (!test(item, project)) {
       return HeimdallFindings(
         subject: item,

@@ -121,11 +121,12 @@ final class ReferenceLibraryImporter {
 
   /// Whether an allowed SDK type or its ancestors declares [member].
   ///
-  /// Package homonyms cannot mask SDK types. This preserves the native-member
-  /// lookup used by extension queries while sharing the library import/cache.
+  /// Test hook for SDK allowlist and cached member metadata checks.
+  /// Package homonyms cannot mask SDK types.
   /// [type] is an unqualified class name and [member] is an instance member's
   /// identifier. Checks written parent types in allowed SDK libraries, including
   /// inherited `Object` members. Unknown types return false.
+  @visibleForTesting
   bool hasSdkInstanceMember(String type, String member) {
     final visited = <String>{};
     bool visit(String name) {

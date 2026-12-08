@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate used to select items before a rule condition is evaluated.
 ///
@@ -77,12 +78,13 @@ final class HeimdallPredicate<T> {
   }
 
   /// Returns a reusable predicate object with this predicate's result inverted.
+  /// The description cancels an existing leading `not`.
   ///
   /// This differs from builder `.not()` methods, which only mark the next
   /// fluent DSL predicate call as negated.
   HeimdallPredicate<T> not() {
     return HeimdallPredicate(
-      'not ($description)',
+      description.negateDescription(),
       (item, project) => !test(item, project),
     );
   }

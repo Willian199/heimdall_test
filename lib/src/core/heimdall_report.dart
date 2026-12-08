@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:meta/meta.dart';
 
 /// Result of executing a Heimdall rule.
 ///
@@ -29,6 +30,7 @@ final class HeimdallReport {
   /// Copies the final [findings] into an unmodifiable list. Empty-selection
   /// failures have already been evaluated, so removing their findings must not
   /// recreate them during assertion.
+  @internal
   factory HeimdallReport.evaluated({
     required String description,
     required int checkedCount,

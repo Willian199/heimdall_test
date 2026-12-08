@@ -21,7 +21,7 @@ extension FileContainSourceMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_fileContainsSourceMatching),
-        description: 'contain source matching all of ${patternList.join(', ')}',
+        description: 'contain source matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -32,7 +32,7 @@ extension FileContainSourceMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_fileContainsSourceMatching),
-        description: 'contain source matching any of ${patternList.join(', ')}',
+        description: 'contain source matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -43,7 +43,7 @@ extension FileContainSourceMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_fileContainsSourceMatching),
-        description: 'contain source matching none of ${patternList.join(', ')}',
+        description: 'contain source matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -72,7 +72,7 @@ extension FileContainSourceMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_fileShouldContainSourceMatching),
-        description: 'contain source matching all of ${patternList.join(', ')}',
+        description: 'contain source matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -85,7 +85,7 @@ extension FileContainSourceMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_fileShouldContainSourceMatching),
-        description: 'contain source matching any of ${patternList.join(', ')}',
+        description: 'contain source matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -98,7 +98,7 @@ extension FileContainSourceMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_fileShouldContainSourceMatching),
-        description: 'contain source matching none of ${patternList.join(', ')}',
+        description: 'contain source matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -107,7 +107,7 @@ extension FileContainSourceMatchingShouldRules on FileShouldBuilder {
 HeimdallCondition<HeimdallSourceFile> _fileShouldContainSourceMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('contain source matching $pattern', (item, _) {
+  return HeimdallCondition('contain source matching ${pattern.displayPattern}', (item, _) {
     final match = pattern.firstMatch(item.content);
     final findings = <HeimdallValidationInfo>[];
     if (match != null) {
@@ -117,14 +117,14 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldContainSourceMatching(
           filePath: item.absolutePath,
           line: location.lineNumber,
           column: location.columnNumber,
-          message: 'contains source matching $pattern',
+          message: 'contains source matching ${pattern.displayPattern}',
         ),
       );
     } else {
       findings.add(
         HeimdallValidationInfo(
           filePath: item.absolutePath,
-          message: 'does not contain source matching $pattern',
+          message: 'does not contain source matching ${pattern.displayPattern}',
         ),
       );
     }
@@ -140,7 +140,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileContainsSourceMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'contain source matching $pattern',
+    'contain source matching ${pattern.displayPattern}',
     (item, _) => pattern.hasMatch(item.content),
   );
 }
@@ -149,7 +149,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileDoesNotContainSourceMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'not contain source matching $pattern',
+    'not contain source matching ${pattern.displayPattern}',
     (item, _) => !pattern.hasMatch(item.content),
   );
 }
@@ -157,7 +157,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileDoesNotContainSourceMatching(
 HeimdallCondition<HeimdallSourceFile> _fileShouldNotContainSourceMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('not contain source matching $pattern', (item, _) {
+  return HeimdallCondition('not contain source matching ${pattern.displayPattern}', (item, _) {
     final match = pattern.firstMatch(item.content);
     final findings = <HeimdallValidationInfo>[];
     if (match != null) {
@@ -167,7 +167,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldNotContainSourceMatching(
           filePath: item.absolutePath,
           line: location.lineNumber,
           column: location.columnNumber,
-          message: 'contains forbidden source matching $pattern',
+          message: 'contains forbidden source matching ${pattern.displayPattern}',
         ),
       );
     }

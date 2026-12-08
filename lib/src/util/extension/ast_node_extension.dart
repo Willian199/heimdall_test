@@ -1,7 +1,23 @@
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 
 /// Shared queries for [AstNode] nodes.
 extension AstNodeExtension on AstNode {
+  /// Start of the syntax after a declaration's documentation and metadata.
+  int get codeOffset => switch (this) {
+    AnnotatedNode(:final firstTokenAfterCommentAndMetadata) => firstTokenAfterCommentAndMetadata.offset,
+    _ => offset,
+  };
+
+  /// Entry to the code token chain, retaining annotations.
+  /// Documentation is available through preceding comments rather than through
+  /// the separate documentation token chain, regardless of comparison options.
+  Token get firstCodeToken => switch (this) {
+    AnnotatedNode(:final metadata) when metadata.isNotEmpty => metadata.first.beginToken,
+    AnnotatedNode(:final firstTokenAfterCommentAndMetadata) => firstTokenAfterCommentAndMetadata,
+    _ => beginToken,
+  };
+
   /// Whether [node] is inside this node's source range.
   bool containsNode(AstNode node) => offset <= node.offset && node.end <= end;
 

@@ -20,7 +20,7 @@ extension ClassMixinTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         suffixList.map(classMixesInTypeNameEndingWith),
-        description: 'mixin type name ending with any of ${suffixList.join(', ')}',
+        description: 'apply a mixin with type name ending with any of ${suffixList.join(', ')}',
       ),
     );
   }
@@ -31,7 +31,7 @@ extension ClassMixinTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         suffixList.map(classMixesInTypeNameEndingWith),
-        description: 'mixin type names ending with all of ${suffixList.join(', ')}',
+        description: 'apply mixins with type names ending with all of ${suffixList.join(', ')}',
       ),
     );
   }
@@ -42,7 +42,7 @@ extension ClassMixinTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         suffixList.map(classMixesInTypeNameEndingWith),
-        description: 'mixin type name ending with none of ${suffixList.join(', ')}',
+        description: 'apply a mixin with type name ending with none of ${suffixList.join(', ')}',
       ),
     );
   }
@@ -68,7 +68,7 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         suffixList.map(_classShouldMixinTypeNameEndingWith),
-        description: 'mixin type name ending with any of ${suffixList.join(', ')}',
+        description: 'apply a mixin with type name ending with any of ${suffixList.join(', ')}',
       ),
     );
   }
@@ -81,7 +81,7 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         suffixList.map(_classShouldMixinTypeNameEndingWith),
-        description: 'mixin type names ending with all of ${suffixList.join(', ')}',
+        description: 'apply mixins with type names ending with all of ${suffixList.join(', ')}',
       ),
     );
   }
@@ -94,7 +94,7 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         suffixList.map(_classShouldMixinTypeNameEndingWith),
-        description: 'mixin type name ending with none of ${suffixList.join(', ')}',
+        description: 'apply a mixin with type name ending with none of ${suffixList.join(', ')}',
       ),
     );
   }
@@ -104,7 +104,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotMixinTypeNameEndingWith(
   String suffix,
 ) {
   return HeimdallPredicate(
-    'not mixin type name ending with $suffix',
+    'not apply a mixin with type name ending with $suffix',
     (item, project) => !item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
   );
 }
@@ -112,14 +112,14 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotMixinTypeNameEndingWith(
 HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameEndingWith(
   String suffix,
 ) {
-  return HeimdallCondition('mixin type name ending with $suffix', (item, project) {
+  return HeimdallCondition('apply a mixin with type name ending with $suffix', (item, project) {
     final findings = item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.sourcePath,
               line: item.line,
-              message: '${item.name} should mixin a type name ending with $suffix',
+              message: '${item.name} should apply a mixin with type name ending with $suffix',
             ),
           ];
     return HeimdallFindings(
@@ -133,14 +133,14 @@ HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameEndingWith(
 HeimdallCondition<HeimdallDeclaration> _classShouldNotMixinTypeNameEndingWith(
   String suffix,
 ) {
-  return HeimdallCondition('not mixin type name ending with $suffix', (item, project) {
+  return HeimdallCondition('not apply a mixin with type name ending with $suffix', (item, project) {
     final findings = !item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.sourcePath,
               line: item.line,
-              message: '${item.name} should not mixin a type name ending with $suffix',
+              message: '${item.name} should not apply a mixin with type name ending with $suffix',
             ),
           ];
     return HeimdallFindings(

@@ -46,6 +46,7 @@ extension ClassResideOutsideOfPathShouldRules on ClassShouldBuilder {
       HeimdallCondition.anyOf(
         patternList.map(_classShouldResideOutsideOfPath),
         description: 'reside outside of any path ${patternList.join(', ')}',
+        failureMessage: (item) => '${item.name} should reside outside of any path ${patternList.join(', ')} (actual: ${item.relativePath})',
       ),
     );
   }

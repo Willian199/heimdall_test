@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
+import 'package:heimdall_test/src/util/extension/ast_node_extension.dart';
 import 'package:meta/meta.dart';
 
 /// Indexes syntax once per file; location lookup is binary search plus ancestry.
@@ -8,13 +9,16 @@ final class FreezeSyntaxIndex {
   FreezeSyntaxIndex(CompilationUnit unit) {
     void collect(AstNode node, int depth) {
       _nodes.add((node: node, depth: depth));
+      if (_isDeclaration(node) || node is FormalParameter) {
+        _anchors.add(node);
+      }
       for (final child in node.childEntities.whereType<AstNode>()) {
         collect(child, depth + 1);
       }
     }
 
     collect(unit, 0);
-    for (Token? token = unit.beginToken; token != null && !token.isEof; token = token.next) {
+    for (Token? token = unit.firstCodeToken; token != null && !token.isEof; token = token.next) {
       if (!token.isSynthetic) {
         _tokens.add(token);
       }
@@ -24,10 +28,12 @@ final class FreezeSyntaxIndex {
       final offset = left.node.offset.compareTo(right.node.offset);
       return offset == 0 ? left.depth.compareTo(right.depth) : offset;
     });
+    _anchors.sort((left, right) => left.codeOffset.compareTo(right.codeOffset));
   }
 
   final _nodes = <({AstNode node, int depth})>[];
   final _tokens = <Token>[];
+  final _anchors = <AstNode>[];
 
   AstNode? onLine(int start, int end) {
     // A line-only diagnostic cannot identify which of several declarations
@@ -35,9 +41,9 @@ final class FreezeSyntaxIndex {
     AstNode? candidate;
     FormalParameter? parameter;
     var ambiguousParameters = false;
-    for (var index = _lowerBound(start); index < _nodes.length; index++) {
-      final node = _nodes[index].node;
-      if (node.offset >= end) {
+    for (var index = _lowerBound(start); index < _anchors.length; index++) {
+      final node = _anchors[index];
+      if (node.codeOffset >= end) {
         break;
       }
 
@@ -53,7 +59,7 @@ final class FreezeSyntaxIndex {
     }
 
     if (candidate != null) {
-      return at(candidate.offset);
+      return at(candidate.codeOffset);
     }
 
     // A single parameter on its own line is sufficient source context even
@@ -63,10 +69,10 @@ final class FreezeSyntaxIndex {
 
   int _lowerBound(int offset) {
     var low = 0;
-    var high = _nodes.length;
+    var high = _anchors.length;
     while (low < high) {
       final middle = (low + high) ~/ 2;
-      if (_nodes[middle].node.offset < offset) {
+      if (_anchors[middle].codeOffset < offset) {
         low = middle + 1;
       } else {
         high = middle;
@@ -83,8 +89,9 @@ final class FreezeSyntaxIndex {
 
     var node = _nodeAt(offset);
 
-    // Declaration locations often point at their first type or annotation.
-    for (var parent = node?.parent; parent != null && parent.offset == offset; parent = parent.parent) {
+    // Declaration starts exclude documentation and metadata, even though their
+    // AST offsets may still point at the beginning of the documentation.
+    for (var parent = node?.parent; parent != null && parent.codeOffset == offset; parent = parent.parent) {
       if (_isDeclaration(parent) || _isExpression(parent)) {
         node = parent;
       }

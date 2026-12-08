@@ -72,7 +72,7 @@ extension MemberAnnotatedWithTypeNameEndingWithShouldRules on MemberShouldBuilde
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(_annotatedWithTypeNameEndingWithCondition),
-        description: 'are annotated with type name ending with all of ${valueList.join(', ')}',
+        description: 'be annotated with type name ending with all of ${valueList.join(', ')}',
       ),
     );
   }
@@ -83,7 +83,7 @@ extension MemberAnnotatedWithTypeNameEndingWithShouldRules on MemberShouldBuilde
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(_annotatedWithTypeNameEndingWithCondition),
-        description: 'are annotated with type name ending with any of ${valueList.join(', ')}',
+        description: 'be annotated with type name ending with any of ${valueList.join(', ')}',
       ),
     );
   }
@@ -94,7 +94,7 @@ extension MemberAnnotatedWithTypeNameEndingWithShouldRules on MemberShouldBuilde
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(_annotatedWithTypeNameEndingWithCondition),
-        description: 'are annotated with type name ending with none of ${valueList.join(', ')}',
+        description: 'be annotated with type name ending with none of ${valueList.join(', ')}',
       ),
     );
   }
@@ -102,7 +102,7 @@ extension MemberAnnotatedWithTypeNameEndingWithShouldRules on MemberShouldBuilde
 
 HeimdallCondition<HeimdallMember> _annotatedWithTypeNameEndingWithCondition(String suffix) {
   return memberCondition(
-    'annotated with type name ending with $suffix',
+    'be annotated with type name ending with $suffix',
     (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any((annotation) => annotation.endsWith(suffix)),
   );
 }

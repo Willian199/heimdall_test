@@ -31,7 +31,12 @@ extension MemberResideOutsideOfPathShouldRules on MemberShouldBuilder {
   HeimdallRule<HeimdallMember> resideOutsideOfAtLeastOnePath(Iterable<String> patterns) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
-      HeimdallCondition.anyOf(patternList.map(_memberShouldResideOutsideOfPath), description: 'reside outside of any path ${patternList.join(', ')}'),
+      HeimdallCondition.anyOf(
+        patternList.map(_memberShouldResideOutsideOfPath),
+        description: 'reside outside of any path ${patternList.join(', ')}',
+        failureMessage: (item) =>
+            '${item.ownerName}.${item.name} should reside outside of any path ${patternList.join(', ')} (actual: ${item.relativePath})',
+      ),
     );
   }
 

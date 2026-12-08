@@ -20,7 +20,7 @@ extension ClassMixinTypeNameStartingWithPredicateRules on ClassPredicateBuilder 
     return satisfy(
       HeimdallPredicate.anyOf(
         prefixList.map(classMixesInTypeNameStartingWith),
-        description: 'mixin type name starting with any of ${prefixList.join(', ')}',
+        description: 'apply a mixin with type name starting with any of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -31,7 +31,7 @@ extension ClassMixinTypeNameStartingWithPredicateRules on ClassPredicateBuilder 
     return satisfy(
       HeimdallPredicate.allOf(
         prefixList.map(classMixesInTypeNameStartingWith),
-        description: 'mixin type names starting with all of ${prefixList.join(', ')}',
+        description: 'apply mixins with type names starting with all of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -42,7 +42,7 @@ extension ClassMixinTypeNameStartingWithPredicateRules on ClassPredicateBuilder 
     return satisfy(
       HeimdallPredicate.noneOf(
         prefixList.map(classMixesInTypeNameStartingWith),
-        description: 'mixin type name starting with none of ${prefixList.join(', ')}',
+        description: 'apply a mixin with type name starting with none of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -68,7 +68,7 @@ extension ClassMixinTypeNameStartingWithShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         prefixList.map(_classShouldMixinTypeNameStartingWith),
-        description: 'mixin type name starting with any of ${prefixList.join(', ')}',
+        description: 'apply a mixin with type name starting with any of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -81,7 +81,7 @@ extension ClassMixinTypeNameStartingWithShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         prefixList.map(_classShouldMixinTypeNameStartingWith),
-        description: 'mixin type names starting with all of ${prefixList.join(', ')}',
+        description: 'apply mixins with type names starting with all of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -94,7 +94,7 @@ extension ClassMixinTypeNameStartingWithShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         prefixList.map(_classShouldMixinTypeNameStartingWith),
-        description: 'mixin type name starting with none of ${prefixList.join(', ')}',
+        description: 'apply a mixin with type name starting with none of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -104,7 +104,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotMixinTypeNameStartingWith(
   String prefix,
 ) {
   return HeimdallPredicate(
-    'not mixin type name starting with $prefix',
+    'not apply a mixin with type name starting with $prefix',
     (item, project) => !item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
   );
 }
@@ -112,14 +112,14 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotMixinTypeNameStartingWith(
 HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameStartingWith(
   String prefix,
 ) {
-  return HeimdallCondition('mixin type name starting with $prefix', (item, project) {
+  return HeimdallCondition('apply a mixin with type name starting with $prefix', (item, project) {
     final findings = item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.sourcePath,
               line: item.line,
-              message: '${item.name} should mixin a type name starting with $prefix',
+              message: '${item.name} should apply a mixin with type name starting with $prefix',
             ),
           ];
     return HeimdallFindings(
@@ -133,14 +133,14 @@ HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameStartingWith(
 HeimdallCondition<HeimdallDeclaration> _classShouldNotMixinTypeNameStartingWith(
   String prefix,
 ) {
-  return HeimdallCondition('not mixin type name starting with $prefix', (item, project) {
+  return HeimdallCondition('not apply a mixin with type name starting with $prefix', (item, project) {
     final findings = !item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.sourcePath,
               line: item.line,
-              message: '${item.name} should not mixin a type name starting with $prefix',
+              message: '${item.name} should not apply a mixin with type name starting with $prefix',
             ),
           ];
     return HeimdallFindings(

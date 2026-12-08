@@ -67,7 +67,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithShouldRules on Member
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(_classImplementsTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'implement type name starting with any of ${valueList.join(', ')}',
+        description: 'be declared in classes that implement type name starting with any of ${valueList.join(', ')}',
       ),
     );
   }

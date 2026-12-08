@@ -79,7 +79,7 @@ extension FileContainSourceShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         sourceList.map(_fileShouldContainSource),
-        description: 'contain any source snippet',
+        description: 'contain any source snippet ${sourceList.map((source) => '"$source"').join(', ')}',
       ),
     );
   }

@@ -72,7 +72,7 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(_annotatedWithTypeNameStartingWithCondition),
-        description: 'are annotated with type name starting with all of ${valueList.join(', ')}',
+        description: 'be annotated with type name starting with all of ${valueList.join(', ')}',
       ),
     );
   }
@@ -83,7 +83,7 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(_annotatedWithTypeNameStartingWithCondition),
-        description: 'are annotated with type name starting with any of ${valueList.join(', ')}',
+        description: 'be annotated with type name starting with any of ${valueList.join(', ')}',
       ),
     );
   }
@@ -94,7 +94,7 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(_annotatedWithTypeNameStartingWithCondition),
-        description: 'are annotated with type name starting with none of ${valueList.join(', ')}',
+        description: 'be annotated with type name starting with none of ${valueList.join(', ')}',
       ),
     );
   }
@@ -102,7 +102,7 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
 
 HeimdallCondition<HeimdallMember> _annotatedWithTypeNameStartingWithCondition(String prefix) {
   return memberCondition(
-    'annotated with type name starting with $prefix',
+    'be annotated with type name starting with $prefix',
     (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any((annotation) => annotation.startsWith(prefix)),
   );
 }

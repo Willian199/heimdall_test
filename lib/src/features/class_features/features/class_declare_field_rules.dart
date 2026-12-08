@@ -34,7 +34,7 @@ extension ClassDeclareFieldPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         fieldList.map(_classDeclaresField),
-        description: 'declare any fields ${fieldList.join(', ')}',
+        description: 'declare any field ${fieldList.join(', ')}',
       ),
     );
   }
@@ -84,7 +84,7 @@ extension ClassDeclareFieldShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         fieldList.map(_classShouldDeclareField),
-        description: 'declare any fields ${fieldList.join(', ')}',
+        description: 'declare any field ${fieldList.join(', ')}',
       ),
     );
   }

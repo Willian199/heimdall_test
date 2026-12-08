@@ -75,7 +75,7 @@ extension MemberDeclaredInClassesThatExtendsShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         typeList.map(classExtends).map(memberShouldBeDeclaredInClassesThat),
-        description: 'extend any of ${typeList.join(', ')}',
+        description: 'be declared in classes that extend any of ${typeList.join(', ')}',
       ),
     );
   }

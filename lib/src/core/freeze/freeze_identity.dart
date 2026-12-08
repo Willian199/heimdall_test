@@ -73,17 +73,24 @@ final class FreezeIdentityResolver {
     // without context still obey the configured fallback policy.
     if (context == null && !hasAlternatives && onMissingIdentity == FreezeIdentityFallback.fail) {
       throw StateError(
-        'Cannot compute ${selected.name} freeze identity for $finding. Supply a custom identityProvider or select exactLocation fallback.',
+        'Cannot compute ${selected.name} freeze identity for $finding. Supply a custom identityProvider or select a fallback strategy.',
       );
     }
 
+    final fallback = onMissingIdentity == FreezeIdentityFallback.exactLocation ? FreezeAlgorithm.exactLocation : FreezeAlgorithm.ignoreLocation;
+    final effective = context == null && !hasAlternatives ? fallback : selected;
     final key = <Object?>[
-      if (context == null && !hasAlternatives) FreezeAlgorithm.exactLocation.name else selected.name,
+      effective.name,
       _paths.scopeRoot,
       path,
       custom?.diagnosticId ?? finding.message,
       custom?.targetId,
-      context ?? (hasAlternatives ? null : [line, finding.column]),
+      context ??
+          (hasAlternatives
+              ? null
+              : effective == FreezeAlgorithm.exactLocation
+              ? [line, finding.column]
+              : const <Object>[]),
       if (hasAlternatives)
         [
           for (final alternative in finding.alternatives) _alternativeKeys(alternative),
@@ -220,7 +227,7 @@ final class FreezeIdentityResolver {
     return _tokenKeys.putIfAbsent((node, end), () {
       final result = <Object>[];
       int? previousEnd;
-      for (Token? token = node.beginToken; token != null && !token.isEof && token.offset < end; token = token.next) {
+      for (Token? token = node.firstCodeToken; token != null && !token.isEof && token.offset < end; token = token.next) {
         if (token.isSynthetic) {
           continue;
         }

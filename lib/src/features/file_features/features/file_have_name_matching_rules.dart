@@ -19,7 +19,7 @@ extension FileHaveNameMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_fileNameMatches),
-        description: 'have name matching any of ${patternList.join(', ')}',
+        description: 'have name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -30,7 +30,7 @@ extension FileHaveNameMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_fileNameMatches),
-        description: 'have name matching all of ${patternList.join(', ')}',
+        description: 'have name matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -41,7 +41,7 @@ extension FileHaveNameMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_fileNameMatches),
-        description: 'have name matching none of ${patternList.join(', ')}',
+        description: 'have name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -67,7 +67,7 @@ extension FileHaveNameMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_fileShouldHaveNameMatching),
-        description: 'have name matching any of ${patternList.join(', ')}',
+        description: 'have name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -80,7 +80,7 @@ extension FileHaveNameMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_fileShouldHaveNameMatching),
-        description: 'have name matching all of ${patternList.join(', ')}',
+        description: 'have name matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -93,7 +93,7 @@ extension FileHaveNameMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_fileShouldHaveNameMatching),
-        description: 'have name matching none of ${patternList.join(', ')}',
+        description: 'have name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -101,7 +101,7 @@ extension FileHaveNameMatchingShouldRules on FileShouldBuilder {
 
 HeimdallPredicate<HeimdallSourceFile> _fileNameMatches(RegExp pattern) {
   return HeimdallPredicate(
-    'have name matching ${pattern.pattern}',
+    'have name matching ${pattern.displayPattern}',
     (item, _) => pattern.hasMatch(p.basename(item.relativePath)),
   );
 }
@@ -109,7 +109,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileNameMatches(RegExp pattern) {
 HeimdallCondition<HeimdallSourceFile> _fileShouldHaveNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('have name matching ${pattern.pattern}', (item, _) {
+  return HeimdallCondition('have name matching ${pattern.displayPattern}', (item, _) {
     final basename = p.basename(item.relativePath);
     final matches = pattern.hasMatch(basename);
     final findings = <HeimdallValidationInfo>[];
@@ -119,14 +119,14 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldHaveNameMatching(
           filePath: item.absolutePath,
           line: 1,
           column: 1,
-          message: 'matches ${pattern.pattern}',
+          message: 'matches ${pattern.displayPattern}',
         ),
       );
     } else {
       findings.add(
         HeimdallValidationInfo(
           filePath: item.absolutePath,
-          message: 'should match ${pattern.pattern}',
+          message: 'should match ${pattern.displayPattern}',
         ),
       );
     }
@@ -140,7 +140,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldHaveNameMatching(
 
 HeimdallPredicate<HeimdallSourceFile> _fileNameDoesNotMatch(RegExp pattern) {
   return HeimdallPredicate(
-    'not have name matching ${pattern.pattern}',
+    'not have name matching ${pattern.displayPattern}',
     (item, _) => !pattern.hasMatch(p.basename(item.relativePath)),
   );
 }
@@ -148,7 +148,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileNameDoesNotMatch(RegExp pattern) {
 HeimdallCondition<HeimdallSourceFile> _fileShouldNotHaveNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('not have name matching ${pattern.pattern}', (
+  return HeimdallCondition('not have name matching ${pattern.displayPattern}', (
     item,
     _,
   ) {
@@ -159,7 +159,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldNotHaveNameMatching(
           filePath: item.absolutePath,
           line: 1,
           column: 1,
-          message: 'matches forbidden pattern ${pattern.pattern}',
+          message: 'matches forbidden pattern ${pattern.displayPattern}',
         ),
       );
     }

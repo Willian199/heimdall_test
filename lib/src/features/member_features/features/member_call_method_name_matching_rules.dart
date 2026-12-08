@@ -20,7 +20,7 @@ extension MemberCallMethodNameMatchingPredicateRules on MemberPredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         valueList.map(_callMethodNameMatchingPredicate),
-        description: 'call method name matching all of ${valueList.join(', ')}',
+        description: 'call method name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -31,7 +31,7 @@ extension MemberCallMethodNameMatchingPredicateRules on MemberPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         valueList.map(_callMethodNameMatchingPredicate),
-        description: 'call method name matching any of ${valueList.join(', ')}',
+        description: 'call method name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -42,7 +42,7 @@ extension MemberCallMethodNameMatchingPredicateRules on MemberPredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         valueList.map(_callMethodNameMatchingPredicate),
-        description: 'call method name matching none of ${valueList.join(', ')}',
+        description: 'call method name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -66,7 +66,7 @@ extension MemberCallMethodNameMatchingShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(_callMethodNameMatchingCondition),
-        description: 'call method name matching all of ${valueList.join(', ')}',
+        description: 'call method name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -77,7 +77,7 @@ extension MemberCallMethodNameMatchingShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(_callMethodNameMatchingCondition),
-        description: 'call method name matching any of ${valueList.join(', ')}',
+        description: 'call method name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -88,14 +88,14 @@ extension MemberCallMethodNameMatchingShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(_callMethodNameMatchingCondition),
-        description: 'call method name matching none of ${valueList.join(', ')}',
+        description: 'call method name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
 }
 
 HeimdallCondition<HeimdallMember> _callMethodNameMatchingCondition(RegExp pattern) {
-  return HeimdallCondition('call method name matching $pattern', (item, _) {
+  return HeimdallCondition('call method name matching ${pattern.displayPattern}', (item, _) {
     final invocation = item.node.methodInvocationWhere((methodName) => pattern.hasMatch(methodName));
     final passed = invocation != null;
     final location = invocation == null
@@ -113,8 +113,8 @@ HeimdallCondition<HeimdallMember> _callMethodNameMatchingCondition(RegExp patter
           line: location.line,
           column: location.column,
           message: passed
-              ? '${item.ownerName}.${item.name} calls method name matching ${pattern.pattern}'
-              : '${item.ownerName}.${item.name} should call method name matching ${pattern.pattern}',
+              ? '${item.ownerName}.${item.name} calls method name matching ${pattern.displayPattern}'
+              : '${item.ownerName}.${item.name} should call method name matching ${pattern.displayPattern}',
         ),
       ],
     );
@@ -127,21 +127,21 @@ bool _memberCallsMethodName(HeimdallMember item, RegExp pattern) {
 
 HeimdallCondition<HeimdallMember> _memberShouldNotCallMethodNameMatching(RegExp pattern) {
   return prohibitedMemberCondition(
-    'call method name matching ${pattern.pattern}',
+    'call method name matching ${pattern.displayPattern}',
     (item, project) => _memberCallsMethodName(item, pattern),
   );
 }
 
 HeimdallPredicate<HeimdallMember> _callMethodNameMatchingPredicate(RegExp pattern) {
   return HeimdallPredicate(
-    'call method name matching ${pattern.pattern}',
+    'call method name matching ${pattern.displayPattern}',
     (item, project) => _memberCallsMethodName(item, pattern),
   );
 }
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotCallMethodNameMatching(RegExp pattern) {
   return HeimdallPredicate(
-    'not call method name matching ${pattern.pattern}',
+    'not call method name matching ${pattern.displayPattern}',
     (item, project) => !_memberCallsMethodName(item, pattern),
   );
 }

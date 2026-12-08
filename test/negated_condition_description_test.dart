@@ -58,7 +58,7 @@ void main() {
       ('have declared type assignable to Logger', (b) => b.notHaveDeclaredFieldTypeAssignableTo('Logger')),
       ('have declared type name Logger', (b) => b.notHaveDeclaredFieldTypeName('Logger')),
       ('have declared type name ending with Logger', (b) => b.notHaveDeclaredFieldTypeNameEndingWith('Logger')),
-      ('have declared type name matching $pattern', (b) => b.notHaveDeclaredFieldTypeNameMatching(pattern)),
+      ('have declared type name matching Logger', (b) => b.notHaveDeclaredFieldTypeNameMatching(pattern)),
       ('have declared type name starting with Logger', (b) => b.notHaveDeclaredFieldTypeNameStartingWith('Logger')),
       ('have name load', (b) => b.haveNameDifferentFrom('load')),
       ('have name ending with load', (b) => b.notHaveNameEndingWith('load')),
@@ -76,7 +76,7 @@ void main() {
       ('receive parameter assignable to Logger', (b) => b.notReceiveParameterAssignableTo('Logger')),
       ('receive parameter type name Logger', (b) => b.notReceiveParameterTypeName('Logger')),
       ('receive parameter type name ending with Logger', (b) => b.notReceiveParameterTypeNameEndingWith('Logger')),
-      ('receive parameter type name matching $pattern', (b) => b.notReceiveParameterTypeNameMatching(pattern)),
+      ('receive parameter type name matching Logger', (b) => b.notReceiveParameterTypeNameMatching(pattern)),
       ('receive parameter type name starting with Logger', (b) => b.notReceiveParameterTypeNameStartingWith('Logger')),
     ];
 

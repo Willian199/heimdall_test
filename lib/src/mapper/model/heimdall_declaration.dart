@@ -30,7 +30,7 @@ final class HeimdallDeclaration {
   int get line => location.lineNumber;
 
   /// Source location where the declaration starts.
-  CharacterLocation get location => file.lineInfo.getLocation(node.offset);
+  CharacterLocation get location => file.lineInfo.getLocation(node.codeOffset);
 
   /// Source location for [sourceOffset] inside this declaration's file.
   /// [sourceOffset] is zero-based within the complete file; returned line and
@@ -128,7 +128,7 @@ extension HeimdallDeclarationSyntax on CompilationUnitMember {
   int get line => location.lineNumber;
 
   /// Analyzer source location where the declaration starts.
-  CharacterLocation get location => (root as CompilationUnit).lineInfo.getLocation(offset);
+  CharacterLocation get location => (root as CompilationUnit).lineInfo.getLocation(codeOffset);
 
   /// Source location for [sourceOffset] inside the declaration file.
   ({int line, int column}) sourceLocationAt(int sourceOffset) {

@@ -67,7 +67,7 @@ extension MemberDeclaredInClassesAssignableStartingWithShouldRules on MemberShou
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(_classAssignableToTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'assignable to type name starting with any of ${valueList.join(', ')}',
+        description: 'be declared in classes that are assignable to type name starting with any of ${valueList.join(', ')}',
       ),
     );
   }

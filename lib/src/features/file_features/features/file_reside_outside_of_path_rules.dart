@@ -46,6 +46,7 @@ extension FileResideOutsideOfPathShouldRules on FileShouldBuilder {
       HeimdallCondition.anyOf(
         patternList.map(_fileShouldResideOutsideOfPath),
         description: 'reside outside of any path ${patternList.join(', ')}',
+        failureMessage: (item) => 'should reside outside of any path ${patternList.join(', ')} (actual: ${item.relativePath})',
       ),
     );
   }

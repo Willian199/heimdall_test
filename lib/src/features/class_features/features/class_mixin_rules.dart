@@ -11,7 +11,7 @@ extension ClassMixinPredicateRules on ClassPredicateBuilder {
   ClassPredicateBuilder notApplyMixin(String typeName) {
     return satisfy(
       HeimdallPredicate(
-        'not contain mixin $typeName',
+        'not apply mixin $typeName',
         (item, project) => !item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'mixins'),
       ),
     );
@@ -23,7 +23,7 @@ extension ClassMixinPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         typeList.map(classMixesIn),
-        description: 'mixin any of ${typeList.join(', ')}',
+        description: 'apply any mixin ${typeList.join(', ')}',
       ),
     );
   }
@@ -69,7 +69,7 @@ extension ClassMixinShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         typeList.map(_classShouldMixin),
-        description: 'mixin any of ${typeList.join(', ')}',
+        description: 'apply any mixin ${typeList.join(', ')}',
       ),
     );
   }
@@ -98,14 +98,14 @@ extension ClassMixinShouldRules on ClassShouldBuilder {
 }
 
 HeimdallCondition<HeimdallDeclaration> _classShouldMixin(String typeName) {
-  return HeimdallCondition('contain mixin $typeName', (item, project) {
+  return HeimdallCondition('apply mixin $typeName', (item, project) {
     final findings = item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'mixins')
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.sourcePath,
               line: item.line,
-              message: '${item.name} should mixin $typeName',
+              message: '${item.name} should apply mixin $typeName',
             ),
           ];
     return HeimdallFindings(
@@ -117,14 +117,14 @@ HeimdallCondition<HeimdallDeclaration> _classShouldMixin(String typeName) {
 }
 
 HeimdallCondition<HeimdallDeclaration> _classShouldNotMixin(String typeName) {
-  return HeimdallCondition('not contain mixin $typeName', (item, project) {
+  return HeimdallCondition('not apply mixin $typeName', (item, project) {
     final findings = !item.node.instantiatedTypeHasRelationship(typeName, project, relationship: 'mixins')
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.sourcePath,
               line: item.line,
-              message: '${item.name} should not contain mixin $typeName',
+              message: '${item.name} should not apply mixin $typeName',
             ),
           ];
     return HeimdallFindings(

@@ -83,7 +83,7 @@ extension MemberDeclaredInClassesThatImplementsEndingWithShouldRules on MemberSh
     return satisfy(
       HeimdallCondition.anyOf(
         suffixList.map(classImplementsTypeNameEndingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'implement type name ending with any of ${suffixList.join(', ')}',
+        description: 'be declared in classes that implement type name ending with any of ${suffixList.join(', ')}',
       ),
     );
   }

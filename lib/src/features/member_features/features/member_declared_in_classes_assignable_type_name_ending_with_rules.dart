@@ -83,7 +83,7 @@ extension MemberDeclaredInClassesAssignableEndingWithShouldRules on MemberShould
     return satisfy(
       HeimdallCondition.anyOf(
         suffixList.map(classAssignableToTypeNameEndingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'be assignable to type name ending with any of ${suffixList.join(', ')}',
+        description: 'be declared in classes that are assignable to type name ending with any of ${suffixList.join(', ')}',
       ),
     );
   }

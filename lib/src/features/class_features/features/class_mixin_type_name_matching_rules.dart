@@ -19,7 +19,7 @@ extension ClassMixinTypeNameMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_classMixesInTypeNameMatching),
-        description: 'mixin type name matching any of ${patternList.join(', ')}',
+        description: 'apply a mixin with type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -30,7 +30,7 @@ extension ClassMixinTypeNameMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_classMixesInTypeNameMatching),
-        description: 'mixin types matching all of ${patternList.join(', ')}',
+        description: 'mixin types matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -41,7 +41,7 @@ extension ClassMixinTypeNameMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_classMixesInTypeNameMatching),
-        description: 'mixin type name matching none of ${patternList.join(', ')}',
+        description: 'apply a mixin with type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -67,7 +67,7 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_classShouldMixinTypeNameMatching),
-        description: 'mixin type name matching any of ${patternList.join(', ')}',
+        description: 'apply a mixin with type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -80,7 +80,7 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_classShouldMixinTypeNameMatching),
-        description: 'mixin types matching all of ${patternList.join(', ')}',
+        description: 'mixin types matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -93,7 +93,7 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_classShouldMixinTypeNameMatching),
-        description: 'mixin type name matching none of ${patternList.join(', ')}',
+        description: 'apply a mixin with type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -103,7 +103,7 @@ HeimdallPredicate<HeimdallDeclaration> _classMixesInTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'mixin type name matching ${pattern.pattern}',
+    'apply a mixin with type name matching ${pattern.displayPattern}',
     (item, project) => item.node.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
@@ -112,7 +112,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotMixinTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'not mixin type name matching ${pattern.pattern}',
+    'not apply a mixin with type name matching ${pattern.displayPattern}',
     (item, project) => !item.node.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
@@ -120,7 +120,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotMixinTypeNameMatching(
 HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('mixin type name matching ${pattern.pattern}', (
+  return HeimdallCondition('apply a mixin with type name matching ${pattern.displayPattern}', (
     item,
     project,
   ) {
@@ -130,13 +130,13 @@ HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameMatching(
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} mixes in a type name matching ${pattern.pattern}',
+          message: '${item.name} applies a mixin with type name matching ${pattern.displayPattern}',
         )
       else
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} should mixin a type name matching ${pattern.pattern}',
+          message: '${item.name} should apply a mixin with type name matching ${pattern.displayPattern}',
         ),
     ];
 
@@ -151,7 +151,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameMatching(
 HeimdallCondition<HeimdallDeclaration> _classShouldNotMixinTypeNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('not mixin type name matching ${pattern.pattern}', (
+  return HeimdallCondition('not apply a mixin with type name matching ${pattern.displayPattern}', (
     item,
     project,
   ) {
@@ -161,7 +161,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotMixinTypeNameMatching(
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} should not mixin a type name matching ${pattern.pattern}',
+          message: '${item.name} should not apply a mixin with type name matching ${pattern.displayPattern}',
         ),
     ];
 

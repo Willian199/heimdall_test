@@ -7,6 +7,7 @@ import 'package:heimdall_test/src/features/member_features/helpers/member_querie
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/reg_exp_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for parameter type-name pattern rules.
@@ -36,7 +37,7 @@ extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicat
     return satisfy(
       HeimdallPredicate.anyOf(
         valueList.map((value) => _memberParameterTypeNameMatches(value, strictNullability: strictNullability)),
-        description: 'receive any parameter type name matching ${valueList.join(', ')}',
+        description: 'receive any parameter type name matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -50,7 +51,7 @@ extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicat
     return satisfy(
       HeimdallPredicate.allOf(
         valueList.map((value) => _memberParameterTypeNameMatches(value, strictNullability: strictNullability)),
-        description: 'receive all parameter type names matching ${valueList.join(', ')}',
+        description: 'receive all parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -64,7 +65,7 @@ extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicat
     return satisfy(
       HeimdallPredicate.noneOf(
         valueList.map((value) => _memberParameterTypeNameMatches(value, strictNullability: strictNullability)),
-        description: 'receive no parameter type names matching ${valueList.join(', ')}',
+        description: 'receive no parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -97,7 +98,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map((value) => _memberShouldReceiveParameterTypeNameMatching(value, strictNullability: strictNullability)),
-        description: 'receive any parameter type name matching ${valueList.join(', ')}',
+        description: 'receive any parameter type name matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -111,7 +112,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map((value) => _memberShouldReceiveParameterTypeNameMatching(value, strictNullability: strictNullability)),
-        description: 'receive all parameter type names matching ${valueList.join(', ')}',
+        description: 'receive all parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -125,7 +126,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map((value) => _memberShouldReceiveParameterTypeNameMatching(value, strictNullability: strictNullability)),
-        description: 'receive no parameter type names matching ${valueList.join(', ')}',
+        description: 'receive no parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -133,7 +134,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
 
 HeimdallPredicate<HeimdallMember> _memberParameterTypeNameMatches(RegExp pattern, {bool strictNullability = false}) {
   return HeimdallPredicate(
-    'receive parameter type name matching $pattern',
+    'receive parameter type name matching ${pattern.displayPattern}',
     (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
       project,
       (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
@@ -143,7 +144,7 @@ HeimdallPredicate<HeimdallMember> _memberParameterTypeNameMatches(RegExp pattern
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotReceiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
   return HeimdallPredicate(
-    'not receive parameter type name matching $pattern',
+    'not receive parameter type name matching ${pattern.displayPattern}',
     (item, project) => !item.node.receivesResolvedParameterTypeNameWhere(
       project,
       (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
@@ -153,7 +154,7 @@ HeimdallPredicate<HeimdallMember> _memberDoesNotReceiveParameterTypeNameMatching
 
 HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
   return memberCondition(
-    'receive parameter type name matching $pattern',
+    'receive parameter type name matching ${pattern.displayPattern}',
     (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
       project,
       (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
@@ -163,7 +164,7 @@ HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameMatching(
 
 HeimdallCondition<HeimdallMember> _memberShouldNotReceiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
   return prohibitedMemberCondition(
-    'receive parameter type name matching $pattern',
+    'receive parameter type name matching ${pattern.displayPattern}',
     (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
       project,
       (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),

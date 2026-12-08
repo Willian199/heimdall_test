@@ -38,7 +38,7 @@ extension FileDeclareConstConstructorPredicateRules on FilePredicateBuilder {
         classList.map(
           (className) => _fileDeclaresConstConstructor(className: className),
         ),
-        description: 'declare any const constructor ${classList.join(', ')}',
+        description: 'declare a const constructor in any of ${classList.join(', ')}',
       ),
     );
   }
@@ -106,7 +106,7 @@ extension FileDeclareConstConstructorShouldRules on FileShouldBuilder {
             className: className,
           ),
         ),
-        description: 'declare any const constructor ${classList.join(', ')}',
+        description: 'declare a const constructor in any of ${classList.join(', ')}',
       ),
     );
   }
@@ -141,14 +141,14 @@ HeimdallPredicate<HeimdallSourceFile> _fileDeclaresConstConstructor({
 HeimdallCondition<HeimdallSourceFile> _fileShouldDeclareConstConstructor({
   String? className,
 }) {
-  return HeimdallCondition('declare const constructor', (item, _) {
+  return HeimdallCondition('declare const constructor${className == null ? '' : ' in $className'}', (item, _) {
     final hasConstructor = item.constructorsForClass(className: className).any((constructor) => constructor.isConst);
     final findings = hasConstructor
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.absolutePath,
-              message: 'does not declare a const constructor',
+              message: 'does not declare a const constructor${className == null ? '' : ' in $className'}',
             ),
           ];
     return HeimdallFindings(

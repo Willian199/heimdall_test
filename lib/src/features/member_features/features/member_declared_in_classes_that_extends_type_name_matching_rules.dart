@@ -21,7 +21,7 @@ extension MemberDeclaredInClassesThatExtendsMatchingPredicateRules on MemberPred
     return areDeclaredInClassesThat(
       HeimdallPredicate.anyOf(
         valueList.map(_classExtendsTypeNameMatching),
-        description: 'extend type name matching any of ${valueList.join(', ')}',
+        description: 'extend type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -32,7 +32,7 @@ extension MemberDeclaredInClassesThatExtendsMatchingPredicateRules on MemberPred
     return areDeclaredInClassesThat(
       HeimdallPredicate.allOf(
         valueList.map(_classExtendsTypeNameMatching),
-        description: 'extend type name matching all of ${valueList.join(', ')}',
+        description: 'extend type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -43,7 +43,7 @@ extension MemberDeclaredInClassesThatExtendsMatchingPredicateRules on MemberPred
     return areDeclaredInClassesThat(
       HeimdallPredicate.noneOf(
         valueList.map(_classExtendsTypeNameMatching),
-        description: 'extend type name matching none of ${valueList.join(', ')}',
+        description: 'extend type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -67,7 +67,7 @@ extension MemberDeclaredInClassesThatExtendsMatchingShouldRules on MemberShouldB
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(_classExtendsTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'extend type name matching any of ${valueList.join(', ')}',
+        description: 'be declared in classes that extend type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -78,7 +78,7 @@ extension MemberDeclaredInClassesThatExtendsMatchingShouldRules on MemberShouldB
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(_classExtendsTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'extend type name matching all of ${valueList.join(', ')}',
+        description: 'extend type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -89,7 +89,7 @@ extension MemberDeclaredInClassesThatExtendsMatchingShouldRules on MemberShouldB
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(_classExtendsTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'extend type name matching none of ${valueList.join(', ')}',
+        description: 'extend type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -97,7 +97,7 @@ extension MemberDeclaredInClassesThatExtendsMatchingShouldRules on MemberShouldB
 
 HeimdallPredicate<HeimdallDeclaration> _classExtendsTypeNameMatching(RegExp pattern) {
   return HeimdallPredicate(
-    'extend type name matching ${pattern.pattern}',
+    'extend type name matching ${pattern.displayPattern}',
     (item, project) => item.node.extendsTypeNamedWhere(project, pattern.hasMatch),
   );
 }
@@ -113,7 +113,7 @@ HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatExtendT
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatExtendTypeNameMatching(RegExp pattern) {
   final classPredicate = _classExtendsTypeNameMatching(pattern);
   return HeimdallPredicate(
-    'not be declared in classes that extend type name matching ${pattern.pattern}',
+    'not be declared in classes that extend type name matching ${pattern.displayPattern}',
     (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

@@ -18,7 +18,7 @@ extension ClassResideInPathMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_classResideInPathMatching),
-        description: 'reside in any path matching ${patternList.join(', ')}',
+        description: 'reside in any path matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -29,7 +29,7 @@ extension ClassResideInPathMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_classResideInPathMatching),
-        description: 'reside in all paths matching ${patternList.join(', ')}',
+        description: 'reside in all paths matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -40,7 +40,7 @@ extension ClassResideInPathMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_classResideInPathMatching),
-        description: 'reside in no paths matching ${patternList.join(', ')}',
+        description: 'reside in no paths matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -63,10 +63,12 @@ extension ClassResideInPathMatchingShouldRules on ClassShouldBuilder {
     Iterable<RegExp> patterns,
   ) {
     final patternList = patterns.toNonEmptyList('patterns');
+    final description = 'reside in any path matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}';
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_classShouldResideInPathMatching),
-        description: 'reside in any path matching ${patternList.join(', ')}',
+        description: description,
+        failureMessage: (item) => '${item.name} should $description (actual: ${item.relativePath})',
       ),
     );
   }
@@ -79,7 +81,7 @@ extension ClassResideInPathMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_classShouldResideInPathMatching),
-        description: 'reside in all paths matching ${patternList.join(', ')}',
+        description: 'reside in all paths matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -92,7 +94,7 @@ extension ClassResideInPathMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_classShouldResideInPathMatching),
-        description: 'reside in no paths matching ${patternList.join(', ')}',
+        description: 'reside in no paths matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -102,7 +104,7 @@ HeimdallPredicate<HeimdallDeclaration> _classResideInPathMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'reside in path matching ${pattern.pattern}',
+    'reside in path matching ${pattern.displayPattern}',
     (item, project) => pattern.hasMatch(item.relativePath),
   );
 }
@@ -111,7 +113,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotResideInPathMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'not reside in path matching ${pattern.pattern}',
+    'not reside in path matching ${pattern.displayPattern}',
     (item, project) => !pattern.hasMatch(item.relativePath),
   );
 }
@@ -119,20 +121,20 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotResideInPathMatching(
 HeimdallCondition<HeimdallDeclaration> _classShouldResideInPathMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('reside in path matching ${pattern.pattern}', (item, project) {
+  return HeimdallCondition('reside in path matching ${pattern.displayPattern}', (item, project) {
     final matches = pattern.hasMatch(item.relativePath);
     final findings = [
       if (matches)
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} resides in path matching ${pattern.pattern} (actual: ${item.relativePath})',
+          message: '${item.name} resides in path matching ${pattern.displayPattern} (actual: ${item.relativePath})',
         )
       else
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} should reside in path matching ${pattern.pattern} (actual: ${item.relativePath})',
+          message: '${item.name} should reside in path matching ${pattern.displayPattern} (actual: ${item.relativePath})',
         ),
     ];
 
@@ -147,14 +149,14 @@ HeimdallCondition<HeimdallDeclaration> _classShouldResideInPathMatching(
 HeimdallCondition<HeimdallDeclaration> _classShouldNotResideInPathMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('not reside in path matching ${pattern.pattern}', (item, project) {
+  return HeimdallCondition('not reside in path matching ${pattern.displayPattern}', (item, project) {
     final matches = pattern.hasMatch(item.relativePath);
     final findings = [
       if (matches)
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} must not reside in path matching ${pattern.pattern} (actual: ${item.relativePath})',
+          message: '${item.name} must not reside in path matching ${pattern.displayPattern} (actual: ${item.relativePath})',
         ),
     ];
 

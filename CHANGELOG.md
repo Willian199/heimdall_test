@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Add `FreezeUpdateMode.pruneMissingFiles` for [#32](https://github.com/Willian199/heimdall_test/issues/32): treat the importer as the complete scope, remove resolved entries despite missing files, and refresh the saved scope. The default pruning policy is unchanged and now warns when cleanup is blocked.
 - Fix [#33](https://github.com/Willian199/heimdall_test/issues/33): include `not` in descriptions of prohibited member conditions, including calls, annotations, names, declared types, parameters and declaring classes. Rule reports and assertion headers now describe the prohibition correctly while preserving detailed findings.
 
 ## 0.12.1

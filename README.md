@@ -432,7 +432,7 @@ final frozen = Heimdall.methods()
 frozen.check(project).assertNoFindings();
 ```
 
-Read-only mode never writes and fails if the baseline is missing. In writable mode, pruning requires the same scan root, every originally scanned file, no parse errors, and no active global ignore patterns. Keep the rule selection consistent when pruning.
+Read-only mode never writes and fails if the baseline is missing. Writable modes require the same scan root, no parse errors, and no active global ignore patterns. The default `pruneResolved` also requires every originally scanned file; `pruneMissingFiles` trusts the importer, treats absent or filtered files as removed, and refreshes the saved scope. Blocked updates emit a warning and preserve the baseline. Keep the rule selection consistent when pruning.
 
 For token comparisons, `ignoreComments: false` includes comments attached to relevant tokens, and `ignoreWhitespace: false` includes inter-token whitespace. These flags do not affect `exactLocation`, `ignoreLocation` or `sourceLine`. Missing or invalid source context falls back to `exactLocation` by default; choose `FreezeIdentityFallback.fail` to require the selected strategy. A single parameter on its own line supplies syntax context even without a column. Locations inside comments or ambiguous lines with multiple parameters or declarations are not used to guess structural ownership. For precise matching, supply both line and column or an explicit custom symbol identity.
 

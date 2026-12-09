@@ -1,4 +1,4 @@
-## Unreleased
+## 0.13.0
 
 - Fix [#31](https://github.com/Willian199/heimdall_test/issues/31): keep frozen findings stable across line shifts and documentation edits, respecting `ignoreComments`.
 - **Breaking change:** Missing freeze identities now default to `ignoreLocation`. Set `onMissingIdentity: FreezeIdentityFallback.exactLocation` to retain position-based fallback. Regenerate existing baselines.

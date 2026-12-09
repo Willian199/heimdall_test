@@ -19,7 +19,7 @@ extension ClassExtendTypeNameMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_classExtendsTypeNameMatching),
-        description: 'extend type name matching any of ${patternList.join(', ')}',
+        description: 'extend type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -30,7 +30,7 @@ extension ClassExtendTypeNameMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_classExtendsTypeNameMatching),
-        description: 'extend types matching all of ${patternList.join(', ')}',
+        description: 'extend types matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -41,7 +41,7 @@ extension ClassExtendTypeNameMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_classExtendsTypeNameMatching),
-        description: 'extend type name matching none of ${patternList.join(', ')}',
+        description: 'extend type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -67,7 +67,7 @@ extension ClassExtendTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_classShouldExtendTypeNameMatching),
-        description: 'extend type name matching any of ${patternList.join(', ')}',
+        description: 'extend type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -80,7 +80,7 @@ extension ClassExtendTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_classShouldExtendTypeNameMatching),
-        description: 'extend types matching all of ${patternList.join(', ')}',
+        description: 'extend types matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -93,7 +93,7 @@ extension ClassExtendTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_classShouldExtendTypeNameMatching),
-        description: 'extend type name matching none of ${patternList.join(', ')}',
+        description: 'extend type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -103,7 +103,7 @@ HeimdallPredicate<HeimdallDeclaration> _classExtendsTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'extend type name matching ${pattern.pattern}',
+    'extend type name matching ${pattern.displayPattern}',
     (item, project) => item.node.extendsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
@@ -112,7 +112,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotExtendTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'not extend type name matching ${pattern.pattern}',
+    'not extend type name matching ${pattern.displayPattern}',
     (item, project) => !item.node.extendsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
@@ -120,7 +120,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotExtendTypeNameMatching(
 HeimdallCondition<HeimdallDeclaration> _classShouldExtendTypeNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('extend type name matching ${pattern.pattern}', (
+  return HeimdallCondition('extend type name matching ${pattern.displayPattern}', (
     item,
     project,
   ) {
@@ -130,13 +130,13 @@ HeimdallCondition<HeimdallDeclaration> _classShouldExtendTypeNameMatching(
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} extends a type name matching ${pattern.pattern}',
+          message: '${item.name} extends a type name matching ${pattern.displayPattern}',
         )
       else
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} should extend a type name matching ${pattern.pattern}',
+          message: '${item.name} should extend a type name matching ${pattern.displayPattern}',
         ),
     ];
 
@@ -151,7 +151,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldExtendTypeNameMatching(
 HeimdallCondition<HeimdallDeclaration> _classShouldNotExtendTypeNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('not extend type name matching ${pattern.pattern}', (
+  return HeimdallCondition('not extend type name matching ${pattern.displayPattern}', (
     item,
     project,
   ) {
@@ -161,7 +161,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotExtendTypeNameMatching(
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} should not extend a type name matching ${pattern.pattern}',
+          message: '${item.name} should not extend a type name matching ${pattern.displayPattern}',
         ),
     ];
 

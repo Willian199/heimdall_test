@@ -30,7 +30,7 @@ extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuild
     return satisfy(
       HeimdallPredicate.anyOf(
         valueList.map((value) => _memberReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching any of ${valueList.join(', ')}',
+        description: 'have return type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -44,7 +44,7 @@ extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuild
     return satisfy(
       HeimdallPredicate.allOf(
         valueList.map((value) => _memberReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching all of ${valueList.join(', ')}',
+        description: 'have return type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -58,7 +58,7 @@ extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuild
     return satisfy(
       HeimdallPredicate.noneOf(
         valueList.map((value) => _memberReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching none of ${valueList.join(', ')}',
+        description: 'have return type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -91,7 +91,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map((value) => _memberShouldHaveReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching any of ${valueList.join(', ')}',
+        description: 'have return type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -105,7 +105,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map((value) => _memberShouldHaveReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching all of ${valueList.join(', ')}',
+        description: 'have return type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -119,7 +119,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map((value) => _memberShouldHaveReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching none of ${valueList.join(', ')}',
+        description: 'have return type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -127,7 +127,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
 
 HeimdallPredicate<HeimdallMember> _memberReturnTypeName(RegExp pattern, {bool strictNullability = false}) {
   return HeimdallPredicate(
-    'have return type name matching ${pattern.pattern}',
+    'have return type name matching ${pattern.displayPattern}',
     (item, project) =>
         item.resolvedReturnTypeName(project) != null &&
         pattern.hasMatch(item.resolvedReturnTypeName(project)!.forTypeNameComparison(strictNullability: strictNullability)),
@@ -135,7 +135,7 @@ HeimdallPredicate<HeimdallMember> _memberReturnTypeName(RegExp pattern, {bool st
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(RegExp pattern, {bool strictNullability = false}) {
-  return HeimdallCondition('have return type name matching ${pattern.pattern}', (item, project) {
+  return HeimdallCondition('have return type name matching ${pattern.displayPattern}', (item, project) {
     final type = item.resolvedReturnTypeName(project)?.forTypeNameComparison(strictNullability: strictNullability);
     final matches = type != null && pattern.hasMatch(type);
     final location = item.location;
@@ -145,13 +145,13 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(RegExp pattern
           filePath: item.sourcePath,
           line: item.line,
           column: location.columnNumber,
-          message: '${item.ownerName}.${item.name} has return type name matching ${pattern.pattern}',
+          message: '${item.ownerName}.${item.name} has return type name matching ${pattern.displayPattern}',
         )
       else
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.ownerName}.${item.name} should have return type name matching ${pattern.pattern}',
+          message: '${item.ownerName}.${item.name} should have return type name matching ${pattern.displayPattern}',
         ),
     ];
 
@@ -165,7 +165,7 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(RegExp pattern
 
 HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
   return prohibitedMemberCondition(
-    'have return type name matching ${pattern.pattern}',
+    'have return type name matching ${pattern.displayPattern}',
     (item, project) =>
         item.resolvedReturnTypeName(project) != null &&
         pattern.hasMatch(item.resolvedReturnTypeName(project)!.forTypeNameComparison(strictNullability: strictNullability)),
@@ -174,7 +174,7 @@ HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameMatching(Reg
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
   return HeimdallPredicate(
-    'not have return type name matching ${pattern.pattern}',
+    'not have return type name matching ${pattern.displayPattern}',
     (item, project) =>
         item.resolvedReturnTypeName(project) == null ||
         !pattern.hasMatch(item.resolvedReturnTypeName(project)!.forTypeNameComparison(strictNullability: strictNullability)),

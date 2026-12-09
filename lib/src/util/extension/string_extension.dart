@@ -1,4 +1,5 @@
 import 'package:heimdall_test/src/util/enum/source_uri_kind.dart';
+import 'package:meta/meta.dart';
 
 abstract final class _RegexPatterns {
   static final camelCaseBoundary = RegExp('([a-z0-9])([A-Z])');
@@ -7,6 +8,17 @@ abstract final class _RegexPatterns {
 
 /// Shared queries for [String] nodes.
 extension StringExtension on String {
+  /// Negates a requirement, cancelling only an existing leading `not`.
+  /// Names, quoted source and compound grouping retain their original text.
+  @internal
+  String negateDescription({bool parenthesize = true}) {
+    const prefix = 'not ';
+    if (startsWith(prefix)) {
+      return substring(prefix.length);
+    }
+    return parenthesize ? 'not ($this)' : 'not $this';
+  }
+
   /// Normalizes type formatting without joining distinct identifier tokens.
   String get normalizedTypeName => _normalizeTypeWhitespace(this);
 

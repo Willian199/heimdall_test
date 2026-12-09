@@ -21,7 +21,7 @@ extension FileContentStructurePredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_fileHasDocumentationCommentMatching),
-        description: 'have documentation comment matching all of ${patternList.join(', ')}',
+        description: 'have documentation comment matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -34,7 +34,7 @@ extension FileContentStructurePredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_fileHasDocumentationCommentMatching),
-        description: 'have documentation comment matching any of ${patternList.join(', ')}',
+        description: 'have documentation comment matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -47,7 +47,7 @@ extension FileContentStructurePredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_fileHasDocumentationCommentMatching),
-        description: 'have documentation comment matching none of ${patternList.join(', ')}',
+        description: 'have documentation comment matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -77,7 +77,7 @@ extension FileContentStructureShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_fileShouldHaveDocumentationCommentMatching),
-        description: 'have documentation comment matching all of ${patternList.join(', ')}',
+        description: 'have documentation comment matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -90,7 +90,7 @@ extension FileContentStructureShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_fileShouldHaveDocumentationCommentMatching),
-        description: 'have documentation comment matching any of ${patternList.join(', ')}',
+        description: 'have documentation comment matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -103,7 +103,7 @@ extension FileContentStructureShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_fileShouldHaveDocumentationCommentMatching),
-        description: 'have documentation comment matching none of ${patternList.join(', ')}',
+        description: 'have documentation comment matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -113,7 +113,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileHasDocumentationCommentMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'have documentation comment matching $pattern',
+    'have documentation comment matching ${pattern.displayPattern}',
     (item, _) => _documentationComments(item).any(
       (comment) => comment.contains(pattern),
     ),
@@ -121,7 +121,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileHasDocumentationCommentMatching(
 }
 
 HeimdallCondition<HeimdallSourceFile> _fileShouldHaveDocumentationCommentMatching(RegExp pattern) {
-  return HeimdallCondition('have documentation comment matching $pattern', (
+  return HeimdallCondition('have documentation comment matching ${pattern.displayPattern}', (
     item,
     _,
   ) {
@@ -130,7 +130,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldHaveDocumentationCommentMatchin
         : [
             HeimdallValidationInfo(
               filePath: item.absolutePath,
-              message: 'does not have a documentation comment matching ${pattern.pattern}',
+              message: 'does not have a documentation comment matching ${pattern.displayPattern}',
             ),
           ];
     return HeimdallFindings(
@@ -157,7 +157,7 @@ Iterable<String> _documentationComments(HeimdallSourceFile file) sync* {
 
 HeimdallPredicate<HeimdallSourceFile> _fileDoesNotHaveDocumentationCommentMatching(RegExp pattern) {
   return HeimdallPredicate(
-    'not have documentation comment matching $pattern',
+    'not have documentation comment matching ${pattern.displayPattern}',
     (item, _) => !_documentationComments(item).any(
       (comment) => comment.contains(pattern),
     ),
@@ -165,7 +165,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileDoesNotHaveDocumentationCommentMatchi
 }
 
 HeimdallCondition<HeimdallSourceFile> _fileShouldNotHaveDocumentationCommentMatching(RegExp pattern) {
-  return HeimdallCondition('not have documentation comment matching $pattern', (
+  return HeimdallCondition('not have documentation comment matching ${pattern.displayPattern}', (
     item,
     _,
   ) {
@@ -181,7 +181,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldNotHaveDocumentationCommentMatc
         continue;
       }
       findings.add(
-        item.nodeFinding(node, 'has forbidden documentation comment matching ${pattern.pattern}', offset: comment.offset),
+        item.nodeFinding(node, 'has forbidden documentation comment matching ${pattern.displayPattern}', offset: comment.offset),
       );
     }
     return HeimdallFindings(

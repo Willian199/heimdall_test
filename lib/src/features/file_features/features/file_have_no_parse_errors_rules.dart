@@ -20,7 +20,7 @@ extension FileHaveNoParseErrorsPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_fileHasNoParseErrorsMatching),
-        description: 'not have parse errors matching all of ${patternList.join(', ')}',
+        description: 'not have parse errors matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -33,7 +33,7 @@ extension FileHaveNoParseErrorsPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_fileHasParseErrorsMatching),
-        description: 'have parse errors matching none of ${patternList.join(', ')}',
+        description: 'have parse errors matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -46,7 +46,7 @@ extension FileHaveNoParseErrorsPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_fileHasParseErrorsMatching),
-        description: 'have parse errors matching all of ${patternList.join(', ')}',
+        description: 'have parse errors matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -72,7 +72,7 @@ extension FileHaveNoParseErrorsShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_fileShouldHaveNoParseErrorsMatching),
-        description: 'not have parse errors matching all of ${patternList.join(', ')}',
+        description: 'not have parse errors matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -85,7 +85,7 @@ extension FileHaveNoParseErrorsShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_fileShouldHaveParseErrorsMatching),
-        description: 'have parse errors matching none of ${patternList.join(', ')}',
+        description: 'have parse errors matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -98,7 +98,7 @@ extension FileHaveNoParseErrorsShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_fileShouldHaveParseErrorsMatching),
-        description: 'have parse errors matching all of ${patternList.join(', ')}',
+        description: 'have parse errors matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -108,7 +108,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileHasNoParseErrorsMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'have no parse errors matching $pattern',
+    'have no parse errors matching ${pattern.displayPattern}',
     (item, _) => !_hasParseErrorMatching(item, pattern),
   );
 }
@@ -120,7 +120,7 @@ bool _hasParseErrorMatching(HeimdallSourceFile item, RegExp pattern) {
 HeimdallCondition<HeimdallSourceFile> _fileShouldHaveNoParseErrorsMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('have no parse errors matching $pattern', (
+  return HeimdallCondition('have no parse errors matching ${pattern.displayPattern}', (
     item,
     _,
   ) {
@@ -147,7 +147,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileHasParseErrorsMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'have parse errors matching $pattern',
+    'have parse errors matching ${pattern.displayPattern}',
     (item, _) => _hasParseErrorMatching(item, pattern),
   );
 }
@@ -155,7 +155,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileHasParseErrorsMatching(
 HeimdallCondition<HeimdallSourceFile> _fileShouldHaveParseErrorsMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('have parse errors matching $pattern', (
+  return HeimdallCondition('have parse errors matching ${pattern.displayPattern}', (
     item,
     _,
   ) {
@@ -166,7 +166,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldHaveParseErrorsMatching(
               filePath: item.absolutePath,
               line: 1,
               column: 1,
-              message: 'has no parse errors matching ${pattern.pattern}',
+              message: 'has no parse errors matching ${pattern.displayPattern}',
             ),
           ];
     return HeimdallFindings(

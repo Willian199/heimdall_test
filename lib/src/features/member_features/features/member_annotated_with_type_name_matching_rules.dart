@@ -20,7 +20,7 @@ extension MemberAnnotatedWithTypeNameMatchingPredicateRules on MemberPredicateBu
     return satisfy(
       HeimdallPredicate.allOf(
         valueList.map(_annotatedWithTypeNameMatchingPredicate),
-        description: 'are annotated with type name matching all of ${valueList.join(', ')}',
+        description: 'are annotated with type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -31,7 +31,7 @@ extension MemberAnnotatedWithTypeNameMatchingPredicateRules on MemberPredicateBu
     return satisfy(
       HeimdallPredicate.anyOf(
         valueList.map(_annotatedWithTypeNameMatchingPredicate),
-        description: 'are annotated with type name matching any of ${valueList.join(', ')}',
+        description: 'are annotated with type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -42,7 +42,7 @@ extension MemberAnnotatedWithTypeNameMatchingPredicateRules on MemberPredicateBu
     return satisfy(
       HeimdallPredicate.noneOf(
         valueList.map(_annotatedWithTypeNameMatchingPredicate),
-        description: 'are annotated with type name matching none of ${valueList.join(', ')}',
+        description: 'are annotated with type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -66,7 +66,7 @@ extension MemberAnnotatedWithTypeNameMatchingShouldRules on MemberShouldBuilder 
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(_annotatedWithTypeNameMatchingCondition),
-        description: 'are annotated with type name matching all of ${valueList.join(', ')}',
+        description: 'be annotated with type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -77,7 +77,7 @@ extension MemberAnnotatedWithTypeNameMatchingShouldRules on MemberShouldBuilder 
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(_annotatedWithTypeNameMatchingCondition),
-        description: 'are annotated with type name matching any of ${valueList.join(', ')}',
+        description: 'be annotated with type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -88,19 +88,19 @@ extension MemberAnnotatedWithTypeNameMatchingShouldRules on MemberShouldBuilder 
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(_annotatedWithTypeNameMatchingCondition),
-        description: 'are annotated with type name matching none of ${valueList.join(', ')}',
+        description: 'be annotated with type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
 }
 
 HeimdallCondition<HeimdallMember> _annotatedWithTypeNameMatchingCondition(RegExp pattern) {
-  return HeimdallCondition('annotated with type name matching $pattern', (item, project) {
+  return HeimdallCondition('be annotated with type name matching ${pattern.displayPattern}', (item, project) {
     final matchingAnnotation = item.annotationNodes
         .where((annotation) => annotation.typeNames(project, item.owner).any(pattern.hasMatch))
         .firstOrNull;
     final passed = matchingAnnotation != null;
-    final offset = matchingAnnotation?.offset ?? item.node.offset;
+    final offset = matchingAnnotation?.offset ?? item.node.codeOffset;
     final location = item.sourceLocationAt(offset);
     return HeimdallFindings(
       subject: item,
@@ -111,8 +111,8 @@ HeimdallCondition<HeimdallMember> _annotatedWithTypeNameMatchingCondition(RegExp
           line: location.line,
           column: location.column,
           message: passed
-              ? '${item.ownerName}.${item.name} is annotated with type name matching ${pattern.pattern}'
-              : '${item.ownerName}.${item.name} should be annotated with type name matching ${pattern.pattern}',
+              ? '${item.ownerName}.${item.name} is annotated with type name matching ${pattern.displayPattern}'
+              : '${item.ownerName}.${item.name} should be annotated with type name matching ${pattern.displayPattern}',
         ),
       ],
     );
@@ -121,21 +121,21 @@ HeimdallCondition<HeimdallMember> _annotatedWithTypeNameMatchingCondition(RegExp
 
 HeimdallCondition<HeimdallMember> _memberShouldNotBeAnnotatedWithTypeNameMatching(RegExp pattern) {
   return prohibitedMemberCondition(
-    'be annotated with type name matching ${pattern.pattern}',
+    'be annotated with type name matching ${pattern.displayPattern}',
     (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any(pattern.hasMatch),
   );
 }
 
 HeimdallPredicate<HeimdallMember> _annotatedWithTypeNameMatchingPredicate(RegExp pattern) {
   return HeimdallPredicate(
-    'be annotated with type name matching ${pattern.pattern}',
+    'be annotated with type name matching ${pattern.displayPattern}',
     (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any(pattern.hasMatch),
   );
 }
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeAnnotatedWithTypeNameMatching(RegExp pattern) {
   return HeimdallPredicate(
-    'not be annotated with type name matching ${pattern.pattern}',
+    'not be annotated with type name matching ${pattern.displayPattern}',
     (item, project) =>
         item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).every((annotation) => !pattern.hasMatch(annotation)),
   );

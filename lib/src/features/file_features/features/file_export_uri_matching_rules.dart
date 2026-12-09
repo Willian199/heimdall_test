@@ -12,7 +12,7 @@ extension FileExportUriMatchingPredicateRules on FilePredicateBuilder {
   FilePredicateBuilder notExportUriMatching(RegExp pattern) {
     return satisfy(
       HeimdallPredicate(
-        'not export URI matching ${pattern.pattern}',
+        'not export URI matching ${pattern.displayPattern}',
         (item, _) => !item.exportDirectives.any(
           (directive) => directive.targetUris.any(pattern.hasMatch),
         ),
@@ -26,7 +26,7 @@ extension FileExportUriMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_fileExportsUriMatching),
-        description: 'export all URIs matching ${patternList.join(', ')}',
+        description: 'export all URIs matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -37,7 +37,7 @@ extension FileExportUriMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_fileExportsUriMatching),
-        description: 'export any URI matching ${patternList.join(', ')}',
+        description: 'export any URI matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -48,7 +48,7 @@ extension FileExportUriMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_fileExportsUriMatching),
-        description: 'export no URI matching ${patternList.join(', ')}',
+        description: 'export no URI matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -64,7 +64,7 @@ extension FileExportUriMatchingShouldRules on FileShouldBuilder {
   /// Requires matching files to not export a URI matching [pattern].
   HeimdallRule<HeimdallSourceFile> notExportUriMatching(RegExp pattern) {
     return satisfy(
-      HeimdallCondition('not export URI matching ${pattern.pattern}', (
+      HeimdallCondition('not export URI matching ${pattern.displayPattern}', (
         item,
         _,
       ) {
@@ -73,7 +73,7 @@ extension FileExportUriMatchingShouldRules on FileShouldBuilder {
             .map(
               (directive) => item.nodeFinding(
                 directive,
-                'exports forbidden URI matching ${pattern.pattern}',
+                'exports forbidden URI matching ${pattern.displayPattern}',
                 offset: directive.matchingUris(pattern.hasMatch).first.offset,
               ),
             )
@@ -96,7 +96,7 @@ extension FileExportUriMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_fileShouldExportUriMatching),
-        description: 'export all URIs matching ${patternList.join(', ')}',
+        description: 'export all URIs matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -109,7 +109,7 @@ extension FileExportUriMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_fileShouldExportUriMatching),
-        description: 'export any URI matching ${patternList.join(', ')}',
+        description: 'export any URI matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -122,7 +122,7 @@ extension FileExportUriMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_fileShouldExportUriMatching),
-        description: 'export no URI matching ${patternList.join(', ')}',
+        description: 'export no URI matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -132,7 +132,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileExportsUriMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'export URI matching ${pattern.pattern}',
+    'export URI matching ${pattern.displayPattern}',
     (item, _) => item.exportDirectives.any(
       (directive) => directive.targetUris.any(pattern.hasMatch),
     ),
@@ -142,7 +142,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileExportsUriMatching(
 HeimdallCondition<HeimdallSourceFile> _fileShouldExportUriMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('export URI matching ${pattern.pattern}', (
+  return HeimdallCondition('export URI matching ${pattern.displayPattern}', (
     item,
     _,
   ) {
@@ -153,7 +153,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldExportUriMatching(
       findings.add(
         item.nodeFinding(
           matchingDirective,
-          'exports URI matching ${pattern.pattern}',
+          'exports URI matching ${pattern.displayPattern}',
           offset: matchingDirective.matchingUris(pattern.hasMatch).first.offset,
         ),
       );
@@ -161,7 +161,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldExportUriMatching(
       findings.add(
         HeimdallValidationInfo(
           filePath: item.absolutePath,
-          message: 'does not export a URI matching ${pattern.pattern}',
+          message: 'does not export a URI matching ${pattern.displayPattern}',
         ),
       );
     }

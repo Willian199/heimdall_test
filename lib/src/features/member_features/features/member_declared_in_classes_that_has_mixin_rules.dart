@@ -75,7 +75,7 @@ extension MemberDeclaredInClassesThatHaveMixinShouldRules on MemberShouldBuilder
     return satisfy(
       HeimdallCondition.anyOf(
         typeList.map(classMixesIn).map(memberShouldBeDeclaredInClassesThat),
-        description: 'mixin any of ${typeList.join(', ')}',
+        description: 'be declared in classes that mix in any of ${typeList.join(', ')}',
       ),
     );
   }

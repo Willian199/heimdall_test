@@ -54,7 +54,7 @@ extension FileDeclareConstructorPredicateRules on FilePredicateBuilder {
             className: className,
           ),
         ),
-        description: 'declare any constructor ${nameList.join(', ')}',
+        description: 'declare any constructor ${nameList.join(', ')}${className == null ? '' : ' in $className'}',
       ),
     );
   }
@@ -134,7 +134,7 @@ extension FileDeclareConstructorShouldRules on FileShouldBuilder {
             className: className,
           ),
         ),
-        description: 'declare any constructor ${nameList.join(', ')}',
+        description: 'declare any constructor ${nameList.join(', ')}${className == null ? '' : ' in $className'}',
       ),
     );
   }
@@ -163,7 +163,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldDeclareConstructor({
   String name = 'new',
   String? className,
 }) {
-  return HeimdallCondition('declare constructor $name', (item, _) {
+  return HeimdallCondition('declare constructor $name${className == null ? '' : ' in $className'}', (item, _) {
     final hasConstructor = item
         .constructorsForClass(className: className)
         .any(
@@ -174,7 +174,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldDeclareConstructor({
         : [
             HeimdallValidationInfo(
               filePath: item.absolutePath,
-              message: 'does not declare constructor $name',
+              message: 'does not declare constructor $name${className == null ? '' : ' in $className'}',
             ),
           ];
     return HeimdallFindings(
@@ -209,7 +209,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldNotDeclareConstructor({
         .where((constructor) => _constructorName(constructor) == name)
         .map(
           (constructor) =>
-              item.nodeFinding(constructor, 'declares forbidden constructor $name', offset: constructor.name?.offset ?? constructor.offset),
+              item.nodeFinding(constructor, 'declares forbidden constructor $name', offset: constructor.name?.offset ?? constructor.codeOffset),
         )
         .toList();
     return HeimdallFindings(

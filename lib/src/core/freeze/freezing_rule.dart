@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/core/freeze/finding_paths.dart';
 import 'package:heimdall_test/src/core/freeze/freeze_identity.dart';
@@ -30,7 +32,7 @@ final class FreezingHeimdallRule<T> {
     this.createIfMissing = true,
     this.ignoreComments = true,
     this.ignoreWhitespace = true,
-    this.onMissingIdentity = FreezeIdentityFallback.exactLocation,
+    this.onMissingIdentity = FreezeIdentityFallback.ignoreLocation,
     Map<String, FreezeAlgorithm> algorithmsByDiagnostic = const {},
     this.identityProvider,
     this.identityVersion,
@@ -80,9 +82,10 @@ final class FreezingHeimdallRule<T> {
 
   /// Controls writes and removal of resolved occurrences.
   ///
-  /// Pruning requires the original scan root and every originally scanned file.
-  /// Missing files, parse errors anywhere in the project, partial scans and
-  /// active global ignores do not establish a fix.
+  /// Pruning requires the original scan root, no parse errors and no active
+  /// global ignores. The default also requires every originally scanned file.
+  /// [FreezeUpdateMode.pruneMissingFiles] trusts the imported file set
+  /// as complete, treating missing files as removed and updating the saved scope.
   final FreezeUpdateMode updateMode;
 
   /// Allow the first writable check to create a missing baseline.
@@ -176,29 +179,59 @@ final class FreezingHeimdallRule<T> {
       return;
     }
 
-    if (_sameEntries(baseline.entries, next)) {
+    final nextScope = updateMode == FreezeUpdateMode.pruneMissingFiles ? FreezeScope.fromProject(project, paths) : baseline.scope;
+    final sameScope =
+        nextScope.root == baseline.scope.root &&
+        nextScope.files.length == baseline.scope.files.length &&
+        nextScope.files.containsAll(baseline.scope.files);
+    if (_sameEntries(baseline.entries, next) && sameScope) {
       return;
     }
 
-    if (_canPrune(baseline.scope, project, paths, hasGlobalIgnores: hasGlobalIgnores)) {
-      codec.write(next.values.toList(), baseline.scope);
+    final reason = _pruneSkipReason(baseline.scope, project, paths, hasGlobalIgnores: hasGlobalIgnores);
+    if (reason == null) {
+      codec.write(next.values.toList(), nextScope);
+    } else {
+      Zone.current.print(
+        '[heimdall_test] WARNING: Freeze baseline "$ruleId" (${store.description}): '
+        'pruning skipped because $reason. Existing entries were preserved.',
+      );
     }
   }
 
   // A finding can depend on other files (layers, inheritance, imports).
-  // Prune only after reevaluating the original analysis scope without ignores.
-  bool _canPrune(
+  // The default requires the original file coverage. The opt-in mode treats
+  // the current snapshot as complete; both require a valid root and analysis.
+  String? _pruneSkipReason(
     FreezeScope scope,
     HeimdallProject project,
     FindingPaths paths, {
     required bool hasGlobalIgnores,
   }) {
-    if (hasGlobalIgnores || HeimdallConfiguration.ignoredViolationPatterns.isNotEmpty || project.parseErrors.isNotEmpty) {
-      return false;
+    if (hasGlobalIgnores || HeimdallConfiguration.ignoredViolationPatterns.isNotEmpty) {
+      return 'global ignore patterns are active';
+    }
+
+    if (project.parseErrors.isNotEmpty) {
+      return 'the imported project has parse errors';
+    }
+
+    if (scope.root != paths.scopeRoot) {
+      return 'the scan root changed from "${scope.root}" to "${paths.scopeRoot}"';
+    }
+
+    if (updateMode == FreezeUpdateMode.pruneMissingFiles) {
+      return null;
     }
 
     final coveredFiles = project.files.map((file) => paths.relative(file.absolutePath)).toSet();
-    return scope.covers(paths.scopeRoot, coveredFiles);
+    if (scope.covers(paths.scopeRoot, coveredFiles)) {
+      return null;
+    }
+
+    final missingFiles = scope.files.difference(coveredFiles).toList()..sort();
+    return '${missingFiles.length} file(s) from the original scope "${scope.root}" were not imported: ${missingFiles.join(', ')}. '
+        'Deletion cannot be distinguished from a partial import';
   }
 
   Map<String, Object?> get _configuration => {
@@ -243,7 +276,7 @@ extension FreezingHeimdallRuleExtension<T> on HeimdallRule<T> {
     bool createIfMissing = true,
     bool ignoreComments = true,
     bool ignoreWhitespace = true,
-    FreezeIdentityFallback onMissingIdentity = FreezeIdentityFallback.exactLocation,
+    FreezeIdentityFallback onMissingIdentity = FreezeIdentityFallback.ignoreLocation,
     Map<String, FreezeAlgorithm> algorithmsByDiagnostic = const {},
     FreezeIdentityProvider? identityProvider,
     String? identityVersion,

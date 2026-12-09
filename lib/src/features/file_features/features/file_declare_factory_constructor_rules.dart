@@ -44,7 +44,7 @@ extension FileDeclareFactoryConstructorPredicateRules on FilePredicateBuilder {
             className: className,
           ),
         ),
-        description: 'declare any factory constructor ${classList.join(', ')}',
+        description: 'declare a factory constructor in any of ${classList.join(', ')}',
       ),
     );
   }
@@ -114,7 +114,7 @@ extension FileDeclareFactoryConstructorShouldRules on FileShouldBuilder {
             className: className,
           ),
         ),
-        description: 'declare any factory constructor ${classList.join(', ')}',
+        description: 'declare a factory constructor in any of ${classList.join(', ')}',
       ),
     );
   }
@@ -149,14 +149,14 @@ HeimdallPredicate<HeimdallSourceFile> _fileDeclaresFactoryConstructor({
 HeimdallCondition<HeimdallSourceFile> _fileShouldDeclareFactoryConstructor({
   String? className,
 }) {
-  return HeimdallCondition('declare factory constructor', (item, _) {
+  return HeimdallCondition('declare factory constructor${className == null ? '' : ' in $className'}', (item, _) {
     final hasConstructor = item.constructorsForClass(className: className).any((constructor) => constructor.isFactory);
     final findings = hasConstructor
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.absolutePath,
-              message: 'does not declare a factory constructor',
+              message: 'does not declare a factory constructor${className == null ? '' : ' in $className'}',
             ),
           ];
     return HeimdallFindings(

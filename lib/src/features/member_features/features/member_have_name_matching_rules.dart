@@ -19,7 +19,7 @@ extension MemberHaveNameMatchingPredicateRules on MemberPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_memberNameMatches),
-        description: 'have name matching any of ${patternList.join(', ')}',
+        description: 'have name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -30,7 +30,7 @@ extension MemberHaveNameMatchingPredicateRules on MemberPredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_memberNameMatches),
-        description: 'have name matching all of ${patternList.join(', ')}',
+        description: 'have name matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -41,7 +41,7 @@ extension MemberHaveNameMatchingPredicateRules on MemberPredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_memberNameMatches),
-        description: 'have name matching none of ${patternList.join(', ')}',
+        description: 'have name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -65,7 +65,7 @@ extension MemberHaveNameMatchingShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_memberShouldHaveNameMatching),
-        description: 'have name matching any of ${patternList.join(', ')}',
+        description: 'have name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -76,7 +76,7 @@ extension MemberHaveNameMatchingShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_memberShouldHaveNameMatching),
-        description: 'have name matching all of ${patternList.join(', ')}',
+        description: 'have name matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -87,7 +87,7 @@ extension MemberHaveNameMatchingShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_memberShouldHaveNameMatching),
-        description: 'have name matching none of ${patternList.join(', ')}',
+        description: 'have name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -95,13 +95,13 @@ extension MemberHaveNameMatchingShouldRules on MemberShouldBuilder {
 
 HeimdallPredicate<HeimdallMember> _memberNameMatches(RegExp pattern) {
   return HeimdallPredicate(
-    'have name matching ${pattern.pattern}',
+    'have name matching ${pattern.displayPattern}',
     (item, _) => pattern.hasMatch(item.name),
   );
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldHaveNameMatching(RegExp pattern) {
-  return HeimdallCondition('have name matching ${pattern.pattern}', (item, _) {
+  return HeimdallCondition('have name matching ${pattern.displayPattern}', (item, _) {
     final matches = pattern.hasMatch(item.name);
     final location = item.location;
     final findings = [
@@ -110,13 +110,13 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveNameMatching(RegExp pattern) 
           filePath: item.sourcePath,
           line: item.line,
           column: location.columnNumber,
-          message: '${item.ownerName}.${item.name} matches ${pattern.pattern}',
+          message: '${item.ownerName}.${item.name} matches ${pattern.displayPattern}',
         )
       else
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.ownerName}.${item.name} should match ${pattern.pattern}',
+          message: '${item.ownerName}.${item.name} should match ${pattern.displayPattern}',
         ),
     ];
 
@@ -130,14 +130,14 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveNameMatching(RegExp pattern) 
 
 HeimdallCondition<HeimdallMember> _memberShouldNotHaveNameMatching(RegExp pattern) {
   return prohibitedMemberCondition(
-    'have name matching ${pattern.pattern}',
+    'have name matching ${pattern.displayPattern}',
     (item, project) => pattern.hasMatch(item.name),
   );
 }
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotHaveNameMatching(RegExp pattern) {
   return HeimdallPredicate(
-    'not have name matching ${pattern.pattern}',
+    'not have name matching ${pattern.displayPattern}',
     (item, project) => !pattern.hasMatch(item.name),
   );
 }

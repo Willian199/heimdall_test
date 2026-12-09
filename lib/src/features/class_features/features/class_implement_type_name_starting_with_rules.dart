@@ -19,7 +19,7 @@ extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         prefixList.map(_classImplementsStartingWith),
-        description: 'implement starting with any of ${prefixList.join(', ')}',
+        description: 'implement type name starting with any of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -30,7 +30,7 @@ extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         prefixList.map(_classImplementsStartingWith),
-        description: 'implement starting with all of ${prefixList.join(', ')}',
+        description: 'implement type name starting with all of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -41,7 +41,7 @@ extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         prefixList.map(_classImplementsStartingWith),
-        description: 'implement starting with none of ${prefixList.join(', ')}',
+        description: 'implement type name starting with none of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -67,7 +67,7 @@ extension ClassImplementStartingWithShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         prefixList.map(_classShouldImplementStartingWith),
-        description: 'implement starting with any of ${prefixList.join(', ')}',
+        description: 'implement type name starting with any of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -80,7 +80,7 @@ extension ClassImplementStartingWithShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         prefixList.map(_classShouldImplementStartingWith),
-        description: 'implement starting with all of ${prefixList.join(', ')}',
+        description: 'implement type name starting with all of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -93,7 +93,7 @@ extension ClassImplementStartingWithShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         prefixList.map(_classShouldImplementStartingWith),
-        description: 'implement starting with none of ${prefixList.join(', ')}',
+        description: 'implement type name starting with none of ${prefixList.join(', ')}',
       ),
     );
   }
@@ -103,7 +103,7 @@ HeimdallPredicate<HeimdallDeclaration> _classImplementsStartingWith(
   String prefix,
 ) {
   return HeimdallPredicate(
-    'implement starting with $prefix',
+    'implement type name starting with $prefix',
     (item, project) => item.node.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
   );
 }
@@ -112,7 +112,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotImplementStartingWith(
   String prefix,
 ) {
   return HeimdallPredicate(
-    'not implement starting with $prefix',
+    'not implement type name starting with $prefix',
     (item, project) => !item.node.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
   );
 }
@@ -120,7 +120,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotImplementStartingWith(
 HeimdallCondition<HeimdallDeclaration> _classShouldImplementStartingWith(
   String prefix,
 ) {
-  return HeimdallCondition('implement starting with $prefix', (item, project) {
+  return HeimdallCondition('implement type name starting with $prefix', (item, project) {
     final findings = item.node.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
         ? const <HeimdallValidationInfo>[]
         : [
@@ -141,7 +141,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldImplementStartingWith(
 HeimdallCondition<HeimdallDeclaration> _classShouldNotImplementStartingWith(
   String prefix,
 ) {
-  return HeimdallCondition('not implement starting with $prefix', (item, project) {
+  return HeimdallCondition('not implement type name starting with $prefix', (item, project) {
     final findings = !item.node.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
         ? const <HeimdallValidationInfo>[]
         : [

@@ -7,6 +7,7 @@ export 'extension/compilation_unit_member_extension.dart';
 export 'extension/constructor_declaration_extension.dart';
 export 'extension/directive_extension.dart';
 export 'extension/extension_type_declaration_extension.dart';
+export 'extension/reg_exp_extension.dart';
 export 'extension/scope/ast_node_extension.dart';
 export 'extension/statement_extension.dart';
 export 'extension/type_syntax/ast_node_extension.dart';

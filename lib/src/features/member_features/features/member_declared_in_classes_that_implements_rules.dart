@@ -75,7 +75,7 @@ extension MemberDeclaredInClassesThatImplementsShouldRules on MemberShouldBuilde
     return satisfy(
       HeimdallCondition.anyOf(
         typeList.map(classImplements).map(memberShouldBeDeclaredInClassesThat),
-        description: 'implement any of ${typeList.join(', ')}',
+        description: 'be declared in classes that implement any of ${typeList.join(', ')}',
       ),
     );
   }

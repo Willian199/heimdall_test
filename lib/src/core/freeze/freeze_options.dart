@@ -37,10 +37,22 @@ enum FreezeUpdateMode {
   /// The root must match and every originally scanned file must be present.
   /// Parse errors anywhere in the project and global ignores suspend pruning.
   pruneResolved,
+
+  /// Remove resolved occurrences assuming the imported snapshot is complete.
+  ///
+  /// Files absent from the importer, including filtered files, are treated as
+  /// removed. The saved scope is replaced with the current imported file set,
+  /// even when finding entries are unchanged. No filesystem checks are made.
+  /// The scan root must still match; parse errors and global ignores suspend
+  /// pruning. New violations are never accepted automatically.
+  pruneMissingFiles,
 }
 
 /// Behavior when the selected algorithm lacks the necessary source context.
 enum FreezeIdentityFallback {
+  /// Use file and diagnostic without source position for this finding instead.
+  ignoreLocation,
+
   /// Use file, diagnostic, line and column for this finding instead.
   exactLocation,
 

@@ -13,13 +13,13 @@ extension HeimdallSourceFileExtension on HeimdallSourceFile {
     return constructors.where((constructor) => constructor.ownerName == className);
   }
 
-  /// Creates a finding positioned at [node] or at a custom source [offset].
+  /// Creates a finding at code after documentation/metadata or a custom [offset].
   HeimdallValidationInfo nodeFinding(
     AstNode node,
     String message, {
     int? offset,
   }) {
-    final location = sourceLocationAt(offset ?? node.offset);
+    final location = sourceLocationAt(offset ?? node.codeOffset);
     return HeimdallValidationInfo(
       filePath: absolutePath,
       line: location.lineNumber,

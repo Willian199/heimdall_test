@@ -25,7 +25,9 @@ extension MemberKindPredicateRules on MemberPredicateBuilder {
   /// Selects members with at least one kind in [kinds].
   MemberPredicateBuilder areOfAnyKind(Iterable<MemberKind> kinds) {
     final kindList = kinds.toNonEmptyList('kinds');
-    return satisfy(HeimdallPredicate.anyOf(kindList.map(_memberIsKind), description: 'are any kind ${kindList.join(', ')}'));
+    return satisfy(
+      HeimdallPredicate.anyOf(kindList.map(_memberIsKind), description: 'are of kind ${kindList.map((kind) => kind.name).join(' or ')}'),
+    );
   }
 
   /// Selects members with none of [kinds].
@@ -59,7 +61,9 @@ extension MemberKindShouldRules on MemberShouldBuilder {
   /// Requires members to have at least one kind in [kinds].
   HeimdallRule<HeimdallMember> beOfAnyKind(Iterable<MemberKind> kinds) {
     final kindList = kinds.toNonEmptyList('kinds');
-    return satisfy(HeimdallCondition.anyOf(kindList.map(_memberShouldBeKind), description: 'be any kind ${kindList.join(', ')}'));
+    return satisfy(
+      HeimdallCondition.anyOf(kindList.map(_memberShouldBeKind), description: 'be of kind ${kindList.map((kind) => kind.name).join(' or ')}'),
+    );
   }
 
   /// Requires members to have none of [kinds].
@@ -74,7 +78,7 @@ HeimdallPredicate<HeimdallMember> _memberIsKind(MemberKind kind) {
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldBeKind(MemberKind kind) {
-  return memberCondition('be ${kind.name}', (item, _) => _matchesKind(item, kind));
+  return memberCondition('be of kind ${kind.name}', (item, _) => _matchesKind(item, kind));
 }
 
 bool _matchesKind(HeimdallMember item, MemberKind kind) {

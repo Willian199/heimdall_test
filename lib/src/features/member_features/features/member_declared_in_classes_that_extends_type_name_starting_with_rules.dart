@@ -67,7 +67,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(classExtendsTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'extend type name starting with any of ${valueList.join(', ')}',
+        description: 'be declared in classes that extend type name starting with any of ${valueList.join(', ')}',
       ),
     );
   }

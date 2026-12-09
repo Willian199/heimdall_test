@@ -89,7 +89,7 @@ extension MemberDeclaredInClassesShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         predicateList.map(memberShouldBeDeclaredInClassesThat),
-        description: 'match any of ${predicateList.map((predicate) => predicate.description).join(', ')}',
+        description: 'be declared in classes that match any of ${predicateList.map((predicate) => predicate.description).join(', ')}',
       ),
     );
   }

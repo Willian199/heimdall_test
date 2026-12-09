@@ -48,7 +48,12 @@ final class HeimdallValidationInfo {
     );
   }
 
-  /// Problem description.
+  /// Problem description, without a formatted source location.
+  ///
+  /// Keep the source path and position in [filePath], [line] and [column].
+  /// Contextual paths in the text should be relative for portable baselines.
+  /// Freezing uses this text verbatim unless a custom identity provider supplies
+  /// a [FreezeIdentity.diagnosticId] for presentation text that varies.
   final String message;
 
   /// Related file path, when available.

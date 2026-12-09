@@ -432,9 +432,13 @@ final frozen = Heimdall.methods()
 frozen.check(project).assertNoFindings();
 ```
 
-Read-only mode never writes and fails if the baseline is missing. In writable mode, pruning requires the same scan root, every originally scanned file, no parse errors, and no active global ignore patterns. Keep the rule selection consistent when pruning.
+Read-only mode never writes and fails if the baseline is missing. Writable modes require the same scan root, no parse errors, and no active global ignore patterns. The default `pruneResolved` also requires every originally scanned file; `pruneMissingFiles` trusts the importer, treats absent or filtered files as removed, and refreshes the saved scope. Blocked updates emit a warning and preserve the baseline. Keep the rule selection consistent when pruning.
 
-For token comparisons, `ignoreComments: false` includes comments attached to relevant tokens, and `ignoreWhitespace: false` includes inter-token whitespace. These flags do not affect `exactLocation`, `ignoreLocation` or `sourceLine`. Missing or invalid source context falls back to `exactLocation` by default; choose `FreezeIdentityFallback.fail` to require the selected strategy. A single parameter on its own line supplies syntax context even without a column. Locations inside comments or ambiguous lines with multiple parameters or declarations are not used to guess structural ownership. For precise matching, supply both line and column or an explicit custom symbol identity.
+For token comparisons, `ignoreComments: false` includes comments attached to relevant tokens, including documentation. Set `ignoreWhitespace: false` to include whitespace between tokens. Annotations remain part of token identities. These options do not affect `exactLocation`, `ignoreLocation` or `sourceLine`.
+
+**Breaking change:** Missing or invalid source context now defaults to `FreezeIdentityFallback.ignoreLocation`, comparing file, diagnostic and occurrence count without line or column. Set `onMissingIdentity: FreezeIdentityFallback.exactLocation` to retain the previous position-based fallback, or choose `FreezeIdentityFallback.fail` to require the selected strategy. Regenerate existing baselines.
+
+Declaration locations start after documentation and annotations. A single parameter on its own line provides syntax context without a column. Comment positions and ambiguous lines do not identify syntax for freezing.
 
 An `identityProvider` can replace the message with a stable `diagnosticId`, supply a `symbolId` for the owner, or replace the inferred expression target with a `targetId`. Supplied IDs must be nonempty. Returning null uses source inference. Here the file path already distinguishes files, so a stable ID can identify the public-class-count diagnostic within each file.
 

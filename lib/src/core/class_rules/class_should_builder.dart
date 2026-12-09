@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/core/rule_chain.dart';
+import 'package:meta/meta.dart';
 
 /// Fluent condition builder for class and type declaration rules.
 ///
@@ -14,6 +15,7 @@ final class ClassShouldBuilder {
       _selector = ((project) => project.typeDeclarations);
 
   /// Creates a class condition builder that continues an existing [rule].
+  @internal
   ClassShouldBuilder.fromRule(
     HeimdallRule<HeimdallDeclaration> rule, {
     required bool useOr,

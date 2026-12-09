@@ -67,7 +67,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(classMixesInTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'mixin type name starting with any of ${valueList.join(', ')}',
+        description: 'be declared in classes that mix in a type with name starting with any of ${valueList.join(', ')}',
       ),
     );
   }

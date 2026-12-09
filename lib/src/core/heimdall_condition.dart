@@ -1,4 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
+import 'package:meta/meta.dart';
 
 /// Assertion applied to an item selected by a Heimdall rule.
 ///
@@ -96,7 +98,7 @@ final class HeimdallCondition<T> {
             violations.addAll(
               condition.unexpectedPassFindingsFrom(
                 result,
-                'should not ${condition.description}',
+                'should ${condition.description.negateDescription(parenthesize: false)}',
               ),
             );
           }
@@ -116,6 +118,8 @@ final class HeimdallCondition<T> {
   final HeimdallFindings<T> Function(T item, HeimdallProject project) _evaluate;
 
   /// Evaluates this condition and preserves details for both outcomes.
+  /// Used internally by rule evaluation and condition composition.
+  @internal
   HeimdallFindings<T> evaluate(T item, HeimdallProject project) {
     return _evaluate(item, project);
   }
@@ -137,6 +141,7 @@ final class HeimdallCondition<T> {
   }
 
   /// Converts an evaluation result into findings for a normal positive rule.
+  @internal
   List<HeimdallValidationInfo> findingsFrom(HeimdallFindings<T> result) {
     if (result.passed) {
       return const [];
@@ -154,6 +159,7 @@ final class HeimdallCondition<T> {
   }
 
   /// Converts a passing result into findings for an inverted rule.
+  @internal
   List<HeimdallValidationInfo> unexpectedPassFindingsFrom(
     HeimdallFindings<T> result,
     String message,
@@ -203,6 +209,7 @@ final class HeimdallCondition<T> {
   }
 
   /// Returns a reusable condition object with this condition's result inverted.
+  /// Descriptions and diagnostics cancel an existing leading `not`.
   ///
   /// - When this condition fails → [not] passes (no findings).
   /// - When this condition passes → [not] fails with a finding that includes
@@ -212,7 +219,7 @@ final class HeimdallCondition<T> {
   /// This differs from builder `.not()` methods, which only mark the next
   /// fluent DSL condition call as negated.
   HeimdallCondition<T> not() {
-    return HeimdallCondition('not ($description)', (item, project) {
+    return HeimdallCondition(description.negateDescription(), (item, project) {
       final result = evaluate(item, project);
       if (!result.passed) {
         // Original failed → not() passes.
@@ -227,7 +234,7 @@ final class HeimdallCondition<T> {
         passed: false,
         findings: unexpectedPassFindingsFrom(
           result,
-          'should not $description',
+          'should ${description.negateDescription(parenthesize: false)}',
         ),
       );
     });

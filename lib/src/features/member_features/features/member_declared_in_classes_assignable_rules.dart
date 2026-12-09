@@ -75,7 +75,7 @@ extension MemberDeclaredInClassesAssignableShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         typeList.map(classAssignableTo).map(memberShouldBeDeclaredInClassesThat),
-        description: 'are assignable to any of ${typeList.join(', ')}',
+        description: 'be declared in classes that are assignable to any of ${typeList.join(', ')}',
       ),
     );
   }

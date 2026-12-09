@@ -66,7 +66,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldHaveNoDocumentationComment() {
         ? const <HeimdallValidationInfo>[]
         : documentedNodes
               .map(
-                (node) => item.nodeFinding(node, 'has a documentation comment'),
+                (node) => item.nodeFinding(node, 'has a documentation comment', offset: node.documentationComment!.offset),
               )
               .toList();
     return HeimdallFindings(

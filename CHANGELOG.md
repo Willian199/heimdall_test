@@ -1,3 +1,12 @@
+## 0.13.0
+
+- Fix [#31](https://github.com/Willian199/heimdall_test/issues/31): keep frozen findings stable across line shifts and documentation edits, respecting `ignoreComments`.
+- **Breaking change:** Missing freeze identities now default to `ignoreLocation`. Set `onMissingIdentity: FreezeIdentityFallback.exactLocation` to retain position-based fallback. Regenerate existing baselines.
+- Improve `or`/`anyOf` summaries and alternative details, preserving relative paths, owner context and regex flags.
+
+- Add `FreezeUpdateMode.pruneMissingFiles` for [#32](https://github.com/Willian199/heimdall_test/issues/32): treat the importer as the complete scope, remove resolved entries despite missing files, and refresh the saved scope. The default pruning policy is unchanged and now warns when cleanup is blocked.
+- Fix [#33](https://github.com/Willian199/heimdall_test/issues/33): include `not` in descriptions of prohibited member conditions, including calls, annotations, names, declared types, parameters and declaring classes. Rule reports and assertion headers now describe the prohibition correctly while preserving detailed findings.
+
 ## 0.12.1
 
 - Fix export namespace propagation under strict casts by explicitly typing the empty dependent list, resolving the three analysis errors reported by pub.dev for 0.12.0.

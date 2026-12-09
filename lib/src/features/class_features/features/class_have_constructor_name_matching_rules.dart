@@ -6,17 +6,18 @@ import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/features/class_features/helpers/class_constructor_name_rule_helpers.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_declaration.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
+import 'package:heimdall_test/src/util/extension/reg_exp_extension.dart';
 
 /// Predicate-side DSL for constructor name regex rules.
 extension ClassHaveConstructorNameMatchingPredicateRules on ClassPredicateBuilder {
   /// Selects classes that declare a constructor name matching [pattern].
   ClassPredicateBuilder declareConstructorWithNameMatching(RegExp pattern) {
-    return satisfy(classHasConstructorName('matches ${pattern.pattern}', pattern.hasMatch));
+    return satisfy(classHasConstructorName('matches ${pattern.displayPattern}', pattern.hasMatch));
   }
 
   /// Selects classes that do not declare a constructor name matching [pattern].
   ClassPredicateBuilder notDeclareConstructorWithNameMatching(RegExp pattern) {
-    return satisfy(classDoesNotHaveConstructorName('matches ${pattern.pattern}', pattern.hasMatch));
+    return satisfy(classDoesNotHaveConstructorName('matches ${pattern.displayPattern}', pattern.hasMatch));
   }
 
   /// Selects classes that declare constructor names matching every regex in [patterns].
@@ -26,8 +27,8 @@ extension ClassHaveConstructorNameMatchingPredicateRules on ClassPredicateBuilde
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.allOf(
-        patternList.map((pattern) => classHasConstructorName('matches ${pattern.pattern}', pattern.hasMatch)),
-        description: 'have all constructor names matching ${patternList.join(', ')}',
+        patternList.map((pattern) => classHasConstructorName('matches ${pattern.displayPattern}', pattern.hasMatch)),
+        description: 'have all constructor names matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -39,8 +40,8 @@ extension ClassHaveConstructorNameMatchingPredicateRules on ClassPredicateBuilde
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.anyOf(
-        patternList.map((pattern) => classHasConstructorName('matches ${pattern.pattern}', pattern.hasMatch)),
-        description: 'have any constructor name matching ${patternList.join(', ')}',
+        patternList.map((pattern) => classHasConstructorName('matches ${pattern.displayPattern}', pattern.hasMatch)),
+        description: 'have any constructor name matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -52,8 +53,8 @@ extension ClassHaveConstructorNameMatchingPredicateRules on ClassPredicateBuilde
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.noneOf(
-        patternList.map((pattern) => classHasConstructorName('matches ${pattern.pattern}', pattern.hasMatch)),
-        description: 'have no constructor name matching ${patternList.join(', ')}',
+        patternList.map((pattern) => classHasConstructorName('matches ${pattern.displayPattern}', pattern.hasMatch)),
+        description: 'have no constructor name matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -65,14 +66,14 @@ extension ClassHaveConstructorNameMatchingShouldRules on ClassShouldBuilder {
   HeimdallRule<HeimdallDeclaration> declareConstructorWithNameMatching(
     RegExp pattern,
   ) {
-    return satisfy(classShouldHaveConstructorName('matches ${pattern.pattern}', pattern.hasMatch));
+    return satisfy(classShouldHaveConstructorName('matches ${pattern.displayPattern}', pattern.hasMatch));
   }
 
   /// Requires matching classes to not declare a constructor name matching [pattern].
   HeimdallRule<HeimdallDeclaration> notDeclareConstructorWithNameMatching(
     RegExp pattern,
   ) {
-    return satisfy(classShouldNotHaveConstructorName('matches ${pattern.pattern}', pattern.hasMatch));
+    return satisfy(classShouldNotHaveConstructorName('matches ${pattern.displayPattern}', pattern.hasMatch));
   }
 
   /// Requires matching classes to declare constructor names matching every regex in [patterns].
@@ -82,8 +83,8 @@ extension ClassHaveConstructorNameMatchingShouldRules on ClassShouldBuilder {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
-        patternList.map((pattern) => classShouldHaveConstructorName('matches ${pattern.pattern}', pattern.hasMatch)),
-        description: 'have all constructor names matching ${patternList.join(', ')}',
+        patternList.map((pattern) => classShouldHaveConstructorName('matches ${pattern.displayPattern}', pattern.hasMatch)),
+        description: 'have all constructor names matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -95,8 +96,8 @@ extension ClassHaveConstructorNameMatchingShouldRules on ClassShouldBuilder {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
-        patternList.map((pattern) => classShouldHaveConstructorName('matches ${pattern.pattern}', pattern.hasMatch)),
-        description: 'have any constructor name matching ${patternList.join(', ')}',
+        patternList.map((pattern) => classShouldHaveConstructorName('matches ${pattern.displayPattern}', pattern.hasMatch)),
+        description: 'have any constructor name matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -108,8 +109,8 @@ extension ClassHaveConstructorNameMatchingShouldRules on ClassShouldBuilder {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
-        patternList.map((pattern) => classShouldHaveConstructorName('matches ${pattern.pattern}', pattern.hasMatch)),
-        description: 'have no constructor name matching ${patternList.join(', ')}',
+        patternList.map((pattern) => classShouldHaveConstructorName('matches ${pattern.displayPattern}', pattern.hasMatch)),
+        description: 'have no constructor name matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }

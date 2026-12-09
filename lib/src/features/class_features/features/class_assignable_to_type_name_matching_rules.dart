@@ -21,7 +21,7 @@ extension ClassAssignableToTypeNameMatchingPredicateRules on ClassPredicateBuild
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_classAssignableToTypeNameMatching),
-        description: 'are assignable to type name matching any of ${patternList.join(', ')}',
+        description: 'are assignable to type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -34,7 +34,7 @@ extension ClassAssignableToTypeNameMatchingPredicateRules on ClassPredicateBuild
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_classAssignableToTypeNameMatching),
-        description: 'are assignable to type names matching all of ${patternList.join(', ')}',
+        description: 'are assignable to type names matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -47,7 +47,7 @@ extension ClassAssignableToTypeNameMatchingPredicateRules on ClassPredicateBuild
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_classAssignableToTypeNameMatching),
-        description: 'are assignable to type name matching none of ${patternList.join(', ')}',
+        description: 'are assignable to type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -77,7 +77,7 @@ extension ClassAssignableToTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_classShouldBeAssignableToTypeNameMatching),
-        description: 'be assignable to type name matching any of ${patternList.join(', ')}',
+        description: 'be assignable to type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -90,7 +90,7 @@ extension ClassAssignableToTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_classShouldBeAssignableToTypeNameMatching),
-        description: 'be assignable to type names matching all of ${patternList.join(', ')}',
+        description: 'be assignable to type names matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -103,7 +103,7 @@ extension ClassAssignableToTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_classShouldBeAssignableToTypeNameMatching),
-        description: 'be assignable to type name matching none of ${patternList.join(', ')}',
+        description: 'be assignable to type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -113,7 +113,7 @@ HeimdallPredicate<HeimdallDeclaration> _classAssignableToTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'are assignable to type name matching ${pattern.pattern}',
+    'are assignable to type name matching ${pattern.displayPattern}',
     (item, project) => item.node.isAssignableToTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
@@ -122,7 +122,7 @@ HeimdallPredicate<HeimdallDeclaration> _classNotAssignableToTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'are not assignable to type name matching ${pattern.pattern}',
+    'are not assignable to type name matching ${pattern.displayPattern}',
     (item, project) => !item.node.isAssignableToTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
@@ -130,20 +130,20 @@ HeimdallPredicate<HeimdallDeclaration> _classNotAssignableToTypeNameMatching(
 HeimdallCondition<HeimdallDeclaration> _classShouldBeAssignableToTypeNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('be assignable to type name matching ${pattern.pattern}', (item, project) {
+  return HeimdallCondition('be assignable to type name matching ${pattern.displayPattern}', (item, project) {
     final matches = item.node.isAssignableToTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
     final findings = [
       if (matches)
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} is assignable to a type name matching ${pattern.pattern}',
+          message: '${item.name} is assignable to a type name matching ${pattern.displayPattern}',
         )
       else
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} should be assignable to a type name matching ${pattern.pattern}',
+          message: '${item.name} should be assignable to a type name matching ${pattern.displayPattern}',
         ),
     ];
 
@@ -158,14 +158,14 @@ HeimdallCondition<HeimdallDeclaration> _classShouldBeAssignableToTypeNameMatchin
 HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAssignableToTypeNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('not be assignable to type name matching ${pattern.pattern}', (item, project) {
+  return HeimdallCondition('not be assignable to type name matching ${pattern.displayPattern}', (item, project) {
     final matches = item.node.isAssignableToTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
     final findings = [
       if (matches)
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} should not be assignable to a type name matching ${pattern.pattern}',
+          message: '${item.name} should not be assignable to a type name matching ${pattern.displayPattern}',
         ),
     ];
 

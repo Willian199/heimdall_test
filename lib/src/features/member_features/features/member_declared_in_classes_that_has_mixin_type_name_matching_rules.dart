@@ -21,7 +21,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingPredicateRules on MemberPr
     return areDeclaredInClassesThat(
       HeimdallPredicate.anyOf(
         valueList.map(_classMixesInTypeNameMatching),
-        description: 'mixin type name matching any of ${valueList.join(', ')}',
+        description: 'mixin type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -32,7 +32,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingPredicateRules on MemberPr
     return areDeclaredInClassesThat(
       HeimdallPredicate.allOf(
         valueList.map(_classMixesInTypeNameMatching),
-        description: 'mixin type name matching all of ${valueList.join(', ')}',
+        description: 'mixin type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -43,7 +43,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingPredicateRules on MemberPr
     return areDeclaredInClassesThat(
       HeimdallPredicate.noneOf(
         valueList.map(_classMixesInTypeNameMatching),
-        description: 'mixin type name matching none of ${valueList.join(', ')}',
+        description: 'mixin type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -67,7 +67,8 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(_classMixesInTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'mixin type name matching any of ${valueList.join(', ')}',
+        description:
+            'be declared in classes that mix in a type with name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -78,7 +79,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(_classMixesInTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'mixin type name matching all of ${valueList.join(', ')}',
+        description: 'mixin type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -89,7 +90,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(_classMixesInTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'mixin type name matching none of ${valueList.join(', ')}',
+        description: 'mixin type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -97,7 +98,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
 
 HeimdallPredicate<HeimdallDeclaration> _classMixesInTypeNameMatching(RegExp pattern) {
   return HeimdallPredicate(
-    'mixin type name matching ${pattern.pattern}',
+    'mixin type name matching ${pattern.displayPattern}',
     (item, project) => item.node.mixesInTypeNamedWhere(project, pattern.hasMatch),
   );
 }
@@ -113,7 +114,7 @@ HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatHaveMix
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameMatching(RegExp pattern) {
   final classPredicate = _classMixesInTypeNameMatching(pattern);
   return HeimdallPredicate(
-    'not be declared in classes that have mixin type name matching ${pattern.pattern}',
+    'not be declared in classes that have mixin type name matching ${pattern.displayPattern}',
     (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

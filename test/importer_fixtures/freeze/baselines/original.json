@@ -5,7 +5,7 @@
     "algorithm": "tokens",
     "ignoreComments": true,
     "ignoreWhitespace": true,
-    "onMissingIdentity": "exactLocation",
+    "onMissingIdentity": "ignoreLocation",
     "identityVersion": null,
     "algorithmsByDiagnostic": {}
   },

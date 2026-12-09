@@ -19,7 +19,7 @@ extension ClassImplementTypeNameMatchingPredicateRules on ClassPredicateBuilder 
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_classImplementsTypeNameMatching),
-        description: 'implement type name matching any of ${patternList.join(', ')}',
+        description: 'implement type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -30,7 +30,7 @@ extension ClassImplementTypeNameMatchingPredicateRules on ClassPredicateBuilder 
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_classImplementsTypeNameMatching),
-        description: 'implement types matching all of ${patternList.join(', ')}',
+        description: 'implement types matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -41,7 +41,7 @@ extension ClassImplementTypeNameMatchingPredicateRules on ClassPredicateBuilder 
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_classImplementsTypeNameMatching),
-        description: 'implement type name matching none of ${patternList.join(', ')}',
+        description: 'implement type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -67,7 +67,7 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_classShouldImplementTypeNameMatching),
-        description: 'implement type name matching any of ${patternList.join(', ')}',
+        description: 'implement type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -80,7 +80,7 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_classShouldImplementTypeNameMatching),
-        description: 'implement type name matching all of ${patternList.join(', ')}',
+        description: 'implement type name matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -93,7 +93,7 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_classShouldImplementTypeNameMatching),
-        description: 'implement type name matching none of ${patternList.join(', ')}',
+        description: 'implement type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -103,7 +103,7 @@ HeimdallPredicate<HeimdallDeclaration> _classImplementsTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'implement type name matching ${pattern.pattern}',
+    'implement type name matching ${pattern.displayPattern}',
     (item, project) => item.node.implementsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
@@ -112,7 +112,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotImplementTypeNameMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'not implement type name matching ${pattern.pattern}',
+    'not implement type name matching ${pattern.displayPattern}',
     (item, project) => !item.node.implementsTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
   );
 }
@@ -120,7 +120,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotImplementTypeNameMatching(
 HeimdallCondition<HeimdallDeclaration> _classShouldImplementTypeNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('implement type name matching ${pattern.pattern}', (
+  return HeimdallCondition('implement type name matching ${pattern.displayPattern}', (
     item,
     project,
   ) {
@@ -130,13 +130,13 @@ HeimdallCondition<HeimdallDeclaration> _classShouldImplementTypeNameMatching(
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} implements a type name matching ${pattern.pattern}',
+          message: '${item.name} implements a type name matching ${pattern.displayPattern}',
         )
       else
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} should implement a type name matching ${pattern.pattern}',
+          message: '${item.name} should implement a type name matching ${pattern.displayPattern}',
         ),
     ];
 
@@ -151,7 +151,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldImplementTypeNameMatching(
 HeimdallCondition<HeimdallDeclaration> _classShouldNotImplementTypeNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('not implement type name matching ${pattern.pattern}', (
+  return HeimdallCondition('not implement type name matching ${pattern.displayPattern}', (
     item,
     project,
   ) {
@@ -161,7 +161,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotImplementTypeNameMatching(
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} should not implement a type name matching ${pattern.pattern}',
+          message: '${item.name} should not implement a type name matching ${pattern.displayPattern}',
         ),
     ];
 

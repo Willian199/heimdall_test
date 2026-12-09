@@ -83,7 +83,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithShouldRules on MemberSho
     return satisfy(
       HeimdallCondition.anyOf(
         suffixList.map(classMixesInTypeNameEndingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'mixin type name ending with any of ${suffixList.join(', ')}',
+        description: 'be declared in classes that mix in a type with name ending with any of ${suffixList.join(', ')}',
       ),
     );
   }

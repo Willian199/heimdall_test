@@ -21,7 +21,7 @@ extension MemberDeclaredInClassesAssignableMatchingPredicateRules on MemberPredi
     return areDeclaredInClassesThat(
       HeimdallPredicate.anyOf(
         valueList.map(_classAssignableToTypeNameMatching),
-        description: 'assignable to type name matching any of ${valueList.join(', ')}',
+        description: 'assignable to type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -32,7 +32,7 @@ extension MemberDeclaredInClassesAssignableMatchingPredicateRules on MemberPredi
     return areDeclaredInClassesThat(
       HeimdallPredicate.allOf(
         valueList.map(_classAssignableToTypeNameMatching),
-        description: 'assignable to type name matching all of ${valueList.join(', ')}',
+        description: 'assignable to type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -43,7 +43,7 @@ extension MemberDeclaredInClassesAssignableMatchingPredicateRules on MemberPredi
     return areDeclaredInClassesThat(
       HeimdallPredicate.noneOf(
         valueList.map(_classAssignableToTypeNameMatching),
-        description: 'assignable to type name matching none of ${valueList.join(', ')}',
+        description: 'assignable to type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -67,7 +67,8 @@ extension MemberDeclaredInClassesAssignableMatchingShouldRules on MemberShouldBu
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(_classAssignableToTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'assignable to type name matching any of ${valueList.join(', ')}',
+        description:
+            'be declared in classes that are assignable to type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -78,7 +79,7 @@ extension MemberDeclaredInClassesAssignableMatchingShouldRules on MemberShouldBu
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(_classAssignableToTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'assignable to type name matching all of ${valueList.join(', ')}',
+        description: 'assignable to type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -89,7 +90,7 @@ extension MemberDeclaredInClassesAssignableMatchingShouldRules on MemberShouldBu
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(_classAssignableToTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'assignable to type name matching none of ${valueList.join(', ')}',
+        description: 'assignable to type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -97,7 +98,7 @@ extension MemberDeclaredInClassesAssignableMatchingShouldRules on MemberShouldBu
 
 HeimdallPredicate<HeimdallDeclaration> _classAssignableToTypeNameMatching(RegExp pattern) {
   return HeimdallPredicate(
-    'assignable to type name matching ${pattern.pattern}',
+    'assignable to type name matching ${pattern.displayPattern}',
     (item, project) => item.node.isAssignableToTypeNamedWhere(project, pattern.hasMatch),
   );
 }
@@ -113,7 +114,7 @@ HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesAssignableT
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesAssignableToTypeNameMatching(RegExp pattern) {
   final classPredicate = _classAssignableToTypeNameMatching(pattern);
   return HeimdallPredicate(
-    'not be declared in classes assignable to type name matching ${pattern.pattern}',
+    'not be declared in classes assignable to type name matching ${pattern.displayPattern}',
     (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
   );
 }

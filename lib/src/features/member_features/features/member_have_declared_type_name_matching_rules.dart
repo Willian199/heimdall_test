@@ -6,6 +6,7 @@ import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_declared_type_name_rule_helpers.dart';
 import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
+import 'package:heimdall_test/src/util/extension/reg_exp_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for field declared type-name pattern rules.
@@ -17,7 +18,7 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
   MemberPredicateBuilder haveDeclaredFieldTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
     return satisfy(
       memberDeclaredTypeNamePredicate(
-        'have declared type name matching $pattern',
+        'have declared type name matching ${pattern.displayPattern}',
         (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
       ),
     );
@@ -30,7 +31,7 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
   MemberPredicateBuilder notHaveDeclaredFieldTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
     return satisfy(
       memberDoesNotHaveDeclaredTypeNamePredicate(
-        'have declared type name matching $pattern',
+        'have declared type name matching ${pattern.displayPattern}',
         (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
       ),
     );
@@ -46,11 +47,11 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
       HeimdallPredicate.anyOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNamePredicate(
-            'have declared type name matching $pattern',
+            'have declared type name matching ${pattern.displayPattern}',
             (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
           ),
         ),
-        description: 'have declared type name matching any of ${valueList.join(', ')}',
+        description: 'have declared type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -65,11 +66,11 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
       HeimdallPredicate.allOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNamePredicate(
-            'have declared type name matching $pattern',
+            'have declared type name matching ${pattern.displayPattern}',
             (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
           ),
         ),
-        description: 'have declared type name matching all of ${valueList.join(', ')}',
+        description: 'have declared type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -84,11 +85,11 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
       HeimdallPredicate.noneOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNamePredicate(
-            'have declared type name matching $pattern',
+            'have declared type name matching ${pattern.displayPattern}',
             (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
           ),
         ),
-        description: 'have declared type name matching none of ${valueList.join(', ')}',
+        description: 'have declared type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -103,7 +104,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
     return satisfy(
       memberDeclaredTypeNameCondition(
-        'have declared type name matching $pattern',
+        'have declared type name matching ${pattern.displayPattern}',
         (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
       ),
     );
@@ -116,7 +117,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
     return satisfy(
       memberMustNotHaveDeclaredTypeNameCondition(
-        'have declared type name matching $pattern',
+        'have declared type name matching ${pattern.displayPattern}',
         (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
       ),
     );
@@ -132,11 +133,11 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
       HeimdallCondition.anyOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNameCondition(
-            'have declared type name matching $pattern',
+            'have declared type name matching ${pattern.displayPattern}',
             (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
           ),
         ),
-        description: 'have declared type name matching any of ${valueList.join(', ')}',
+        description: 'have declared type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -151,11 +152,11 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
       HeimdallCondition.allOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNameCondition(
-            'have declared type name matching $pattern',
+            'have declared type name matching ${pattern.displayPattern}',
             (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
           ),
         ),
-        description: 'have declared type name matching all of ${valueList.join(', ')}',
+        description: 'have declared type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -170,11 +171,11 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
       HeimdallCondition.noneOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNameCondition(
-            'have declared type name matching $pattern',
+            'have declared type name matching ${pattern.displayPattern}',
             (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
           ),
         ),
-        description: 'have declared type name matching none of ${valueList.join(', ')}',
+        description: 'have declared type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }

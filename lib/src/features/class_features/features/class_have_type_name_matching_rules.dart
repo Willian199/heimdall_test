@@ -18,10 +18,12 @@ extension ClassHaveTypeNameMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(
-          (pattern) =>
-              HeimdallPredicate<HeimdallDeclaration>('have type name matching ${pattern.pattern}', (item, project) => pattern.hasMatch(item.name)),
+          (pattern) => HeimdallPredicate<HeimdallDeclaration>(
+            'have type name matching ${pattern.displayPattern}',
+            (item, project) => pattern.hasMatch(item.name),
+          ),
         ),
-        description: 'have type name matching any of ${patternList.join(', ')}',
+        description: 'have type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -32,10 +34,12 @@ extension ClassHaveTypeNameMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(
-          (pattern) =>
-              HeimdallPredicate<HeimdallDeclaration>('have type name matching ${pattern.pattern}', (item, project) => pattern.hasMatch(item.name)),
+          (pattern) => HeimdallPredicate<HeimdallDeclaration>(
+            'have type name matching ${pattern.displayPattern}',
+            (item, project) => pattern.hasMatch(item.name),
+          ),
         ),
-        description: 'have type name matching all of ${patternList.join(', ')}',
+        description: 'have type name matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -46,10 +50,12 @@ extension ClassHaveTypeNameMatchingPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(
-          (pattern) =>
-              HeimdallPredicate<HeimdallDeclaration>('have type name matching ${pattern.pattern}', (item, project) => pattern.hasMatch(item.name)),
+          (pattern) => HeimdallPredicate<HeimdallDeclaration>(
+            'have type name matching ${pattern.displayPattern}',
+            (item, project) => pattern.hasMatch(item.name),
+          ),
         ),
-        description: 'have type name matching none of ${patternList.join(', ')}',
+        description: 'have type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -75,7 +81,7 @@ extension ClassHaveTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_classShouldHaveTypeNameMatching),
-        description: 'have type name matching any of ${patternList.join(', ')}',
+        description: 'have type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -88,7 +94,7 @@ extension ClassHaveTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_classShouldHaveTypeNameMatching),
-        description: 'have type name matching all of ${patternList.join(', ')}',
+        description: 'have type name matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -101,7 +107,7 @@ extension ClassHaveTypeNameMatchingShouldRules on ClassShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_classShouldHaveTypeNameMatching),
-        description: 'have type name matching none of ${patternList.join(', ')}',
+        description: 'have type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -110,7 +116,7 @@ extension ClassHaveTypeNameMatchingShouldRules on ClassShouldBuilder {
 HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('have type name matching ${pattern.pattern}', (item, project) {
+  return HeimdallCondition('have type name matching ${pattern.displayPattern}', (item, project) {
     final matches = pattern.hasMatch(item.name);
     final location = matches ? item.sourceLocationAt(item.node.nameOffset) : null;
     final findings = [
@@ -119,13 +125,13 @@ HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeNameMatching(
           filePath: item.sourcePath,
           line: location.line,
           column: location.column,
-          message: '${item.name} matches ${pattern.pattern}',
+          message: '${item.name} matches ${pattern.displayPattern}',
         )
       else
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.name} should match ${pattern.pattern}',
+          message: '${item.name} should match ${pattern.displayPattern}',
         ),
     ];
     return HeimdallFindings(
@@ -139,7 +145,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeNameMatching(
 HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeNameMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('not have type name matching ${pattern.pattern}', (item, project) {
+  return HeimdallCondition('not have type name matching ${pattern.displayPattern}', (item, project) {
     final matches = pattern.hasMatch(item.name);
     final location = matches ? item.sourceLocationAt(item.node.nameOffset) : null;
     final findings = [
@@ -148,7 +154,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeNameMatching(
           filePath: item.sourcePath,
           line: location.line,
           column: location.column,
-          message: '${item.name} has prohibited type name matching ${pattern.pattern}',
+          message: '${item.name} has prohibited type name matching ${pattern.displayPattern}',
         ),
     ];
 

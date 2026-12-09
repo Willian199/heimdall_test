@@ -13,7 +13,7 @@ extension MemberCallConstructorTypeNameMatchingPredicateRules on MemberPredicate
   MemberPredicateBuilder notCallConstructorTypeNameMatching(RegExp pattern) {
     return satisfy(
       HeimdallPredicate(
-        'not call constructor type name matching ${pattern.pattern}',
+        'not call constructor type name matching ${pattern.displayPattern}',
         (item, project) => !_memberCallsConstructorTypeName(item, pattern, project),
       ),
     );
@@ -25,7 +25,7 @@ extension MemberCallConstructorTypeNameMatchingPredicateRules on MemberPredicate
     return satisfy(
       HeimdallPredicate.allOf(
         valueList.map(_callConstructorTypeNameMatchingPredicate),
-        description: 'call constructor type name matching all of ${valueList.join(', ')}',
+        description: 'call constructor type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -36,7 +36,7 @@ extension MemberCallConstructorTypeNameMatchingPredicateRules on MemberPredicate
     return satisfy(
       HeimdallPredicate.anyOf(
         valueList.map(_callConstructorTypeNameMatchingPredicate),
-        description: 'call constructor type name matching any of ${valueList.join(', ')}',
+        description: 'call constructor type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -47,7 +47,7 @@ extension MemberCallConstructorTypeNameMatchingPredicateRules on MemberPredicate
     return satisfy(
       HeimdallPredicate.noneOf(
         valueList.map(_callConstructorTypeNameMatchingPredicate),
-        description: 'call constructor type name matching none of ${valueList.join(', ')}',
+        description: 'call constructor type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -64,7 +64,7 @@ extension MemberCallConstructorTypeNameMatchingShouldRules on MemberShouldBuilde
   HeimdallRule<HeimdallMember> notCallConstructorTypeNameMatching(RegExp pattern) {
     return satisfy(
       prohibitedMemberCondition(
-        'call constructor type name matching ${pattern.pattern}',
+        'call constructor type name matching ${pattern.displayPattern}',
         (item, project) => _memberCallsConstructorTypeName(item, pattern, project),
       ),
     );
@@ -76,7 +76,7 @@ extension MemberCallConstructorTypeNameMatchingShouldRules on MemberShouldBuilde
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(_callConstructorTypeNameMatchingCondition),
-        description: 'call constructor type name matching all of ${valueList.join(', ')}',
+        description: 'call constructor type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -87,7 +87,7 @@ extension MemberCallConstructorTypeNameMatchingShouldRules on MemberShouldBuilde
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(_callConstructorTypeNameMatchingCondition),
-        description: 'call constructor type name matching any of ${valueList.join(', ')}',
+        description: 'call constructor type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -98,20 +98,20 @@ extension MemberCallConstructorTypeNameMatchingShouldRules on MemberShouldBuilde
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(_callConstructorTypeNameMatchingCondition),
-        description: 'call constructor type name matching none of ${valueList.join(', ')}',
+        description: 'call constructor type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
 }
 
 HeimdallCondition<HeimdallMember> _callConstructorTypeNameMatchingCondition(RegExp pattern) {
-  return HeimdallCondition('call constructor type name matching $pattern', (item, project) {
+  return HeimdallCondition('call constructor type name matching ${pattern.displayPattern}', (item, project) {
     final call = item.node.constructorCallWhere(project, (typeName) => pattern.hasMatch(typeName));
     final passed = call != null;
     final offset = switch (call) {
       InstanceCreationExpression(:final constructorName) => constructorName.type.offset,
       MethodInvocation(:final methodName) => methodName.offset,
-      _ => item.node.offset,
+      _ => item.node.codeOffset,
     };
     final location = item.sourceLocationAt(offset);
     return HeimdallFindings(
@@ -123,8 +123,8 @@ HeimdallCondition<HeimdallMember> _callConstructorTypeNameMatchingCondition(RegE
           line: location.line,
           column: location.column,
           message: passed
-              ? '${item.ownerName}.${item.name} calls constructor type name matching ${pattern.pattern}'
-              : '${item.ownerName}.${item.name} should call constructor type name matching ${pattern.pattern}',
+              ? '${item.ownerName}.${item.name} calls constructor type name matching ${pattern.displayPattern}'
+              : '${item.ownerName}.${item.name} should call constructor type name matching ${pattern.displayPattern}',
         ),
       ],
     );
@@ -137,7 +137,7 @@ bool _memberCallsConstructorTypeName(HeimdallMember item, RegExp pattern, Heimda
 
 HeimdallPredicate<HeimdallMember> _callConstructorTypeNameMatchingPredicate(RegExp pattern) {
   return HeimdallPredicate(
-    'call constructor type name matching ${pattern.pattern}',
+    'call constructor type name matching ${pattern.displayPattern}',
     (item, project) => _memberCallsConstructorTypeName(item, pattern, project),
   );
 }

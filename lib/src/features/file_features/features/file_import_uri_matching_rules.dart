@@ -12,7 +12,7 @@ extension FileImportUriMatchingPredicateRules on FilePredicateBuilder {
   FilePredicateBuilder notImportUriMatching(RegExp pattern) {
     return satisfy(
       HeimdallPredicate(
-        'not import URI matching ${pattern.pattern}',
+        'not import URI matching ${pattern.displayPattern}',
         (item, _) => !item.importDirectives.any(
           (directive) => directive.targetUris.any(pattern.hasMatch),
         ),
@@ -26,7 +26,7 @@ extension FileImportUriMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_fileImportsUriMatching),
-        description: 'import all URIs matching ${patternList.join(', ')}',
+        description: 'import all URIs matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -37,7 +37,7 @@ extension FileImportUriMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_fileImportsUriMatching),
-        description: 'import any URI matching ${patternList.join(', ')}',
+        description: 'import any URI matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -48,7 +48,7 @@ extension FileImportUriMatchingPredicateRules on FilePredicateBuilder {
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_fileImportsUriMatching),
-        description: 'import no URI matching ${patternList.join(', ')}',
+        description: 'import no URI matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -64,13 +64,13 @@ extension FileImportUriMatchingShouldRules on FileShouldBuilder {
   /// Requires matching files to not import a URI matching [pattern].
   HeimdallRule<HeimdallSourceFile> notImportUriMatching(RegExp pattern) {
     return satisfy(
-      HeimdallCondition('not import URI matching ${pattern.pattern}', (item, _) {
+      HeimdallCondition('not import URI matching ${pattern.displayPattern}', (item, _) {
         final findings = item.importDirectives
             .where((directive) => directive.targetUris.any(pattern.hasMatch))
             .map(
               (directive) => item.nodeFinding(
                 directive,
-                'imports forbidden URI matching ${pattern.pattern}',
+                'imports forbidden URI matching ${pattern.displayPattern}',
                 offset: directive.matchingUris(pattern.hasMatch).first.offset,
               ),
             )
@@ -93,7 +93,7 @@ extension FileImportUriMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_fileShouldImportUriMatching),
-        description: 'import all URIs matching ${patternList.join(', ')}',
+        description: 'import all URIs matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -106,7 +106,7 @@ extension FileImportUriMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_fileShouldImportUriMatching),
-        description: 'import any URI matching ${patternList.join(', ')}',
+        description: 'import any URI matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -119,7 +119,7 @@ extension FileImportUriMatchingShouldRules on FileShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_fileShouldImportUriMatching),
-        description: 'import no URI matching ${patternList.join(', ')}',
+        description: 'import no URI matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -129,7 +129,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileImportsUriMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'import URI matching ${pattern.pattern}',
+    'import URI matching ${pattern.displayPattern}',
     (item, _) => item.importDirectives.any(
       (directive) => directive.targetUris.any(pattern.hasMatch),
     ),
@@ -139,7 +139,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileImportsUriMatching(
 HeimdallCondition<HeimdallSourceFile> _fileShouldImportUriMatching(
   RegExp pattern,
 ) {
-  return HeimdallCondition('import URI matching ${pattern.pattern}', (item, _) {
+  return HeimdallCondition('import URI matching ${pattern.displayPattern}', (item, _) {
     final matchingDirectives = item.importDirectives.where((directive) => directive.targetUris.any(pattern.hasMatch)).toList();
     final findings = <HeimdallValidationInfo>[];
     if (matchingDirectives.isNotEmpty) {
@@ -147,7 +147,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldImportUriMatching(
       findings.add(
         item.nodeFinding(
           matchingDirective,
-          'imports URI matching ${pattern.pattern}',
+          'imports URI matching ${pattern.displayPattern}',
           offset: matchingDirective.matchingUris(pattern.hasMatch).first.offset,
         ),
       );
@@ -155,7 +155,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldImportUriMatching(
       findings.add(
         HeimdallValidationInfo(
           filePath: item.absolutePath,
-          message: 'does not import a URI matching ${pattern.pattern}',
+          message: 'does not import a URI matching ${pattern.displayPattern}',
         ),
       );
     }

@@ -22,7 +22,7 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
     return satisfy(
       HeimdallPredicate.allOf(
         patternList.map(_targetTypeNameMatches).map(classDependsOnTarget),
-        description: 'depend on all classes with type name matching ${patternList.join(', ')}',
+        description: 'depend on all classes with type name matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -35,7 +35,7 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
     return satisfy(
       HeimdallPredicate.anyOf(
         patternList.map(_targetTypeNameMatches).map(classDependsOnTarget),
-        description: 'depend on any class with type name matching ${patternList.join(', ')}',
+        description: 'depend on any class with type name matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -48,7 +48,7 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
     return satisfy(
       HeimdallPredicate.noneOf(
         patternList.map(_targetTypeNameMatches).map(classDependsOnTarget),
-        description: 'depend on no class with type name matching ${patternList.join(', ')}',
+        description: 'depend on no class with type name matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -78,7 +78,7 @@ extension ClassDependOnClassesThatTypeNameMatchingShouldRules on ClassShouldBuil
     return satisfy(
       HeimdallCondition.allOf(
         patternList.map(_targetTypeNameMatches).map(_classShouldDependOnTarget),
-        description: 'depend on all classes with type name matching ${patternList.join(', ')}',
+        description: 'depend on all classes with type name matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -91,7 +91,7 @@ extension ClassDependOnClassesThatTypeNameMatchingShouldRules on ClassShouldBuil
     return satisfy(
       HeimdallCondition.anyOf(
         patternList.map(_targetTypeNameMatches).map(_classShouldDependOnTarget),
-        description: 'depend on any class with type name matching ${patternList.join(', ')}',
+        description: 'depend on any class with type name matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -104,7 +104,7 @@ extension ClassDependOnClassesThatTypeNameMatchingShouldRules on ClassShouldBuil
     return satisfy(
       HeimdallCondition.noneOf(
         patternList.map(_targetTypeNameMatches).map(_classShouldDependOnTarget),
-        description: 'depend on no class with type name matching ${patternList.join(', ')}',
+        description: 'depend on no class with type name matching ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -171,7 +171,7 @@ HeimdallPredicate<HeimdallDeclaration> _targetTypeNameMatches(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
-    'matches ${pattern.pattern}',
+    'matches ${pattern.displayPattern}',
     (item, project) => pattern.hasMatch(item.name),
   );
 }

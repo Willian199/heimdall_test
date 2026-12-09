@@ -41,7 +41,7 @@ final class HeimdallMember {
   int get line => location.lineNumber;
 
   /// Analyzer source location where the member starts.
-  CharacterLocation get location => declaration.file.lineInfo.getLocation(variable?.name.offset ?? node.offset);
+  CharacterLocation get location => declaration.file.lineInfo.getLocation(variable?.name.offset ?? node.codeOffset);
 
   /// Source location for [sourceOffset] inside the member file.
   /// [sourceOffset] is zero-based within the whole file, not relative to this
@@ -133,7 +133,7 @@ extension HeimdallMemberSyntax on ClassMember {
   String get name => syntaxName;
 
   /// Location of this member in its compilation unit.
-  CharacterLocation get location => (root as CompilationUnit).lineInfo.getLocation(offset);
+  CharacterLocation get location => (root as CompilationUnit).lineInfo.getLocation(codeOffset);
 
   /// One-based source line.
   int get line => location.lineNumber;

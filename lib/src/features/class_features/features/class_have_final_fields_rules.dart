@@ -181,7 +181,7 @@ HeimdallPredicate<HeimdallDeclaration> _classHasOnlyFinalFields() {
 HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveOnlyFinalFields() {
   return HeimdallPredicate(
     'not have only final fields',
-    (item, project) {
+    (item, _) {
       final fields = item.fields;
       return fields.isEmpty || fields.any((member) => !member.isFinal);
     },

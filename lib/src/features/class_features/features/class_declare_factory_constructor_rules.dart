@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/constructor_rule.dart';
 
 /// Predicate-side DSL for factory constructor rules.
 extension ClassDeclareFactoryConstructorPredicateRules on ClassPredicateBuilder {
@@ -6,17 +7,12 @@ extension ClassDeclareFactoryConstructorPredicateRules on ClassPredicateBuilder 
   ///
   /// Defaults to `new`, the unnamed default constructor.
   ClassPredicateBuilder declareFactoryConstructor({String name = 'new'}) {
-    return satisfy(_classDeclaresFactoryConstructor(name: name));
+    return satisfy(ConstructorRule.factory(name).classPredicate());
   }
 
   /// Selects classes that do not declare a `factory` constructor named [name].
   ClassPredicateBuilder notDeclareFactoryConstructor({String name = 'new'}) {
-    return satisfy(
-      HeimdallPredicate(
-        'not declare factory constructor $name',
-        (item, project) => !_declaresFactoryConstructor(item, name),
-      ),
-    );
+    return satisfy(ConstructorRule.factory(name).classPredicate(prohibited: true));
   }
 
   /// Selects classes that declare every `factory` constructor in [names].
@@ -24,7 +20,7 @@ extension ClassDeclareFactoryConstructorPredicateRules on ClassPredicateBuilder 
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallPredicate.allOf(
-        nameList.map((name) => _classDeclaresFactoryConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.factory(name).classPredicate()),
         description: 'declare all factory constructors ${nameList.join(', ')}',
       ),
     );
@@ -35,7 +31,7 @@ extension ClassDeclareFactoryConstructorPredicateRules on ClassPredicateBuilder 
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallPredicate.anyOf(
-        nameList.map((name) => _classDeclaresFactoryConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.factory(name).classPredicate()),
         description: 'declare any factory constructor ${nameList.join(', ')}',
       ),
     );
@@ -46,7 +42,7 @@ extension ClassDeclareFactoryConstructorPredicateRules on ClassPredicateBuilder 
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallPredicate.noneOf(
-        nameList.map((name) => _classDeclaresFactoryConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.factory(name).classPredicate()),
         description: 'declare no factory constructors ${nameList.join(', ')}',
       ),
     );
@@ -61,14 +57,14 @@ extension ClassDeclareFactoryConstructorShouldRules on ClassShouldBuilder {
   HeimdallRule<HeimdallDeclaration> declareFactoryConstructor({
     String name = 'new',
   }) {
-    return satisfy(_classShouldDeclareFactoryConstructor(name: name));
+    return satisfy(ConstructorRule.factory(name).classCondition());
   }
 
   /// Requires matching classes to not declare a `factory` constructor named [name].
   HeimdallRule<HeimdallDeclaration> notDeclareFactoryConstructor({
     String name = 'new',
   }) {
-    return satisfy(_classShouldNotDeclareFactoryConstructor(name: name));
+    return satisfy(ConstructorRule.factory(name).classCondition(prohibited: true));
   }
 
   /// Requires matching classes to declare every `factory` constructor in [names].
@@ -78,7 +74,7 @@ extension ClassDeclareFactoryConstructorShouldRules on ClassShouldBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.allOf(
-        nameList.map((name) => _classShouldDeclareFactoryConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.factory(name).classCondition()),
         description: 'declare all factory constructors ${nameList.join(', ')}',
       ),
     );
@@ -91,7 +87,7 @@ extension ClassDeclareFactoryConstructorShouldRules on ClassShouldBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.anyOf(
-        nameList.map((name) => _classShouldDeclareFactoryConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.factory(name).classCondition()),
         description: 'declare any factory constructor ${nameList.join(', ')}',
       ),
     );
@@ -104,79 +100,9 @@ extension ClassDeclareFactoryConstructorShouldRules on ClassShouldBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.noneOf(
-        nameList.map((name) => _classShouldDeclareFactoryConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.factory(name).classCondition()),
         description: 'declare no factory constructors ${nameList.join(', ')}',
       ),
     );
   }
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldDeclareFactoryConstructor({
-  String name = 'new',
-}) {
-  return HeimdallCondition('declare factory constructor $name', (item, project) {
-    final findings = _declaresFactoryConstructor(item, name)
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} does not declare factory constructor $name',
-            ),
-          ];
-
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotDeclareFactoryConstructor({
-  String name = 'new',
-}) {
-  return HeimdallCondition('not declare factory constructor $name', (item, project) {
-    final findings = _matchingFactoryConstructors(item, name).map(
-      (constructor) {
-        final location = constructor.nameLocation;
-        return HeimdallValidationInfo(
-          filePath: item.sourcePath,
-          line: location.line,
-          column: location.column,
-          message: '${item.name} declares prohibited factory constructor $name',
-        );
-      },
-    ).toList();
-
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallPredicate<HeimdallDeclaration> _classDeclaresFactoryConstructor({
-  String name = 'new',
-}) {
-  return HeimdallPredicate(
-    'declare factory constructor $name',
-    (item, project) => _declaresFactoryConstructor(item, name),
-  );
-}
-
-bool _declaresFactoryConstructor(HeimdallDeclaration item, String name) {
-  return item.constructors.any(
-    (constructor) => constructor.isFactory && (constructor as ClassMember).name == name,
-  );
-}
-
-Iterable<ConstructorDeclaration> _matchingFactoryConstructors(
-  HeimdallDeclaration item,
-  String name,
-) {
-  return item.constructors.where(
-    (constructor) => constructor.isFactory && (constructor as ClassMember).name == name,
-  );
 }

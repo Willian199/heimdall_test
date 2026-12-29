@@ -1,0 +1,8 @@
+{
+  "configVersion": 2,
+  "packages": [
+    {"name":"type_resolution_app","rootUri":"../","packageUri":"lib/","languageVersion":"3.11"},
+    {"name":"bloc","rootUri":"../../vendor/bloc/","packageUri":"lib/","languageVersion":"2.14"},
+    {"name":"type_reference","rootUri":"../../reference/","packageUri":"lib/","languageVersion":"3.11"}
+  ]
+}

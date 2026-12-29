@@ -108,7 +108,7 @@ void main() {
           .that()
           .haveTypeName('UserRepository')
           .and()
-          .areAssignableTo('RootA')
+          .areAssignableTo('a.RootA')
           .should()
           .haveTypeName('UserRepository')
           .check(project);
@@ -116,7 +116,7 @@ void main() {
           .that()
           .haveTypeName('UserRepository')
           .and()
-          .areAssignableTo('RootB')
+          .areAssignableTo('b.RootB')
           .should()
           .haveTypeName('UserRepository')
           .check(project);
@@ -130,7 +130,7 @@ void main() {
           .that()
           .haveTypeName('AliasRepository')
           .and()
-          .areAssignableTo('RootA')
+          .areAssignableTo('a.RootA')
           .should()
           .haveTypeName('AliasRepository')
           .check(project);
@@ -138,7 +138,7 @@ void main() {
           .that()
           .haveTypeName('AliasRepository')
           .and()
-          .areAssignableTo('RootB')
+          .areAssignableTo('b.RootB')
           .should()
           .haveTypeName('AliasRepository')
           .check(project);
@@ -215,7 +215,7 @@ void main() {
       expect(conditionalImport.targetUri, 'service_stub.dart');
       expect(conditionalImport.conditionalTargetUris, ['../b/service_io.dart']);
       expect(
-        project.dependencyOf(conditionalImport).targetFiles.map((file) => file.relativePath),
+        project.resolveDirective(conditionalImport).targetFiles.map((file) => file.relativePath),
         containsAll([
           'lib/src/features/a/service_stub.dart',
           'lib/src/features/b/service_io.dart',
@@ -223,7 +223,7 @@ void main() {
       );
       expect(
         project
-            .dependencyOf(conditionalImport)
+            .resolveDirective(conditionalImport)
             .resolvedTargets
             .singleWhere(
               (target) => target.file.relativePath.endsWith('service_io.dart'),

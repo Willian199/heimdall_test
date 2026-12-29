@@ -1,7 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatHaveMixinStartingWithPredicateRules on MemberPredicateBuilder {
@@ -58,7 +57,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
 
   /// Requires members not to satisfy `beDeclaredInClassesThatApplyMixinTypeNameStartingWith`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatApplyMixinTypeNameStartingWith(String prefix) {
-    return satisfy(_memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameStartingWith(prefix));
+    return notBeDeclaredInClassesThat(classMixesInTypeNameStartingWith(prefix));
   }
 
   /// Requires members to be declared in classes that mixin type name starting with any value in [prefixes].
@@ -78,7 +77,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(classMixesInTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'mixin type name starting with all of ${valueList.join(', ')}',
+        description: 'be declared in classes that mix in a type with name starting with all of ${valueList.join(', ')}',
       ),
     );
   }
@@ -89,24 +88,16 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(classMixesInTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'mixin type name starting with none of ${valueList.join(', ')}',
+        description: 'be declared in classes that mix in a type with name starting with none of ${valueList.join(', ')}',
       ),
     );
   }
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatHaveMixinTypeNameStartingWith(String prefix) {
-  final classPredicate = classMixesInTypeNameStartingWith(prefix);
-  return prohibitedMemberCondition(
-    'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
-  );
 }
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameStartingWith(String prefix) {
   final classPredicate = classMixesInTypeNameStartingWith(prefix);
   return HeimdallPredicate(
     'not be declared in classes that have mixin type name starting with $prefix',
-    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => !classPredicate.test(item.owner, project),
   );
 }

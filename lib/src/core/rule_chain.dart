@@ -6,21 +6,28 @@ import 'package:meta/meta.dart';
 @internal
 final class PredicateChain<T> with _RuleChainOperator {
   /// Starts with the rule family's default selection.
-  PredicateChain(this._all) : predicate = _all;
+  PredicateChain(this._all);
 
   final HeimdallPredicate<T> _all;
 
-  /// Selection accumulated so far.
-  HeimdallPredicate<T> predicate;
+  HeimdallPredicate<T>? _predicate;
+
+  /// The default applies only when no explicit predicate has been added.
+  HeimdallPredicate<T> get predicate => _predicate ?? _all;
 
   /// Adds a predicate and consumes the pending operator and negation.
   void add(HeimdallPredicate<T> predicate) {
     final effective = _negated ? predicate.not() : predicate;
-    if (this.predicate == _all && !_isOr) {
-      this.predicate = effective;
+    final current = _predicate;
+
+    if (current == null) {
+      _predicate = effective;
+    } else if (_isOr) {
+      _predicate = current.or(effective);
     } else {
-      this.predicate = _isOr ? this.predicate.or(effective) : this.predicate.and(effective);
+      _predicate = current.and(effective);
     }
+
     reset();
   }
 }
@@ -42,11 +49,15 @@ final class ConditionChain<T> with _RuleChainOperator {
   void add(HeimdallCondition<T> condition) {
     final effective = _negated ? condition.not() : condition;
     final current = _condition;
-    _condition = current == null
-        ? effective
-        : _isOr
-        ? current.or(effective)
-        : current.and(effective);
+
+    if (current == null) {
+      _condition = effective;
+    } else if (_isOr) {
+      _condition = current.or(effective);
+    } else {
+      _condition = current.and(effective);
+    }
+
     reset();
   }
 }

@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/helpers/syntax_condition.dart';
-import 'package:heimdall_test/src/util/analysis/executable_syntax_queries.dart';
 
 /// Predicate-side call constructor rules.
 extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder {
@@ -251,7 +250,7 @@ HeimdallPredicate<HeimdallSourceFile> _matches(
   bool strictNullability = false,
   bool prohibited = false,
 }) {
-  final match = invocationMatcher(
+  final match = ExecutableSyntaxProcessor.invocationMatcher(
     typeName,
     constructor: true,
     constructorName: constructorName,
@@ -262,7 +261,8 @@ HeimdallPredicate<HeimdallSourceFile> _matches(
   );
   return HeimdallPredicate(
     '${prohibited ? 'not ' : ''}call constructor $typeName.$constructorName with arguments $positionalArguments $namedArguments (exact: $exactArguments)',
-    (item, project) => prohibited ? !hasSyntaxMatch(item, project, match) : hasSyntaxMatch(item, project, match),
+    (item, project) =>
+        prohibited ? !ExecutableSyntaxProcessor.hasSyntaxMatch(item, project, match) : ExecutableSyntaxProcessor.hasSyntaxMatch(item, project, match),
   );
 }
 
@@ -275,7 +275,7 @@ HeimdallCondition<HeimdallSourceFile> _requires(
   bool strictNullability = false,
   bool prohibited = false,
 }) {
-  final match = invocationMatcher(
+  final match = ExecutableSyntaxProcessor.invocationMatcher(
     typeName,
     constructor: true,
     constructorName: constructorName,

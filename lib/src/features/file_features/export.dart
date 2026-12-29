@@ -30,6 +30,7 @@ export 'features/file_library_structure_rules.dart';
 export 'features/file_parse_error_rules.dart';
 export 'features/file_part_directive_rules.dart';
 export 'features/file_public_class_file_name_rules.dart';
+export 'features/file_receive_parameter_assignable_to_rules.dart';
 export 'features/file_receive_parameter_rules.dart';
 export 'features/file_receive_parameter_type_name_rules.dart';
 export 'features/file_reside_in_path_rules.dart';

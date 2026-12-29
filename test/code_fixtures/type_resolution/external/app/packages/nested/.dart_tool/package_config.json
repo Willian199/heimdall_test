@@ -1,0 +1,7 @@
+{
+  "configVersion": 2,
+  "packages": [
+    {"name":"nested_type_app","rootUri":"../","packageUri":"lib/","languageVersion":"3.11"},
+    {"name":"type_reference","rootUri":"../../../../alternative/","packageUri":"lib/","languageVersion":"3.11"}
+  ]
+}

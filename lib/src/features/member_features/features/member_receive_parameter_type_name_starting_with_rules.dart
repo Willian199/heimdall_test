@@ -4,7 +4,7 @@ import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
@@ -24,7 +24,7 @@ extension MemberReceiveParameterTypeNameStartingWithPredicateRules on MemberPred
   /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
   /// true to include nullability throughout the type in the comparison.
   MemberPredicateBuilder notReceiveParameterTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
-    return satisfy(_memberDoesNotReceiveParameterTypeNameStartingWith(prefix, strictNullability: strictNullability));
+    return satisfy(negativeMemberPredicate(_memberParameterTypeNameStartsWith(prefix, strictNullability: strictNullability)));
   }
 
   /// Selects executable members that receive a parameter type name starting with any value in [prefixes].
@@ -85,7 +85,7 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
   /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
   /// true to include nullability throughout the type in the comparison.
   HeimdallRule<HeimdallMember> notReceiveParameterTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
-    return satisfy(_memberShouldNotReceiveParameterTypeNameStartingWith(prefix, strictNullability: strictNullability));
+    return satisfy(_memberShouldReceiveParameterTypeNameStartingWith(prefix, strictNullability: strictNullability, prohibited: true));
   }
 
   /// Requires executable members to receive a parameter type name starting with any value in [prefixes].
@@ -132,49 +132,19 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
 }
 
 HeimdallPredicate<HeimdallMember> _memberParameterTypeNameStartsWith(String prefix, {bool strictNullability = false}) {
+  final expected = prefix.forTypeNameComparison(strictNullability: strictNullability);
   return HeimdallPredicate(
     'receive parameter type name starting with $prefix',
     (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
       project,
-      (typeName) => typeName
-          .forTypeNameComparison(strictNullability: strictNullability)
-          .startsWith(prefix.forTypeNameComparison(strictNullability: strictNullability)),
+      (typeName) => typeName.forTypeNameComparison(strictNullability: strictNullability).startsWith(expected),
+      model: item,
     ),
   );
 }
 
-HeimdallPredicate<HeimdallMember> _memberDoesNotReceiveParameterTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
-  return HeimdallPredicate(
-    'not receive parameter type name starting with $prefix',
-    (item, project) => !item.node.receivesResolvedParameterTypeNameWhere(
-      project,
-      (typeName) => typeName
-          .forTypeNameComparison(strictNullability: strictNullability)
-          .startsWith(prefix.forTypeNameComparison(strictNullability: strictNullability)),
-    ),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
-  return memberCondition(
-    'receive parameter type name starting with $prefix',
-    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-      project,
-      (typeName) => typeName
-          .forTypeNameComparison(strictNullability: strictNullability)
-          .startsWith(prefix.forTypeNameComparison(strictNullability: strictNullability)),
-    ),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotReceiveParameterTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
-  return prohibitedMemberCondition(
-    'receive parameter type name starting with $prefix',
-    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-      project,
-      (typeName) => typeName
-          .forTypeNameComparison(strictNullability: strictNullability)
-          .startsWith(prefix.forTypeNameComparison(strictNullability: strictNullability)),
-    ),
-  );
-}
+HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameStartingWith(
+  String prefix, {
+  required bool strictNullability,
+  bool prohibited = false,
+}) => memberPredicateCondition(_memberParameterTypeNameStartsWith(prefix, strictNullability: strictNullability), prohibited: prohibited);

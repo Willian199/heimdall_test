@@ -1,20 +1,16 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/constructor_rule.dart';
 
 /// Predicate-side DSL for declared constructor rules.
 extension ClassDeclareConstructorPredicateRules on ClassPredicateBuilder {
   /// Selects classes that declare a constructor named [name].
   ClassPredicateBuilder declareConstructor({String name = 'new'}) {
-    return satisfy(_classDeclaresConstructor(name: name));
+    return satisfy(ConstructorRule.named(name).classPredicate());
   }
 
   /// Selects classes that do not declare a constructor named [name].
   ClassPredicateBuilder notDeclareConstructor({String name = 'new'}) {
-    return satisfy(
-      HeimdallPredicate(
-        'not declare constructor $name',
-        (item, project) => !_declaresConstructor(item, name),
-      ),
-    );
+    return satisfy(ConstructorRule.named(name).classPredicate(prohibited: true));
   }
 
   /// Selects classes that declare every constructor in [names].
@@ -22,7 +18,7 @@ extension ClassDeclareConstructorPredicateRules on ClassPredicateBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallPredicate.allOf(
-        nameList.map((name) => _classDeclaresConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.named(name).classPredicate()),
         description: 'declare all constructors ${nameList.join(', ')}',
       ),
     );
@@ -33,7 +29,7 @@ extension ClassDeclareConstructorPredicateRules on ClassPredicateBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallPredicate.anyOf(
-        nameList.map((name) => _classDeclaresConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.named(name).classPredicate()),
         description: 'declare any constructor ${nameList.join(', ')}',
       ),
     );
@@ -44,7 +40,7 @@ extension ClassDeclareConstructorPredicateRules on ClassPredicateBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallPredicate.noneOf(
-        nameList.map((name) => _classDeclaresConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.named(name).classPredicate()),
         description: 'declare no constructors ${nameList.join(', ')}',
       ),
     );
@@ -57,14 +53,14 @@ extension ClassDeclareConstructorShouldRules on ClassShouldBuilder {
   HeimdallRule<HeimdallDeclaration> declareConstructor({
     String name = 'new',
   }) {
-    return satisfy(_classShouldDeclareConstructor(name: name));
+    return satisfy(ConstructorRule.named(name).classCondition());
   }
 
   /// Requires matching classes to not declare a constructor named [name].
   HeimdallRule<HeimdallDeclaration> notDeclareConstructor({
     String name = 'new',
   }) {
-    return satisfy(_classShouldNotDeclareConstructor(name: name));
+    return satisfy(ConstructorRule.named(name).classCondition(prohibited: true));
   }
 
   /// Requires matching classes to declare every constructor in [names].
@@ -74,7 +70,7 @@ extension ClassDeclareConstructorShouldRules on ClassShouldBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.allOf(
-        nameList.map((name) => _classShouldDeclareConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.named(name).classCondition()),
         description: 'declare all constructors ${nameList.join(', ')}',
       ),
     );
@@ -87,7 +83,7 @@ extension ClassDeclareConstructorShouldRules on ClassShouldBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.anyOf(
-        nameList.map((name) => _classShouldDeclareConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.named(name).classCondition()),
         description: 'declare any constructor ${nameList.join(', ')}',
       ),
     );
@@ -100,84 +96,9 @@ extension ClassDeclareConstructorShouldRules on ClassShouldBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.noneOf(
-        nameList.map((name) => _classShouldDeclareConstructor(name: name)),
+        nameList.map((name) => ConstructorRule.named(name).classCondition()),
         description: 'declare no constructors ${nameList.join(', ')}',
       ),
     );
   }
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldDeclareConstructor({
-  String name = 'new',
-}) {
-  return HeimdallCondition('declare constructor $name', (item, project) {
-    final findings = _declaresConstructor(item, name)
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} does not declare constructor $name',
-            ),
-          ];
-
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotDeclareConstructor({
-  String name = 'new',
-}) {
-  return HeimdallCondition('not declare constructor $name', (item, project) {
-    final findings = _matchingConstructors(item, name).map(
-      (constructor) {
-        final location = constructor.nameLocation;
-        return HeimdallValidationInfo(
-          filePath: item.sourcePath,
-          line: location.line,
-          column: location.column,
-          message: '${item.name} declares prohibited constructor $name',
-        );
-      },
-    ).toList();
-
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallPredicate<HeimdallDeclaration> _classDeclaresConstructor({
-  String name = 'new',
-}) {
-  return HeimdallPredicate(
-    'declare constructor $name',
-    (item, project) => _declaresConstructor(item, name),
-  );
-}
-
-bool _declaresConstructor(HeimdallDeclaration item, String name) {
-  if (item.node is ExtensionTypeDeclaration &&
-      ((item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.constructorName?.name.lexeme ?? 'new') == name) {
-    return true;
-  }
-
-  return item.constructors.any(
-    (constructor) => (constructor as ClassMember).name == name,
-  );
-}
-
-Iterable<ConstructorDeclaration> _matchingConstructors(
-  HeimdallDeclaration item,
-  String name,
-) {
-  return item.constructors.where(
-    (constructor) => (constructor as ClassMember).name == name,
-  );
 }

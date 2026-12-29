@@ -1,7 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatExtendsStartingWithPredicateRules on MemberPredicateBuilder {
@@ -58,7 +57,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
 
   /// Requires members not to satisfy `beDeclaredInClassesThatExtendTypeNameStartingWith`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
-    return satisfy(_memberShouldNotBeDeclaredInClassesThatExtendTypeNameStartingWith(prefix));
+    return notBeDeclaredInClassesThat(classExtendsTypeNameStartingWith(prefix));
   }
 
   /// Requires members to be declared in classes that extend type name starting with any value in [prefixes].
@@ -78,7 +77,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(classExtendsTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'extend type name starting with all of ${valueList.join(', ')}',
+        description: 'be declared in classes that extend type name starting with all of ${valueList.join(', ')}',
       ),
     );
   }
@@ -89,24 +88,16 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(classExtendsTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'extend type name starting with none of ${valueList.join(', ')}',
+        description: 'be declared in classes that extend type name starting with none of ${valueList.join(', ')}',
       ),
     );
   }
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
-  final classPredicate = classExtendsTypeNameStartingWith(prefix);
-  return prohibitedMemberCondition(
-    'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
-  );
 }
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatExtendTypeNameStartingWith(String prefix) {
   final classPredicate = classExtendsTypeNameStartingWith(prefix);
   return HeimdallPredicate(
     'not be declared in classes that extend type name starting with $prefix',
-    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => !classPredicate.test(item.owner, project),
   );
 }

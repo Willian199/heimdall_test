@@ -148,6 +148,23 @@ void main() {
     expect(() => method('other').should().containExpression(''), throwsArgumentError);
   });
 
+  test('expression matching requires the complete token sequence', () {
+    final arithmetic = project.members.singleWhere((member) => member.name == 'arithmetic');
+    final expression = arithmetic.executableExpressions.whereType<BinaryExpression>().single;
+
+    for (final source in ['first + second', 'first /* ignored comment */ + second']) {
+      final matches = ExecutableSyntaxProcessor.expressionMatcher(source);
+
+      expect(matches(expression, project), isTrue, reason: source);
+    }
+
+    for (final source in ['first', 'first + second + 0', 'first - second', 'firstSecond']) {
+      final matches = ExecutableSyntaxProcessor.expressionMatcher(source);
+
+      expect(matches(expression, project), isFalse, reason: source);
+    }
+  });
+
   test('member syntax includes initializers and parameter defaults', () {
     field('initialized').should().callConstructorWithArguments('Container', exactArguments: true).check(project).assertNoFindings();
     Heimdall.constructors()
@@ -296,7 +313,7 @@ void main() {
   test('imported compilation units are parsed but not semantically resolved', () {
     final source = project.files.singleWhere((file) => file.relativePath.endsWith('sample.dart'));
     expect(source.unit, isNotNull);
-    expect(identical(source.unit!.declarations.first, source.declarations.first), isTrue);
+    expect(identical(source.unit.declarations.first, source.declarations.first), isTrue);
     expect(source.isResolved, isFalse);
     expect(source.analysisDiagnostics, isEmpty);
     expect(project.analysisDiagnosticCount, 0);

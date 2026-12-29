@@ -1,8 +1,10 @@
 import 'package:analyzer/dart/element/element.dart';
-import 'package:collection/collection.dart';
 import 'package:heimdall_test/src/core.dart';
+import 'package:heimdall_test/src/util/analysis/namespace_visibility.dart';
+import 'package:meta/meta.dart';
 
 /// Internal association between a visible name and its original declaration.
+@immutable
 final class DeclarationSymbol {
   const DeclarationSymbol._(this.declaration, this.name, this.kind, this.element);
 
@@ -18,7 +20,30 @@ final class DeclarationSymbol {
   /// Semantic element when the caller supplied a resolved AST.
   final Element? element;
 
+  /// Whether this declaration introduces a setter in its defining library.
+  /// A late final variable without an initializer has a write-once setter.
+  bool get declaresSetter {
+    if (kind == DeclarationSymbolKind.setter) {
+      return true;
+    }
+    if (kind != DeclarationSymbolKind.variable) {
+      return false;
+    }
+    final node = declaration.node as TopLevelVariableDeclaration;
+    return !node.variables.isFinal && !node.variables.isConst ||
+        node.variables.lateKeyword != null &&
+            node.variables.isFinal &&
+            node.variables.variables.any((variable) => variable.name.lexeme == name && variable.initializer == null);
+  }
+
   bool get _isPublic => !name.startsWith('_') && !name.startsWith('<');
+
+  @override
+  bool operator ==(Object other) =>
+      other is DeclarationSymbol && identical(declaration, other.declaration) && name == other.name && kind == other.kind;
+
+  @override
+  int get hashCode => Object.hash(declaration, name, kind);
 }
 
 /// Resolves project-scoped import/export namespaces for rule queries.
@@ -27,135 +52,163 @@ final class DeclarationSymbol {
 /// and combinators. It does not decide whether a declaration uses a symbol;
 /// reference queries reuse these namespaces to build dependency edges.
 ///
-/// Acyclic subgraphs are reused across traversals. Inside export cycles only
-/// completed root results are cached, preserving path-dependent shadowing.
+/// Each query visits source/name/namespace states without retaining answers.
 final class DeclarationNamespaceIndex {
-  /// Creates lazy namespaces for one imported [project] snapshot.
+  /// Creates namespace queries for one imported [project] snapshot.
   DeclarationNamespaceIndex(HeimdallProject project) : _project = project;
 
   final HeimdallProject _project;
 
-  final _declared = <HeimdallSourceFile, List<DeclarationSymbol>>{};
-  final _exported = <HeimdallSourceFile, List<DeclarationSymbol>>{};
-  final _visible = <(Directive, HeimdallSourceFile), List<DeclarationSymbol>>{};
-  final _acyclicExports = <HeimdallSourceFile, List<DeclarationSymbol>>{};
-  final _exportedTypes = <HeimdallSourceFile, List<CompilationUnitMember>>{};
-  final _visibleTypes = <(Directive, HeimdallSourceFile), List<CompilationUnitMember>>{};
-  final _typesThrough = <Directive, List<CompilationUnitMember>>{};
-
-  late final Map<HeimdallSourceFile, List<HeimdallSourceFile>> _exportGraph = {
-    for (final file in _project.files) file: [for (final directive in file.exportDirectives) ..._project.dependencyOf(directive).targetFiles],
-  };
-
-  late final Set<HeimdallSourceFile> _cyclicFiles = {
-    for (final component in stronglyConnectedComponents(_exportGraph))
-      if (component.length > 1 || _exportGraph[component.single]!.contains(component.single)) ...component,
-  };
-
   /// All names declared in a file, including private symbols in `part` files.
   /// [file] must be imported into this project. Each top-level variable has its
   /// own symbol, even when several variables share one declaration node. Returns
-  /// a cached, unmodifiable list with semantic elements when the AST is resolved.
-  List<DeclarationSymbol> declaredSymbols(HeimdallSourceFile file) => _declared.putIfAbsent(file, () {
+  /// a fresh, unmodifiable list with semantic elements when the AST is resolved.
+  List<DeclarationSymbol> declaredSymbols(HeimdallSourceFile file) {
     _project.packageOf(file);
-    return List.unmodifiable([
-      for (final declaration in [...file.typeDeclarations, ...file.typeAliases])
-        DeclarationSymbol._(_project.declarationOf(declaration), declaration.name, DeclarationSymbolKind.type, declaration.declaredFragment?.element),
-      for (final declaration in file.topLevelFunctions)
-        DeclarationSymbol._(
-          _project.declarationOf(declaration),
-          declaration.name.lexeme,
-          declaration.isSetter
-              ? DeclarationSymbolKind.setter
-              : declaration.isGetter
-              ? DeclarationSymbolKind.getter
-              : DeclarationSymbolKind.function,
-          declaration.declaredFragment?.element,
-        ),
-      for (final declaration in file.topLevelVariables)
-        for (final variable in declaration.variables.variables)
+    final types = <DeclarationSymbol>[];
+    final aliases = <DeclarationSymbol>[];
+    final functions = <DeclarationSymbol>[];
+    final variables = <DeclarationSymbol>[];
+
+    // Canonical owners are already present in the source's lazy children.
+    // Keep kind ordering without looking each AST node up in the whole project.
+    for (final declaration in file.members) {
+      final node = declaration.node;
+      if (declaration.isTypeDeclaration) {
+        types.add(DeclarationSymbol._(declaration, declaration.name, DeclarationSymbolKind.type, node.declaredFragment?.element));
+      }
+      if (node is TypeAlias) {
+        aliases.add(DeclarationSymbol._(declaration, declaration.name, DeclarationSymbolKind.type, node.declaredFragment?.element));
+      }
+      if (node is FunctionDeclaration) {
+        functions.add(
           DeclarationSymbol._(
-            _project.declarationOf(declaration),
-            variable.name.lexeme,
-            DeclarationSymbolKind.variable,
-            variable.declaredFragment?.element,
+            declaration,
+            node.name.lexeme,
+            node.isSetter
+                ? DeclarationSymbolKind.setter
+                : node.isGetter
+                ? DeclarationSymbolKind.getter
+                : DeclarationSymbolKind.function,
+            node.declaredFragment?.element,
           ),
-    ]);
-  });
+        );
+      }
+      if (node is TopLevelVariableDeclaration) {
+        for (final variable in node.variables.variables) {
+          variables.add(
+            DeclarationSymbol._(
+              declaration,
+              variable.name.lexeme,
+              DeclarationSymbolKind.variable,
+              variable.declaredFragment?.element,
+            ),
+          );
+        }
+      }
+    }
+
+    return List.unmodifiable([...types, ...aliases, ...functions, ...variables]);
+  }
 
   /// Public symbols reachable through the library's parts and reexports.
   /// [file] supplies the namespace root. Traversal respects `show`/`hide` and
   /// local shadowing, terminates export cycles and returns an unmodifiable list.
-  List<DeclarationSymbol> exportedSymbols(HeimdallSourceFile file) => _exported.putIfAbsent(file, () => _collect(file, {}));
-
-  List<DeclarationSymbol> _collect(HeimdallSourceFile file, Set<HeimdallSourceFile> visiting) {
-    if (visiting.contains(file)) {
-      return const [];
-    }
-    if (_cyclicFiles.contains(file)) {
-      return _collectUncached(file, visiting);
-    }
-    return _acyclicExports.putIfAbsent(file, () => _collectUncached(file, visiting));
+  /// When [name] is supplied, resolves only that namespace entry.
+  List<DeclarationSymbol> exportedSymbols(HeimdallSourceFile file, {String? name}) {
+    _project.packageOf(file);
+    return _collect(
+      file,
+      name == null ? const NamespaceVisibility(true, {}) : NamespaceVisibility(false, {(name, false), (name, true)}),
+      {},
+    );
   }
 
-  List<DeclarationSymbol> _collectUncached(HeimdallSourceFile file, Set<HeimdallSourceFile> visiting) {
-    final nextVisiting = {...visiting, file};
+  List<DeclarationSymbol> _collect(
+    HeimdallSourceFile file,
+    NamespaceVisibility requested,
+    Map<HeimdallSourceFile, NamespaceVisibility> visited,
+  ) {
+    if (!requested.open && file.exportDirectives.isEmpty && !requested.names.any((entry) => file.libraryNames.contains(entry.$1))) {
+      return const [];
+    }
+    final seen = visited[file] ?? const NamespaceVisibility(false, {});
+    final pending = requested.difference(seen);
+    if (pending.isEmpty) {
+      return const [];
+    }
+    visited[file] = seen.union(pending);
     final local = {
       ...declaredSymbols(file).where((symbol) => symbol._isPublic),
       for (final part in file.partDirectives)
-        for (final target in _project.dependencyOf(part).targetFiles) ...declaredSymbols(target).where((symbol) => symbol._isPublic),
+        for (final target in _project.resolveDirective(part).targetFiles) ...declaredSymbols(target).where((symbol) => symbol._isPublic),
     };
+    if (file.exportDirectives.isEmpty) {
+      return List.unmodifiable(local.where((symbol) => pending.contains((symbol.name, symbol.kind == DeclarationSymbolKind.setter))));
+    }
     // Getters and setters have separate namespace entries. A variable declares
     // a getter and, when mutable, a setter as well.
     final localNames = {
       for (final symbol in local) ...[
         (symbol.name, symbol.kind == DeclarationSymbolKind.setter),
-        if (symbol.kind == DeclarationSymbolKind.variable &&
-            symbol.declaration.node is TopLevelVariableDeclaration &&
-            !(symbol.declaration.node as TopLevelVariableDeclaration).variables.isFinal &&
-            !(symbol.declaration.node as TopLevelVariableDeclaration).variables.isConst)
-          (symbol.name, true),
+        if (symbol.declaresSetter) (symbol.name, true),
       ],
     };
-    return List.unmodifiable({
-      ...local,
-      for (final export in file.exportDirectives)
-        for (final target in _project.dependencyOf(export).targetFiles)
-          ..._applyCombinators(
-            _collect(target, nextVisiting),
-            export.combinators,
-          ).where((symbol) => !localNames.contains((symbol.name, symbol.kind == DeclarationSymbolKind.setter))),
-    });
+    final inherited = pending.without(localNames);
+    final symbols = {
+      for (final symbol in local)
+        if (pending.contains((symbol.name, symbol.kind == DeclarationSymbolKind.setter))) symbol,
+    };
+    for (final export in file.exportDirectives) {
+      final allowed = inherited.restrict(export.combinators);
+      if (allowed.isEmpty) {
+        continue;
+      }
+      for (final target in _project.resolveDirective(export).targetFiles) {
+        symbols.addAll(_collect(target, allowed, visited));
+      }
+    }
+    return List.unmodifiable(symbols);
   }
 
   /// Names visible through a specific conditional branch of a directive.
   /// [directive] supplies import/export combinators; [target] is the imported
   /// file for that URI branch. Part directives expose private symbols too.
-  /// Results are cached per directive and target and cannot be modified.
-  List<DeclarationSymbol> visibleSymbols(Directive directive, HeimdallSourceFile target) => _visible.putIfAbsent((directive, target), () {
-    _project.dependencyOf(directive);
+  /// Results are computed for this query and cannot be modified.
+  /// An optional [name] avoids materializing unrelated exported symbols.
+  List<DeclarationSymbol> visibleSymbols(Directive directive, HeimdallSourceFile target, {String? name}) {
+    const DependencyProcessor().sourceOfDirective(_project, directive);
+
     if (directive is PartDirective) {
-      return declaredSymbols(target);
+      final symbols = declaredSymbols(target);
+      return name == null ? symbols : List.unmodifiable(symbols.where((symbol) => symbol.name == name));
     }
-    final symbols = exportedSymbols(target);
+
+    final symbols = exportedSymbols(target, name: name);
     return switch (directive) {
       ImportDirective(:final combinators) || ExportDirective(:final combinators) => _applyCombinators(symbols, combinators),
       _ => symbols,
     };
-  });
+  }
 
-  /// Cached type projection of a library's exported namespace.
-  List<CompilationUnitMember> exportedTypes(HeimdallSourceFile file) => _exportedTypes.putIfAbsent(file, () => _typeNodes(exportedSymbols(file)));
+  /// Type projection of a library's exported namespace.
+  List<CompilationUnitMember> exportedTypes(HeimdallSourceFile file) => _typeNodes(exportedSymbols(file));
 
-  /// Cached type projection for one local directive branch.
-  List<CompilationUnitMember> visibleTypes(Directive directive, HeimdallSourceFile target) =>
-      _visibleTypes.putIfAbsent((directive, target), () => _typeNodes(visibleSymbols(directive, target)));
+  /// Type projection for one local directive branch.
+  List<CompilationUnitMember> visibleTypes(Directive directive, HeimdallSourceFile target, {String? name}) =>
+      _typeNodes(visibleSymbols(directive, target, name: name));
 
   /// Combines conditional branches while retaining each declaration once.
-  List<CompilationUnitMember> typesThrough(Directive directive) => _typesThrough.putIfAbsent(directive, () {
-    return List.unmodifiable({
-      for (final target in _project.dependencyOf(directive).targetFiles) ...visibleTypes(directive, target),
-    });
+  List<CompilationUnitMember> typesThrough(Directive directive, {String? name}) => List.unmodifiable(
+    typeModelsThrough(directive, name: name).map((model) => model.node),
+  );
+
+  /// Keeps canonical owners when a caller needs the members of a visible type.
+  @internal
+  List<HeimdallDeclaration> typeModelsThrough(Directive directive, {String? name}) => List.unmodifiable({
+    for (final target in _project.resolveDirective(directive).targetFiles)
+      for (final symbol in visibleSymbols(directive, target, name: name))
+        if (symbol.kind == DeclarationSymbolKind.type) symbol.declaration,
   });
 
   List<CompilationUnitMember> _typeNodes(List<DeclarationSymbol> symbols) => List.unmodifiable([
@@ -167,7 +220,9 @@ final class DeclarationNamespaceIndex {
     if (combinators.isEmpty) {
       return symbols;
     }
+
     Iterable<DeclarationSymbol> visible = symbols;
+
     for (final combinator in combinators) {
       if (combinator is ShowCombinator) {
         final names = combinator.shownNames.map((name) => name.name).toSet();
@@ -177,6 +232,7 @@ final class DeclarationNamespaceIndex {
         visible = visible.where((symbol) => !names.contains(symbol.name));
       }
     }
+
     return List.unmodifiable(visible);
   }
 }

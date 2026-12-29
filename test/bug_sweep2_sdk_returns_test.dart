@@ -4,18 +4,21 @@ import 'package:test/test.dart';
 void main() {
   const importer = HeimdallFileImporter(useCache: false);
   final project = importer.importPath('test/bug_sweep2_fixtures');
-  setUpAll(() => expect(project.parseErrors, isEmpty, reason: project.parseErrors.join('\\n')));
+  setUpAll(() => expect(project.parseErrors, isEmpty, reason: project.parseErrors.join('\n')));
 
-  for (final file in ['shadowed_sdk.dart', 'prefixed_shadowed_sdk.dart']) {
+  for (final (file, count) in [('shadowed_sdk.dart', 4), ('prefixed_shadowed_sdk.dart', 2)]) {
     test('$file does not apply SDK inference to project declarations', () {
-      expect(Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/$file').check(project).findings, isEmpty);
+      final report = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/$file').check(project);
+      expect(report.checkedCount, count);
+      expect(report.findings, isEmpty);
     });
   }
 
   test('SDK callbacks and explicit arguments can produce concrete returns from dynamic receivers', () {
-    final findings = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/sdk_concrete_returns.dart').check(project).findings;
+    final report = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/sdk_concrete_returns.dart').check(project);
+    expect(report.checkedCount, 41);
     expect(
-      findings.map((finding) => finding.message),
+      report.findings.map((finding) => finding.message),
       unorderedEquals([
         for (final name in ['rawListFromConcrete', 'rawListUnmodifiableConcrete', 'rawMapFromConcrete', 'rawMapUnmodifiableConcrete'])
           '$name has public dynamic type',
@@ -23,14 +26,10 @@ void main() {
     );
   });
 
-  final messages = Heimdall.code()
-      .publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/sdk_generic_returns.dart')
-      .check(project)
-      .findings
-      .map((finding) => finding.message)
-      .toSet();
+  final generic = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/sdk_generic_returns.dart').check(project);
+  final messages = generic.findings.map((finding) => finding.message).toList();
 
-  for (final name in [
+  const names = [
     'streamMap',
     'streamAsyncMap',
     'streamAsyncExpand',
@@ -131,9 +130,17 @@ void main() {
     'mappedValuesDynamic',
     'mapMapCascade',
     'mapUnmodifiableFromEntries',
-  ]) {
+  ];
+
+  test('every generic return is checked exactly once', () {
+    expect(names.toSet(), hasLength(100));
+    expect(generic.checkedCount, names.length);
+    expect(messages, hasLength(names.length));
+  });
+
+  for (final name in names) {
     test('$name exposes dynamic through an SDK generic return', () {
-      expect(messages, contains('$name has public dynamic type'));
+      expect(messages.where((message) => message == '$name has public dynamic type'), hasLength(1));
     });
   }
 }

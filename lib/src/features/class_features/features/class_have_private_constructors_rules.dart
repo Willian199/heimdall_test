@@ -108,7 +108,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldHaveOnlyPrivateConstructors()
   return HeimdallCondition('have only private constructors', (item, project) {
     final constructors = item.constructors;
 
-    final findings = constructors.isEmpty && item.node is! ExtensionTypeDeclaration
+    final findings = item.constructorCount == 0
         ? [
             HeimdallValidationInfo(
               filePath: item.sourcePath,
@@ -126,8 +126,8 @@ HeimdallCondition<HeimdallDeclaration> _classShouldHaveOnlyPrivateConstructors()
                 ),
               )
               .toList();
-    if (item.node is ExtensionTypeDeclaration &&
-        !((item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.constructorName?.name.lexeme.startsWith('_') ?? false)) {
+    final primary = item.primaryConstructor;
+    if (primary != null && !(primary.constructorName?.name.lexeme.startsWith('_') ?? false)) {
       findings.add(HeimdallValidationInfo.forSubject(item, '${item.name} declares a public primary constructor'));
     }
 
@@ -203,21 +203,9 @@ HeimdallPredicate<HeimdallDeclaration> _classHasPrivateConstructor(
 }
 
 bool _hasPrivateConstructor(HeimdallDeclaration item, String name) {
-  if (item.node is ExtensionTypeDeclaration &&
-      (item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.constructorName?.name.lexeme == name &&
-      name.startsWith('_')) {
-    return true;
-  }
-  return item.constructors.cast<ClassMember>().any(
-    (constructor) => constructor.name == name && constructor.isPrivate,
-  );
+  return name.startsWith('_') && item.writtenConstructorNames.contains(name);
 }
 
 bool _hasOnlyPrivateConstructors(HeimdallDeclaration item) {
-  final constructors = item.constructors;
-  if (item.node is ExtensionTypeDeclaration) {
-    return ((item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.constructorName?.name.lexeme.startsWith('_') ?? false) &&
-        constructors.every((member) => member.isPrivate);
-  }
-  return constructors.isNotEmpty && constructors.every((member) => member.isPrivate);
+  return item.writtenConstructorNames.isNotEmpty && item.writtenConstructorNames.every((name) => name.startsWith('_'));
 }

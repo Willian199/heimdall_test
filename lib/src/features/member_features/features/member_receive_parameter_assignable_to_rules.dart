@@ -4,7 +4,7 @@ import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
 
@@ -19,7 +19,7 @@ extension MemberReceiveParameterAssignableToPredicateRules on MemberPredicateBui
 
   /// Selects members that do not satisfy `receiveParameterAssignableTo`.
   MemberPredicateBuilder notReceiveParameterAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
-    return satisfy(_memberDoesNotReceiveParameterAssignableTo(typeName, allowDynamicDowncast: allowDynamicDowncast));
+    return satisfy(negativeMemberPredicate(_memberReceivesParameterAssignableTo(typeName, allowDynamicDowncast: allowDynamicDowncast)));
   }
 
   /// Selects executable members that receive a parameter assignable to at least one value in [typeNames].
@@ -65,7 +65,7 @@ extension MemberReceiveParameterAssignableToShouldRules on MemberShouldBuilder {
 
   /// Requires members not to satisfy `receiveParameterAssignableTo`.
   HeimdallRule<HeimdallMember> notReceiveParameterAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
-    return satisfy(_memberShouldNotReceiveParameterAssignableTo(typeName, allowDynamicDowncast: allowDynamicDowncast));
+    return satisfy(_memberShouldReceiveParameterAssignableTo(typeName, allowDynamicDowncast: allowDynamicDowncast, prohibited: true));
   }
 
   /// Requires executable members to receive a parameter assignable to at least one value in [typeNames].
@@ -105,27 +105,12 @@ extension MemberReceiveParameterAssignableToShouldRules on MemberShouldBuilder {
 HeimdallPredicate<HeimdallMember> _memberReceivesParameterAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
   return HeimdallPredicate(
     'receive parameter assignable to $typeName',
-    (item, project) => item.node.receivesParameterAssignableTo(project, typeName, allowDynamicDowncast: allowDynamicDowncast),
+    (item, project) => item.node.receivesParameterAssignableTo(project, typeName, allowDynamicDowncast: allowDynamicDowncast, model: item),
   );
 }
 
-HeimdallPredicate<HeimdallMember> _memberDoesNotReceiveParameterAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
-  return HeimdallPredicate(
-    'not receive parameter assignable to $typeName',
-    (item, project) => !item.node.receivesParameterAssignableTo(project, typeName, allowDynamicDowncast: allowDynamicDowncast),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
-  return memberCondition(
-    'receive parameter assignable to $typeName',
-    (item, project) => item.node.receivesParameterAssignableTo(project, typeName, allowDynamicDowncast: allowDynamicDowncast),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotReceiveParameterAssignableTo(String typeName, {bool allowDynamicDowncast = true}) {
-  return prohibitedMemberCondition(
-    'receive parameter assignable to $typeName',
-    (item, project) => item.node.receivesParameterAssignableTo(project, typeName, allowDynamicDowncast: allowDynamicDowncast),
-  );
-}
+HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterAssignableTo(
+  String typeName, {
+  required bool allowDynamicDowncast,
+  bool prohibited = false,
+}) => memberPredicateCondition(_memberReceivesParameterAssignableTo(typeName, allowDynamicDowncast: allowDynamicDowncast), prohibited: prohibited);

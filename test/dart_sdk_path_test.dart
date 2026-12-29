@@ -3,7 +3,7 @@ import 'package:test/test.dart';
 
 void main() {
   final root = const HeimdallFileImporter(useCache: false).importPath('test/importer_fixtures/sdk_paths').rootPath.replaceAll(r'\', '/');
-  String resolve(String executable, {String? sdkPath}) => resolveDartSdkPath(executable, sdkPath: sdkPath).replaceAll(r'\', '/');
+  String resolve(String executable, {String? sdkPath}) => DartSdkPathProcessor.resolveDartSdkPath(executable, sdkPath: sdkPath).replaceAll(r'\', '/');
 
   test('locates a standalone Dart SDK from its executable', () {
     final expected = '$root/standalone';

@@ -8,11 +8,11 @@ import 'package:meta/meta.dart';
 /// Original analysis coverage required before pruning any baseline finding.
 @internal
 final class FreezeScope {
-  FreezeScope(this.root, Set<String> files) : files = Set.unmodifiable(files);
+  FreezeScope(this.root, Iterable<String> files) : files = Set.unmodifiable(files);
 
   factory FreezeScope.fromProject(HeimdallProject project, FindingPaths paths) => FreezeScope(
     paths.scopeRoot,
-    project.files.map((file) => paths.relative(file.absolutePath)).toSet(),
+    project.validationFiles.map((file) => file.relativePath),
   );
 
   factory FreezeScope.fromJson(Object? value, String storePath) {

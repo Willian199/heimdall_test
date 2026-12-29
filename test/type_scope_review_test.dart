@@ -32,9 +32,9 @@ void main() {
 
   test('method generic bounds retain nullable suffixes and nested arguments', () {
     method('nullable').should().receiveParameterAssignableTo('Cubit?').check(project).assertNoFindings();
-    method('nullable').should().notReceiveParameterAssignableTo('Cubit').check(project).assertNoFindings();
+    method('nullable').should().notReceiveParameterAssignableTo('Cubit!').check(project).assertNoFindings();
     method('nested').should().receiveParameterAssignableTo('List<Cubit?>').check(project).assertNoFindings();
-    method('nested').should().notReceiveParameterAssignableTo('List<Cubit>').check(project).assertNoFindings();
+    method('nested').should().notReceiveParameterAssignableTo('List<Cubit!>').check(project).assertNoFindings();
   });
 
   test('constructor queries retain singleton records in explicit generic arguments', () {
@@ -59,12 +59,14 @@ void main() {
     Heimdall.files().that().haveName('shapes.dart').should().receiveParameterTypeName(name).check(project).assertNoFindings();
   });
 
-  test('FutureOr retains directional nullability of both the union and its value', () {
+  test('FutureOr queries constrain the union and its value independently', () {
     final future = Heimdall.fields().that().haveName('future');
     future.should().haveDeclaredFieldTypeAssignableTo('FutureOr<int>?').check(project).assertNoFindings();
-    future.should().haveDeclaredFieldTypeAssignableTo('FutureOr<int?>').check(project).assertNoFindings();
+    future.should().notHaveDeclaredFieldTypeAssignableTo('FutureOr<int?>').check(project).assertNoFindings();
+    future.should().haveDeclaredFieldTypeAssignableTo('FutureOr<int!>?').check(project).assertNoFindings();
     future.should().haveDeclaredFieldTypeAssignableTo('FutureOr<NullableNumber>').check(project).assertNoFindings();
-    future.should().notHaveDeclaredFieldTypeAssignableTo('FutureOr<int>').check(project).assertNoFindings();
+    future.should().haveDeclaredFieldTypeAssignableTo('FutureOr<int>').check(project).assertNoFindings();
+    future.should().notHaveDeclaredFieldTypeAssignableTo('FutureOr<int>!').check(project).assertNoFindings();
     Heimdall.fields().that().haveName('value').should().haveDeclaredFieldTypeAssignableTo('FutureOr<int>?').check(project).assertNoFindings();
     Heimdall.fields().that().haveName('union').should().haveDeclaredFieldTypeAssignableTo('FutureOr<num>').check(project).assertNoFindings();
   });

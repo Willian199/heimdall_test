@@ -217,4 +217,27 @@ void main() {
     builder.consideringOnlyImportedDependencies();
     expect(rule.check(project).findings.map((finding) => finding.message), unorderedEquals([domainOutsideLayers, _incoming]));
   });
+
+  test('projectFiles still checks fallback paths when every imported destination is allowed', () {
+    final builder = Heimdall.layers()
+        .layer('Domain')
+        .definedBy(['domain/**'])
+        .layer('Application')
+        .definedBy(['application/**'])
+        .layer('Infrastructure')
+        .definedBy(['data/**'])
+        .consideringAllDependencies();
+    final rule = builder.asRule();
+    const application = 'Layer Application accesses undeclared layer via ../generated/generated.g.dart (import path fallback)';
+    const infrastructure = 'Layer Infrastructure accesses undeclared layer via ../generated/generated.g.dart (import path fallback)';
+    expect(rule.check(project).findings.map((finding) => finding.message), unorderedEquals([application, infrastructure]));
+
+    builder.layer('Generated').definedByDependencyPaths(['generated/**']);
+    rule.check(project).assertNoFindings();
+    builder.whereLayer('Generated').mayNotBeAccessedByAnyLayer();
+    for (var check = 0; check < 2; check++) {
+      expect(rule.check(project).findings.map((finding) => finding.message), unorderedEquals([_applicationFallback, _infrastructureFallback]));
+    }
+    expect(project.fileByRelativePath('generated/generated.g.dart'), isNull);
+  });
 }

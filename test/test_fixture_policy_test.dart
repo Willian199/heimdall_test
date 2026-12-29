@@ -84,7 +84,7 @@ final class _TestFixturePolicy {
     for (var index = 0; index < consumers.length; index++) {
       final file = consumers[index];
       for (final directive in file.directives.whereType<UriBasedDirective>()) {
-        for (final target in project.dependencyOf(directive).targetFiles) {
+        for (final target in project.resolveDirective(directive).targetFiles) {
           if (visited.add(target)) {
             consumers.add(target);
           }

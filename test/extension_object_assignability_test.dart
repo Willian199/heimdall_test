@@ -8,9 +8,9 @@ void main() {
     );
     expect(project.files.single.parseErrors, isEmpty);
 
-    final report = Heimdall.classes().that().haveTypeName('UserName').should().beAssignableTo('Object').check(project);
+    final report = Heimdall.classes().that().haveTypeName('UserName').should().beAssignableTo('Object!').check(project);
 
     expect(report.findings, hasLength(1));
-    Heimdall.classes().that().haveTypeName('ObjectName').should().beAssignableTo('Object').check(project).assertNoFindings();
+    Heimdall.classes().that().haveTypeName('ObjectName').should().beAssignableTo('Object!').check(project).assertNoFindings();
   });
 }

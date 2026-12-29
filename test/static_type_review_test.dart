@@ -56,7 +56,7 @@ void main() {
 
   test('await preserves nullable futures and unwraps Future implementations', () {
     field('nullableAwait').should().haveDeclaredFieldTypeAssignableTo('async.Future<int?>').check(project).assertNoFindings();
-    field('nullableAwait').should().notHaveDeclaredFieldTypeAssignableTo('async.Future<int>').check(project).assertNoFindings();
+    field('nullableAwait').should().notHaveDeclaredFieldTypeAssignableTo('async.Future<int!>').check(project).assertNoFindings();
     field('subtypeAwait').should().haveDeclaredFieldTypeAssignableTo('async.Future<int>').check(project).assertNoFindings();
   });
 

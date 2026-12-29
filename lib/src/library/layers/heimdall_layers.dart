@@ -149,7 +149,7 @@ final class HeimdallLayers {
         final matchedDependencyLayers = pathDependencies.map((dependency) => dependency.targetLayer).whereType<String>().toSet();
         final findings = [
           ..._emptyLayerFindings(project, matchedDependencyLayers),
-          for (final declaration in evaluator.selectDeclarations(project)) ...evaluator.checkDeclaration(declaration, project).findings,
+          ...evaluator.checkDeclarations(project),
           ...evaluator.checkPathDependencies(pathDependencies),
         ];
         return HeimdallFindings(
@@ -185,7 +185,7 @@ final class HeimdallLayers {
         continue;
       }
       final matchesFile = project.files.any(
-        (file) => entry.value.pathPatterns.any((pattern) => pathMatches(file.relativePath, pattern)),
+        (file) => entry.value.pathPatterns.any((pattern) => PathMatcher.pathMatches(file.relativePath, pattern)),
       );
       if (!matchesFile) {
         yield HeimdallValidationInfo(

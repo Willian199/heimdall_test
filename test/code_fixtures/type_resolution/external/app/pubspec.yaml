@@ -1,0 +1,8 @@
+name: type_resolution_app
+environment:
+  sdk: ^3.11.0
+dependencies:
+  bloc:
+    path: ../vendor/bloc
+  type_reference:
+    path: ../reference

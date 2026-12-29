@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/util/extension/assignability/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for exact assignability rules.
 extension ClassAssignableToPredicateRules on ClassPredicateBuilder {
@@ -11,12 +11,7 @@ extension ClassAssignableToPredicateRules on ClassPredicateBuilder {
 
   /// Selects declarations that are not assignable to [typeName].
   ClassPredicateBuilder areNotAssignableTo(String typeName) {
-    return satisfy(
-      HeimdallPredicate(
-        'are not assignable to $typeName',
-        (item, project) => !item.node.instantiatedTypeIsAssignableTo(item.name, typeName, project),
-      ),
-    );
+    return satisfy(negativeTypePredicate('are not assignable to $typeName', classAssignableTo(typeName)));
   }
 
   /// Selects declarations assignable to at least one type in [typeNames].
@@ -62,7 +57,7 @@ extension ClassAssignableToShouldRules on ClassShouldBuilder {
 
   /// Requires matching classes to not be assignable to [typeName].
   HeimdallRule<HeimdallDeclaration> notBeAssignableTo(String typeName) {
-    return satisfy(_classShouldNotBeAssignableTo(typeName));
+    return satisfy(_classShouldBeAssignableTo(typeName, negated: true));
   }
 
   /// Requires matching classes to be assignable to at least one type in [typeNames].
@@ -106,43 +101,6 @@ extension ClassAssignableToShouldRules on ClassShouldBuilder {
 }
 
 HeimdallCondition<HeimdallDeclaration> _classShouldBeAssignableTo(
-  String typeName,
-) {
-  return HeimdallCondition('be assignable to $typeName', (item, project) {
-    final findings = item.node.instantiatedTypeIsAssignableTo(item.name, typeName, project)
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should be assignable to $typeName',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAssignableTo(
-  String typeName,
-) {
-  return HeimdallCondition('not be assignable to $typeName', (item, project) {
-    final findings = !item.node.instantiatedTypeIsAssignableTo(item.name, typeName, project)
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should not be assignable to $typeName',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
+  String typeName, {
+  bool negated = false,
+}) => classTypeCondition(classAssignableTo(typeName), description: 'be assignable to $typeName', negated: negated);

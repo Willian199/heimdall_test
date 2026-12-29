@@ -13,14 +13,16 @@ extension StringExtension on String {
   @internal
   String negateDescription({bool parenthesize = true}) {
     const prefix = 'not ';
+
     if (startsWith(prefix)) {
       return substring(prefix.length);
     }
+
     return parenthesize ? 'not ($this)' : 'not $this';
   }
 
   /// Normalizes type formatting without joining distinct identifier tokens.
-  String get normalizedTypeName => _normalizeTypeWhitespace(this);
+  String get normalizedTypeName => _StringExtensionSyntax._normalizeTypeWhitespace(this);
 
   /// Omits nullable suffixes at every level of a textual type name when requested.
   ///
@@ -34,9 +36,11 @@ extension StringExtension on String {
   bool matchesTypeName(String expected, {required bool strictNullability}) {
     final actualName = forTypeNameComparison(strictNullability: strictNullability).normalizedTypeName;
     final expectedName = expected.forTypeNameComparison(strictNullability: strictNullability).normalizedTypeName;
+
     if (actualName == expectedName) {
       return true;
     }
+
     if (actualName.endsWith('?') != expectedName.endsWith('?')) {
       return false;
     }
@@ -58,9 +62,11 @@ extension StringExtension on String {
     if (startsWith('dart:')) {
       return SourceUriKind.dart;
     }
+
     if (startsWith('package:')) {
       return SourceUriKind.package;
     }
+
     return Uri.tryParse(this)?.hasScheme == false ? SourceUriKind.relative : SourceUriKind.other;
   }
 
@@ -72,30 +78,41 @@ extension StringExtension on String {
     if (Uri.tryParse(this)?.hasScheme != false || hasUpwardPathSegments) {
       return false;
     }
+
     return !contains('/') || startsWith('./') && !substring(2).contains('/');
   }
 }
 
 // Remove formatting whitespace while retaining boundaries between identifiers.
 // For example, `(int value, int)` must remain distinct from `(intvalue, int)`.
-String _normalizeTypeWhitespace(String value) {
-  final buffer = StringBuffer();
-  var pendingSpace = false;
-  var previousIdentifier = false;
-  for (var index = 0; index < value.length; index++) {
-    final character = value[index];
-    if (character.trim().isEmpty) {
-      pendingSpace = true;
-      continue;
+
+/// Stateless source operations; no computed result is retained.
+abstract final class _StringExtensionSyntax {
+  static String _normalizeTypeWhitespace(String value) {
+    final buffer = StringBuffer();
+    var pendingSpace = false;
+    var previousIdentifier = false;
+
+    for (var index = 0; index < value.length; index++) {
+      final character = value[index];
+
+      if (character.trim().isEmpty) {
+        pendingSpace = true;
+        continue;
+      }
+
+      final code = value.codeUnitAt(index);
+      final identifier = code >= 48 && code <= 57 || code >= 65 && code <= 90 || code >= 97 && code <= 122 || code == 95 || code == 36 || code > 127;
+
+      if (pendingSpace && previousIdentifier && identifier) {
+        buffer.write(' ');
+      }
+
+      buffer.write(character);
+      previousIdentifier = identifier;
+      pendingSpace = false;
     }
-    final code = value.codeUnitAt(index);
-    final identifier = code >= 48 && code <= 57 || code >= 65 && code <= 90 || code >= 97 && code <= 122 || code == 95 || code == 36 || code > 127;
-    if (pendingSpace && previousIdentifier && identifier) {
-      buffer.write(' ');
-    }
-    buffer.write(character);
-    previousIdentifier = identifier;
-    pendingSpace = false;
+
+    return buffer.toString();
   }
-  return buffer.toString();
 }

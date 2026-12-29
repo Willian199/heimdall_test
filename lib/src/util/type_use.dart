@@ -1,69 +1,148 @@
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:heimdall_test/src/mapper/importer/reference_library_importer.dart';
-import 'package:heimdall_test/src/util/analysis/dart_fragment_parser.dart';
-import 'package:heimdall_test/src/util/analysis/type_parameter_substitution.dart';
+import 'package:heimdall_test/src/mapper/model/reference_library.dart';
+import 'package:heimdall_test/src/util/analysis/structural_type.dart';
+import 'package:heimdall_test/src/util/analysis/type_filter.dart';
+import 'package:heimdall_test/src/util/enum/type_query_nullability.dart';
 import 'package:heimdall_test/src/util/extension/named_type_extension.dart';
+import 'package:heimdall_test/src/util/extension/reference_library_extension.dart';
 
 /// An instantiated type that retains the source of its names and arguments.
 final class TypeUse {
   /// Creates a type with already instantiated arguments and an origin.
-  const TypeUse(
-    this.name,
-    this.arguments,
-    this.nullable,
-    this.source, {
+  const TypeUse({
+    required this.name,
+    required this.source,
+    this.arguments = const [],
+    this.nullable = false,
     this.annotation,
+    this.excludesNull = false,
     this.bindings = const {},
     this.parameter,
     this.library,
     this.function,
+    this.isQuery = false,
+    this.nullabilityConstraint,
+    this.recordShape,
   });
 
   /// Creates a scoped type variable. Function signatures share this identity
   /// when comparing equivalent binders, regardless of their written names.
-  TypeUse.forParameter(TypeParameter parameter, CompilationUnitMember source, Map<String, TypeUse> bindings, {ReferenceLibrary? library})
-    : this(parameter.name.lexeme, const [], false, source, parameter: parameter, bindings: bindings, library: library);
+  TypeUse.forParameter({
+    required TypeParameter parameter,
+    required CompilationUnitMember source,
+    Map<String, TypeUse> bindings = const {},
+    ReferenceLibrary? library,
+  }) : this(name: parameter.name.lexeme, source: source, parameter: parameter, bindings: bindings, library: library);
 
-  /// Parses a type name while retaining the declaration that resolves its names.
-  factory TypeUse.parse(String text, CompilationUnitMember source, {ReferenceLibrary? library}) {
-    if (!text.contains('(')) {
-      final nominal = _NominalTypeParser(text, source, library);
-      final type = nominal.parse();
-      if (type != null && nominal.atEnd) {
-        return type;
-      }
-    }
-    final annotation = DartFragmentParser.typeAnnotation(text);
-    if (annotation != null) {
-      return TypeUse.fromAnnotation(annotation, source, library: library);
-    }
-    final value = text.trim();
-    final nullable = value.endsWith('?');
-    return TypeUse(nullable ? value.substring(0, value.length - 1) : value, const [], nullable, source, library: library);
+  /// Preserves each field's original namespace when synthesizing a record.
+  factory TypeUse.record({required List<(String?, TypeUse)> fields, required CompilationUnitMember source, ReferenceLibrary? library}) {
+    final record = RecordShape(
+      [
+        for (final (label, type) in fields)
+          if (label == null) type,
+      ],
+      {for (final (label, type) in fields) ?label: type},
+    );
+    return TypeUse(name: record.text, source: source, library: library, recordShape: record);
   }
 
-  /// Retains the original annotation rather than serializing and reparsing it.
-  /// [fallback] is used for omitted parameter types and generic bounds.
-  factory TypeUse.fromAnnotation(TypeAnnotation? annotation, CompilationUnitMember source, {String fallback = 'dynamic', ReferenceLibrary? library}) {
-    if (annotation == null) {
-      return TypeUse.parse(fallback, source, library: library);
+  /// Reads a type spelling supplied by a caller. Source types use [TypeUse.fromAnnotation].
+  factory TypeUse.parse({required String text, required CompilationUnitMember source, ReferenceLibrary? library}) =>
+      TypeFilter(text, source, library).read() ?? TypeUse(name: text.trim(), source: source, library: library);
+
+  /// Interprets only the DSL's type grammar and per-node nullability markers.
+  factory TypeUse.query({required String text, required CompilationUnitMember source, ReferenceLibrary? library}) =>
+      TypeFilter(text, source, library, query: true).read() ??
+      TypeUse(name: text, source: source, library: library, isQuery: true, nullabilityConstraint: TypeQueryNullability.any);
+
+  /// An omitted upper bound admits null, unlike an omitted value annotation.
+  factory TypeUse.upperBound({required TypeParameter parameter, required CompilationUnitMember source, ReferenceLibrary? library}) =>
+      parameter.bound == null
+      ? TypeUse(name: 'Object', nullable: true, source: source, library: library)
+      : TypeUse.fromAnnotation(annotation: parameter.bound, source: source, library: library);
+
+  /// Builds the scoped representation directly from the imported syntax.
+  factory TypeUse.fromAnnotation({required TypeAnnotation? annotation, required CompilationUnitMember source, ReferenceLibrary? library}) {
+    TypeUse component(TypeAnnotation? child) => TypeUse.fromAnnotation(annotation: child, source: source, library: library);
+    final nullable = annotation?.question != null;
+    switch (annotation) {
+      case null:
+        return TypeUse(name: 'dynamic', source: source, library: library);
+      case NamedType():
+        return TypeUse(
+          name: annotation.referenceName,
+          arguments: [for (final argument in annotation.typeArguments?.arguments ?? <TypeAnnotation>[]) component(argument)],
+          nullable: nullable,
+          source: source,
+          annotation: annotation,
+          library: library,
+        );
+      case RecordTypeAnnotation():
+        final shape = RecordShape(
+          [for (final field in annotation.positionalFields) component(field.type)],
+          {for (final field in annotation.namedFields?.fields ?? <RecordTypeAnnotationNamedField>[]) field.name.lexeme: component(field.type)},
+        );
+        return TypeUse(name: shape.text, nullable: nullable, source: source, annotation: annotation, library: library, recordShape: shape);
+      case GenericFunctionType():
+        return TypeUse.callable(
+          returns: component(annotation.returnType),
+          parameters: annotation.parameters,
+          source: source,
+          library: library,
+          typeParameters: annotation.typeParameters,
+          annotation: annotation,
+          nullable: nullable,
+        );
     }
-    final nullable = annotation.question != null;
-    if (annotation is NamedType) {
-      return TypeUse(
-        annotation.referenceName,
-        [
-          for (final argument in annotation.typeArguments?.arguments ?? <TypeAnnotation>[])
-            TypeUse.fromAnnotation(argument, source, library: library),
-        ],
-        nullable,
-        source,
-        annotation: annotation,
-        library: library,
-      );
+  }
+
+  /// Keeps the original formal parameters for calls, including legacy typedefs.
+  factory TypeUse.callable({
+    required TypeUse returns,
+    required FormalParameterList? parameters,
+    required CompilationUnitMember source,
+    ReferenceLibrary? library,
+    TypeParameterList? typeParameters,
+    GenericFunctionType? annotation,
+    List<TypeUse>? parameterTypes,
+    bool nullable = false,
+  }) {
+    TypeUse written(FormalParameter formal) {
+      final type = TypeUse.fromAnnotation(annotation: formal.type, source: source, library: library);
+      final suffix = formal.functionTypedSuffix;
+      return suffix == null
+          ? type
+          : TypeUse.callable(
+              returns: type,
+              parameters: suffix.formalParameters,
+              source: source,
+              library: library,
+              typeParameters: suffix.typeParameters,
+              nullable: suffix.question != null,
+            );
     }
-    final text = substituteTypeParameters(annotation, const {});
-    return TypeUse(nullable ? text.substring(0, text.length - 1) : text, const [], nullable, source, annotation: annotation, library: library);
+
+    final signature = FunctionTypeUse(
+      returns,
+      [
+        for (final (i, formal) in (parameters?.parameters ?? <FormalParameter>[]).indexed)
+          (
+            type: parameterTypes?[i] ?? written(formal),
+            name: formal.isNamed ? formal.name?.lexeme : null,
+            required: formal.isRequiredNamed || formal.isRequiredPositional,
+          ),
+      ],
+      [
+        for (final formal in typeParameters?.typeParameters ?? <TypeParameter>[])
+          (
+            name: formal.name.lexeme,
+            bound: formal.bound == null ? null : TypeUse.fromAnnotation(annotation: formal.bound, source: source, library: library),
+            declaration: formal,
+          ),
+      ],
+      parameters: parameters,
+    );
+    return TypeUse(name: signature.text, nullable: nullable, source: source, annotation: annotation, library: library, function: signature);
   }
 
   /// The type name before its generic arguments and outer nullability.
@@ -74,6 +153,22 @@ final class TypeUse {
 
   /// Whether the type has an outer nullable suffix.
   final bool nullable;
+
+  /// A postfix assertion narrows this result, even after replacing a binder
+  /// with a nullable argument. Nested arguments keep their own nullability.
+  final bool excludesNull;
+
+  /// Whether this node belongs to a DSL query instead of a source type.
+  final bool isQuery;
+
+  /// The query's outer marker; null means already checked during traversal.
+  final TypeQueryNullability? nullabilityConstraint;
+
+  /// Positional and named components of a record, if present.
+  final RecordShape? recordShape;
+
+  /// Whether the type is defined by components instead of a nominal declaration.
+  bool get isStructural => recordShape != null || function != null;
 
   /// Declaration whose namespace resolves this type name.
   final CompilationUnitMember source;
@@ -91,7 +186,7 @@ final class TypeUse {
   /// The declaration that identifies a bound function type variable.
   final TypeParameter? parameter;
 
-  /// Original scoped signature of an inferred callable, before AST rendering.
+  /// Signature of a written or inferred callable.
   final FunctionTypeUse? function;
 
   /// The textual type with its instantiated arguments and nullability.
@@ -103,144 +198,129 @@ final class TypeUse {
 
   /// Cycle-detection key that distinguishes equally named variables in scopes.
   String get comparisonKey {
-    final scope = identityHashCode(library ?? source);
-    final identity = parameter == null ? name : identityHashCode(parameter);
+    final scope = library?.syntaxIdentity(source).hashCode ?? identityHashCode(source);
+    final identity = parameter == null ? name : library?.syntaxIdentity(parameter!).hashCode ?? identityHashCode(parameter);
     final typeArguments = arguments.map((argument) => argument.comparisonKey).join(',');
-    final nullability = nullable ? '?' : '';
-    final freeBindings = parameter != null || bindings.isEmpty ? '' : bindings.map((name, type) => MapEntry(name, type.comparisonKey));
-    return '$scope:$identity<$typeArguments>$nullability$freeBindings';
+    final nullability = nullable
+        ? '?'
+        : excludesNull
+        ? '!'
+        : '';
+    final freeBindings = _bindingKey();
+
+    return '$scope:$identity<$typeArguments>$nullability$freeBindings${isQuery ? ':$nullabilityConstraint' : ''}';
+  }
+
+  String _bindingKey() {
+    if (parameter != null || bindings.isEmpty) {
+      return '';
+    }
+
+    final entries = bindings.entries.map((entry) => '${entry.key}: ${entry.value.comparisonKey}');
+
+    return '{${entries.join(', ')}}';
   }
 
   /// Changes outer nullability while retaining structural syntax and bindings.
-  TypeUse withNullability(bool value) =>
-      TypeUse(name, arguments, value, source, annotation: annotation, bindings: bindings, parameter: parameter, library: library, function: function);
+  TypeUse withNullability({required bool nullable}) => _withNullability(nullable: nullable, excluded: excludesNull && !nullable);
 
-  /// Applies generic bindings without changing labels or function-local binders.
-  TypeUse substitute(Map<String, TypeUse> substitutions) {
-    if (substitutions.isEmpty || parameter != null) {
-      return this;
-    }
-    final bound = substitutions[name];
-    if (bound != null && arguments.isEmpty && annotation is! RecordTypeAnnotation && annotation is! GenericFunctionType) {
-      return bound.withNullability(nullable || bound.nullable);
-    }
-    final syntax = annotation;
-    if (syntax is RecordTypeAnnotation || syntax is GenericFunctionType) {
-      return _substituteStructural(syntax!, substitutions);
-    }
+  /// Removes null from the outer result without rewriting its declaration.
+  TypeUse withoutNull() => _withNullability(nullable: false, excluded: true);
+
+  TypeUse _withNullability({required bool nullable, required bool excluded}) => TypeUse(
+    name: name,
+    arguments: arguments,
+    nullable: nullable,
+    source: source,
+    excludesNull: excluded,
+    annotation: annotation,
+    bindings: bindings,
+    parameter: parameter,
+    library: library,
+    function: function,
+    isQuery: isQuery,
+    nullabilityConstraint: nullabilityConstraint,
+    recordShape: recordShape,
+  );
+
+  /// Changes only the outer query constraint, retaining nested query nodes.
+  TypeUse withQueryConstraint({required TypeQueryNullability? constraint}) => TypeUse(
+    name: name,
+    arguments: arguments,
+    nullable: nullable,
+    source: source,
+    excludesNull: excludesNull,
+    annotation: annotation,
+    bindings: bindings,
+    parameter: parameter,
+    library: library,
+    function: function,
+    isQuery: true,
+    nullabilityConstraint: constraint,
+    recordShape: recordShape,
+  );
+
+  /// Applies a query's default marker recursively to an alias definition.
+  TypeUse asQuery() => mapComponents(
+    transform: (type) => type.asQuery(),
+  ).withQueryConstraint(constraint: nullable ? TypeQueryNullability.nullable : TypeQueryNullability.any);
+
+  /// Changes only child types, preserving names, labels and source ownership.
+  TypeUse mapComponents({required TypeUse Function(TypeUse) transform, Map<String, TypeUse>? context}) {
+    final record = recordShape?.map(transform);
+    final signature = function?.map(transform);
     return TypeUse(
-      name,
-      arguments.map((argument) => argument.substitute(substitutions)).toList(),
-      nullable,
-      source,
+      name: record?.text ?? signature?.text ?? name,
+      arguments: arguments.isEmpty ? const [] : arguments.map(transform).toList(),
+      nullable: nullable,
+      source: source,
+      excludesNull: excludesNull,
       annotation: annotation,
+      bindings: context ?? bindings,
+      parameter: parameter,
       library: library,
-      function: function,
+      function: signature,
+      recordShape: record,
+      isQuery: isQuery,
+      nullabilityConstraint: nullabilityConstraint,
     );
   }
 
-  TypeUse _substituteStructural(TypeAnnotation syntax, Map<String, TypeUse> substitutions) {
-    final composed = {
-      ...substitutions,
-      for (final entry in bindings.entries) entry.key: entry.value.substitute(substitutions),
-    };
-    final typeNames = composed.map((name, type) => MapEntry(name, type.text));
-    final rendered = substituteTypeParameters(syntax, typeNames);
-    final name = syntax.question == null ? rendered : rendered.substring(0, rendered.length - 1);
-    return TypeUse(name, const [], nullable, source, annotation: syntax, bindings: composed, library: library, function: function);
-  }
-}
-
-/// Keeps invocation inference in the namespace of the original declaration.
-final class FunctionTypeUse {
-  /// Creates a signature retaining the original type variables and syntax.
-  const FunctionTypeUse(this.returnType, this.parameters, this.typeParameters, this.source, {this.library});
-
-  /// Scoped return type, including inherited generic substitutions.
-  final TypeUse returnType;
-
-  /// Original parameters used to match positional and named arguments.
-  final FormalParameterList? parameters;
-
-  /// Function-local binders; unrelated class binders retain their identities.
-  final TypeParameterList? typeParameters;
-
-  /// Namespace used to resolve parameter types and generic bounds.
-  final CompilationUnitMember source;
-
-  /// Reference library owning [source], when outside the project snapshot.
-  final ReferenceLibrary? library;
-}
-
-// Nominal queries need only names, generic arguments and nullable suffixes.
-// Keep these frequent comparisons independent of compiler parser allocation.
-final class _NominalTypeParser {
-  _NominalTypeParser(this.text, this.source, this.library);
-
-  final String text;
-  final CompilationUnitMember source;
-  final ReferenceLibrary? library;
-  var _offset = 0;
-
-  bool get atEnd {
-    _skipWhitespace();
-    return _offset == text.length;
-  }
-
-  TypeUse? parse() {
-    var name = _identifier();
-    if (name == null) {
-      return null;
+  /// Applies generic bindings without changing labels or function-local binders.
+  TypeUse substitute({required Map<String, TypeUse> substitutions}) {
+    if (substitutions.isEmpty || parameter != null) {
+      return this;
     }
-    if (_take('.')) {
-      final identifier = _identifier();
-      if (identifier == null) {
-        return null;
+    if (!isStructural && arguments.isEmpty) {
+      final bound = substitutions[name];
+      if (bound == null) {
+        return this;
       }
-      name = '$name.$identifier';
+      final substituted = excludesNull ? bound.withoutNull() : bound.withNullability(nullable: nullable || bound.nullable);
+      return isQuery
+          ? substituted.withQueryConstraint(
+              constraint: nullabilityConstraint == TypeQueryNullability.any
+                  ? bound.nullabilityConstraint ?? TypeQueryNullability.any
+                  : nullabilityConstraint,
+            )
+          : substituted;
     }
-    final arguments = <TypeUse>[];
-    if (_take('<')) {
-      do {
-        final argument = parse();
-        if (argument == null) {
-          return null;
-        }
-        arguments.add(argument);
-      } while (_take(','));
-      if (!_take('>')) {
-        return null;
-      }
+    if (function == null) {
+      return mapComponents(transform: (type) => type.substitute(substitutions: substitutions));
     }
-    return TypeUse(name, arguments, _take('?'), source, library: library);
-  }
-
-  String? _identifier() {
-    _skipWhitespace();
-    final start = _offset;
-    while (_offset < text.length) {
-      final code = text.codeUnitAt(_offset);
-      final letter = code >= 65 && code <= 90 || code >= 97 && code <= 122 || code == 95 || code == 36 || code > 127;
-      if (!letter && !(_offset > start && code >= 48 && code <= 57)) {
-        break;
-      }
-      _offset++;
+    final visible = {...substitutions};
+    for (final binder in function!.binders) {
+      visible.remove(binder.name);
     }
-    return start == _offset ? null : text.substring(start, _offset);
-  }
-
-  bool _take(String token) {
-    _skipWhitespace();
-    if (_offset == text.length || text[_offset] != token) {
-      return false;
+    if (visible.isEmpty) {
+      return this;
     }
-    _offset++;
-    return true;
-  }
-
-  void _skipWhitespace() {
-    while (_offset < text.length && text[_offset].trim().isEmpty) {
-      _offset++;
-    }
+    return mapComponents(
+      transform: (type) => type.substitute(substitutions: visible),
+      context: {
+        ...visible,
+        for (final entry in bindings.entries) entry.key: entry.value.substitute(substitutions: visible),
+      },
+    );
   }
 }

@@ -1,79 +1,113 @@
 import 'dart:convert';
 
+import 'package:heimdall_test/src/util/extension/uri_extension.dart';
 import 'package:path/path.dart' as p;
 
+/// Reuses the package-name syntax accepted by permission entries.
+///
+/// The compiled pattern is configuration-independent. Exact entries are
+/// validated at construction. Other library URIs are validated when queried.
 abstract final class _RegexPatterns {
   static final packageName = RegExp(r'^[a-z_][a-z0-9_]*$');
 }
 
 const _defaultSdkLibraries = ['dart:core', 'dart:async', 'dart:collection', 'dart:typed_data'];
 
-/// Allowlist for lazy, query-only library imports.
+/// Permissions and SDK selection for external library consultation.
 ///
-/// These libraries never become validation subjects. The first content query
-/// prepares the configured SDK libraries, exact package libraries and Dart files
-/// in selected packages together. Dependencies still require explicit permission.
-/// Parts are read as part of their owning library.
+/// `ImportOption` selects the Dart files that rules check. These options
+/// select the SDK and dependency libraries used to resolve types in those
+/// files. Reference libraries stay outside the rule selection.
+///
+/// During import, each selected entry point is parsed to register its parts.
+/// Queries can materialize these files once per project. Each imported or
+/// exported library requires its own permission and registered entry point.
 final class ReferenceImportOptions {
   /// Creates an immutable allowlist. Library entries must be `dart:` or
-  /// `package:` URIs; package entries are package names, not paths.
+  /// `package:` URIs. Use package names for whole-package entries.
   ///
   /// [sdkLibraries] permits exact SDK library URIs. The default includes
   /// `dart:core`, `dart:async`, `dart:collection` and `dart:typed_data`.
   /// [packageLibraries] permits exact package library URIs, for example
-  /// `package:collection/collection.dart`; its default is empty.
+  /// `package:collection/collection.dart`. The default list is empty.
   /// [packages] permits every valid library URI within the named packages,
   /// for example `collection`, and defaults to empty.
-  /// [sdkPath] optionally selects a Dart SDK directory. When omitted, the
-  /// reader locates the SDK from the running Dart or Flutter executable.
+  /// [sdkPath] selects a Dart SDK directory. [sdkLibrariesPath] selects a
+  /// library manifest directly, skipping SDK discovery. Its directory supplies
+  /// the SDK library root. Omit both to locate the SDK from the executable.
+  /// [packageConfigPath] replaces the search for a package configuration.
+  /// Explicit paths are relative to the working directory or absolute.
+  /// They are read only when the corresponding allowlist is nonempty.
   ///
   /// Input collections are copied, deduplicated and made immutable. Malformed
   /// URIs or package names throw [ArgumentError]. Permissions are checked for
-  /// each consulted import/export URI; allowing a facade alone does not permit
-  /// all of its dependencies.
+  /// each import and export. A library's dependencies need their own permission.
   factory ReferenceImportOptions({
     Iterable<String> sdkLibraries = _defaultSdkLibraries,
     Iterable<String> packageLibraries = const [],
     Iterable<String> packages = const [],
     String? sdkPath,
+    String? sdkLibrariesPath,
+    String? packageConfigPath,
   }) {
+    if (sdkPath != null && sdkLibrariesPath != null) {
+      throw ArgumentError('Specify either sdkPath or sdkLibrariesPath.');
+    }
+
     // Preserve SDK lookup priority while discarding duplicate library entries.
     final sdk = sdkLibraries.toSet().toList();
     // Stable ordering gives equivalent package configurations identical keys.
     final libraries = packageLibraries.toSet().toList()..sort();
     final names = packages.toSet().toList()..sort();
+
     for (final value in sdk) {
-      if (!_validLibrary(value, 'dart')) {
+      if (ReferenceImportOptions._validatedLibraryUri(value, 'dart') == null) {
         throw ArgumentError.value(value, 'sdkLibraries', 'Expected a dart: library URI');
       }
     }
+
     for (final value in libraries) {
-      if (!_validLibrary(value, 'package')) {
+      if (ReferenceImportOptions._validatedLibraryUri(value, 'package') == null) {
         throw ArgumentError.value(value, 'packageLibraries', 'Expected a package: library URI');
       }
     }
+
     for (final name in names) {
       if (!_RegexPatterns.packageName.hasMatch(name)) {
         throw ArgumentError.value(name, 'packages', 'Expected a package name');
       }
     }
+
     return ReferenceImportOptions._(
       sdkLibraries: List.unmodifiable(sdk),
       packageLibraries: List.unmodifiable(libraries),
       packages: List.unmodifiable(names),
       sdkPath: sdkPath == null ? null : p.normalize(p.absolute(sdkPath)),
+      sdkLibrariesPath: sdkLibrariesPath == null ? null : p.normalize(p.absolute(sdkLibrariesPath)),
+      packageConfigPath: packageConfigPath == null ? null : p.normalize(p.absolute(packageConfigPath)),
     );
   }
 
   /// Permits the four default SDK libraries and no package libraries.
   ///
-  /// The SDK directory is detected only when a permitted source is first read.
-  const ReferenceImportOptions.defaults() : sdkLibraries = _defaultSdkLibraries, packageLibraries = const [], packages = const [], sdkPath = null;
+  /// The importer locates the SDK before publishing the project.
+  const ReferenceImportOptions.defaults() : this._(sdkLibraries: _defaultSdkLibraries);
 
   /// Disables SDK and package consultation without affecting project source files.
-  const ReferenceImportOptions.none() : sdkLibraries = const [], packageLibraries = const [], packages = const [], sdkPath = null;
+  ///
+  /// The importer skips SDK and dependency metadata and source files.
+  /// Local file filters and `pubspec.yaml` discovery remain unchanged.
+  /// Types that require external declarations may remain unresolved.
+  const ReferenceImportOptions.none() : this._(sdkLibraries: const []);
 
-  const ReferenceImportOptions._({required this.sdkLibraries, required this.packageLibraries, required this.packages, required this.sdkPath});
+  const ReferenceImportOptions._({
+    required this.sdkLibraries,
+    this.packageLibraries = const [],
+    this.packages = const [],
+    this.sdkPath,
+    this.sdkLibrariesPath,
+    this.packageConfigPath,
+  });
 
   /// Exact permitted `dart:` URIs, in query lookup order.
   final List<String> sdkLibraries;
@@ -81,7 +115,7 @@ final class ReferenceImportOptions {
   /// Exact permitted `package:` URIs, including each library's `.dart` path.
   final List<String> packageLibraries;
 
-  /// Package names whose libraries are prepared at the first content query.
+  /// Packages whose Dart libraries are enumerated during import.
   final List<String> packages;
 
   /// Explicit Dart SDK root directory, overriding automatic Dart/Flutter detection.
@@ -90,41 +124,63 @@ final class ReferenceImportOptions {
   /// directory containing the SDK's `lib` folder, rather than the `dart` binary.
   final String? sdkPath;
 
-  /// Import-cache key for this allowlist and SDK path.
+  /// Explicit SDK library manifest, ignored when [sdkLibraries] is empty.
+  final String? sdkLibrariesPath;
+
+  /// Explicit package configuration, ignored when both package lists are empty.
+  final String? packageConfigPath;
+
+  /// Import-cache key for the allowed libraries and metadata paths.
   ///
-  /// Equivalent sets of permissions share a key regardless of input ordering;
-  /// changing permissions or the SDK directory creates a separate snapshot.
+  /// Equivalent sets of permissions share a key regardless of input ordering.
+  /// Changing permissions or a metadata path creates a separate snapshot.
   String get cacheKey {
-    // Lookup order may prioritize common libraries; cache identity is unordered.
+    // The cache key ignores lookup order.
     final sdk = sdkLibraries.toList()..sort();
-    return jsonEncode([sdk, packageLibraries, packages, sdkPath]);
+    return jsonEncode([sdk, packageLibraries, packages, sdkPath, sdkLibrariesPath, packageConfigPath]);
   }
 
   /// Whether the library URI [value] is well-formed and permitted.
   ///
   /// SDK URIs require an exact entry. Package URIs match either an exact library
   /// entry or a permitted package name. File URIs and malformed paths are denied.
+  /// This check performs no I/O: true grants permission, but does not guarantee
+  /// that the library was available at import time.
   bool allows(String value) {
-    if (_validLibrary(value, 'dart')) {
-      return sdkLibraries.contains(value);
+    if (sdkLibraries.contains(value) || packageLibraries.contains(value)) {
+      return true;
     }
-    if (!_validLibrary(value, 'package')) {
+
+    if (packages.isEmpty) {
       return false;
     }
-    return packageLibraries.contains(value) || packages.contains(Uri.parse(value).pathSegments.first);
+
+    final uri = ReferenceImportOptions._validatedLibraryUri(value, 'package');
+
+    return uri != null && packages.contains(uri.pathSegments.first);
   }
 
-  static bool _validLibrary(String value, String scheme) {
+  static Uri? _validatedLibraryUri(String value, String scheme) {
     final uri = Uri.tryParse(value);
-    if (uri == null || uri.scheme != scheme || uri.hasAuthority || uri.hasQuery || uri.hasFragment || uri.toString() != value) {
-      return false;
+
+    if (uri == null || uri.scheme != scheme || uri.toString() != value) {
+      return null;
     }
-    final segments = uri.pathSegments;
-    if (segments.isEmpty || segments.any((part) => part.isEmpty || part == '.' || part == '..' || part.contains(r'\') || part.contains('/'))) {
-      return false;
+
+    final segments = uri.sourcePathSegments;
+
+    if (segments == null || segments.isEmpty) {
+      return null;
     }
-    return scheme == 'dart'
-        ? segments.length == 1 && _RegexPatterns.packageName.hasMatch(segments.single)
-        : segments.length > 1 && _RegexPatterns.packageName.hasMatch(segments.first) && segments.last.endsWith('.dart');
+
+    if (!_RegexPatterns.packageName.hasMatch(segments.first)) {
+      return null;
+    }
+
+    if (scheme == 'dart') {
+      return segments.length == 1 ? uri : null;
+    }
+
+    return segments.last.endsWith('.dart') ? uri : null;
   }
 }

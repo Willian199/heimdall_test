@@ -1,7 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesAssignableEndingWithPredicateRules on MemberPredicateBuilder {
@@ -72,7 +71,7 @@ extension MemberDeclaredInClassesAssignableEndingWithShouldRules on MemberShould
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesAssignableToTypeNameEndingWith(
     String suffix,
   ) {
-    return satisfy(_memberShouldNotBeDeclaredInClassesAssignableToTypeNameEndingWith(suffix));
+    return notBeDeclaredInClassesThat(classAssignableToTypeNameEndingWith(suffix));
   }
 
   /// Requires members to be declared in classes assignable to a type name ending with any suffix in [suffixes].
@@ -96,7 +95,7 @@ extension MemberDeclaredInClassesAssignableEndingWithShouldRules on MemberShould
     return satisfy(
       HeimdallCondition.allOf(
         suffixList.map(classAssignableToTypeNameEndingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'be assignable to type names ending with all of ${suffixList.join(', ')}',
+        description: 'be declared in classes that are assignable to type name ending with all of ${suffixList.join(', ')}',
       ),
     );
   }
@@ -109,20 +108,10 @@ extension MemberDeclaredInClassesAssignableEndingWithShouldRules on MemberShould
     return satisfy(
       HeimdallCondition.noneOf(
         suffixList.map(classAssignableToTypeNameEndingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'be assignable to type name ending with none of ${suffixList.join(', ')}',
+        description: 'be declared in classes that are assignable to type name ending with none of ${suffixList.join(', ')}',
       ),
     );
   }
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesAssignableToTypeNameEndingWith(
-  String suffix,
-) {
-  final classPredicate = classAssignableToTypeNameEndingWith(suffix);
-  return prohibitedMemberCondition(
-    'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
-  );
 }
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesAssignableToTypeNameEndingWith(
@@ -131,6 +120,6 @@ HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesAssignableToT
   final classPredicate = classAssignableToTypeNameEndingWith(suffix);
   return HeimdallPredicate(
     'not be declared in classes assignable to type name ending with $suffix',
-    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => !classPredicate.test(item.owner, project),
   );
 }

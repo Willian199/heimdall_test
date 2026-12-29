@@ -114,7 +114,7 @@ final class FreezeIdentityResolver {
   }
 
   AstNode? _syntaxNode(HeimdallSourceFile? file, ({int start, int end})? line, int? column) {
-    if (file == null || line == null || file.unit == null || file.parseErrors.isNotEmpty) {
+    if (file == null || line == null || file.parseErrors.isNotEmpty) {
       return null;
     }
 
@@ -131,7 +131,7 @@ final class FreezeIdentityResolver {
       return null;
     }
 
-    final index = _syntax.putIfAbsent(file, () => FreezeSyntaxIndex(file.unit!));
+    final index = _syntax.putIfAbsent(file, () => FreezeSyntaxIndex(file.unit));
     return column == null ? index.onLine(line.start, line.end) : index.at(offset);
   }
 

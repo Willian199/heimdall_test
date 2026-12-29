@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/calls/heimdall_member_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
 extension MemberCallConstructorTypeNameMatchingPredicateRules on MemberPredicateBuilder {
@@ -106,7 +106,7 @@ extension MemberCallConstructorTypeNameMatchingShouldRules on MemberShouldBuilde
 
 HeimdallCondition<HeimdallMember> _callConstructorTypeNameMatchingCondition(RegExp pattern) {
   return HeimdallCondition('call constructor type name matching ${pattern.displayPattern}', (item, project) {
-    final call = item.node.constructorCallWhere(project, (typeName) => pattern.hasMatch(typeName));
+    final call = item.constructorCallWhere(project, pattern.hasMatch);
     final passed = call != null;
     final offset = switch (call) {
       InstanceCreationExpression(:final constructorName) => constructorName.type.offset,
@@ -132,7 +132,7 @@ HeimdallCondition<HeimdallMember> _callConstructorTypeNameMatchingCondition(RegE
 }
 
 bool _memberCallsConstructorTypeName(HeimdallMember item, RegExp pattern, HeimdallProject project) {
-  return item.node.hasConstructorCallWhere(project, (typeName) => pattern.hasMatch(typeName));
+  return item.constructorCallWhere(project, pattern.hasMatch) != null;
 }
 
 HeimdallPredicate<HeimdallMember> _callConstructorTypeNameMatchingPredicate(RegExp pattern) {

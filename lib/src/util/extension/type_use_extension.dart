@@ -11,18 +11,7 @@ extension TypeUseExtension on TypeUse {
 
   /// Expands aliases while retaining the source of every substituted argument.
   TypeUse expandedIn(HeimdallProject project) {
-    final visiting = <CompilationUnitMember>{};
-    var current = this;
-    while (true) {
-      final reference = current.referenceIn(project);
-      final declaration = reference?.declaration;
-      if (declaration is! GenericTypeAlias || !visiting.add(declaration)) {
-        return current;
-      }
-      final bindings = TypeAssignability.bindingsFor(current, reference!);
-      final expanded = TypeUse.fromAnnotation(declaration.type, declaration, library: reference.library).substitute(bindings);
-      current = expanded.withNullability(current.nullable || declaration.type.question != null);
-    }
+    return TypeAssignability.expandAliases(this, project) ?? this;
   }
 
   /// Checks resolved SDK identity rather than matching a project homonym.
@@ -33,33 +22,49 @@ extension TypeUseExtension on TypeUse {
 
   /// The SDK numeric name, or null for nonnumeric and unresolved types.
   String? numericTypeName(HeimdallProject project) {
-    for (final name in const ['int', 'double', 'num']) {
-      if (isSdkType(project, name)) {
-        return name;
-      }
+    final reference = referenceIn(project);
+
+    if (reference?.library?.uri != 'dart:core') {
+      return null;
     }
-    return null;
+
+    final name = reference!.declaration.name;
+
+    return switch (name) {
+      'int' || 'double' || 'num' => name,
+      _ => null,
+    };
+  }
+
+  /// Pairs fields in the left record's order. Named fields can appear in
+  /// different orders, and positional labels do not participate in the shape.
+  List<(String?, TypeUse, TypeUse)>? recordFieldsWith(TypeUse other) {
+    final left = recordShape;
+    final right = other.recordShape;
+    if (left == null ||
+        right == null ||
+        left.positional.length != right.positional.length ||
+        left.named.length != right.named.length ||
+        !left.named.keys.every(right.named.containsKey)) {
+      return null;
+    }
+    return [
+      for (final (i, field) in left.positional.indexed) (null, field, right.positional[i]),
+      for (final field in left.named.entries) (field.key, field.value, right.named[field.key]!),
+    ];
   }
 
   /// Resolves a named or positional record field in its original namespace.
   TypeUse? recordComponent(String name) {
-    final shape = annotation;
-    if (shape is! RecordTypeAnnotation) {
+    final shape = recordShape;
+    if (shape == null) {
       return null;
     }
     final index = name.startsWith(r'$') ? int.tryParse(name.substring(1)) : null;
-    final TypeAnnotation? component;
-    if (index == null) {
-      component = shape.namedFields?.fields.where((field) => field.name.lexeme == name).firstOrNull?.type;
-    } else if (index > 0 && index <= shape.positionalFields.length) {
-      component = shape.positionalFields[index - 1].type;
-    } else {
-      return null;
+    if (index != null && index > 0 && index <= shape.positional.length) {
+      return shape.positional[index - 1];
     }
-    if (component == null) {
-      return null;
-    }
-    return TypeUse.fromAnnotation(component, source, library: library).substitute(bindings);
+    return shape.named[name];
   }
 
   /// Instantiates only the invoked function's binders, preserving other scopes.
@@ -67,19 +72,17 @@ extension TypeUseExtension on TypeUse {
     if (parameter != null && formals.contains(parameter)) {
       final value = substitutions[parameter!.name.lexeme];
       if (value != null) {
-        return value.withNullability(value.nullable || nullable);
+        return excludesNull ? value.withoutNull() : value.withNullability(nullable: value.nullable || nullable);
       }
     }
-    return TypeUse(
-      name,
-      arguments.map((argument) => argument.instantiateReturn(formals, substitutions)).toList(),
-      nullable,
-      source,
-      annotation: annotation,
-      bindings: bindings.map((name, value) => MapEntry(name, value.instantiateReturn(formals, substitutions))),
-      parameter: parameter,
-      library: library,
-      function: function,
-    ).substitute(substitutions);
+    final local = function?.binders;
+    final visible = local == null ? substitutions : ({...substitutions}..removeWhere((name, _) => local.any((binder) => binder.name == name)));
+    if (!isStructural && arguments.isEmpty) {
+      return substitute(substitutions: visible);
+    }
+    return mapComponents(
+      transform: (type) => type.instantiateReturn(formals, visible),
+      context: bindings.map((name, type) => MapEntry(name, type.instantiateReturn(formals, visible))),
+    );
   }
 }

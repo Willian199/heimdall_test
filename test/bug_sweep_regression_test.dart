@@ -163,7 +163,7 @@ void main() {
     for (final (method, target) in [
       ('takesText', 'GenericBase<int>'),
       ('takesNested', 'GenericBase<List<int>>'),
-      ('takesNullable', 'GenericBase<String>'),
+      ('takesNullable', 'GenericBase<String>!'),
       ('takesAliasBase', 'GenericBase<int>'),
       ('takesDeep', 'GenericBase<int>'),
       ('takesImplementer', 'GenericBase<int>'),

@@ -3,9 +3,7 @@ import 'package:heimdall_test/src/core/heimdall_findings.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/heimdall_validation_info.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_project.dart';
-import 'package:heimdall_test/src/util/analysis/member_type_queries.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/type_assignability.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
 
@@ -94,7 +92,7 @@ bool memberDeclaredTypeIsAssignableTo(
 
   return TypeAssignability.isAssignableTypeUse(
     actual,
-    TypeUse.parse(typeName, member.owner),
+    TypeUse.query(text: typeName, source: member.owner.node),
     project,
     allowDynamicDowncast: allowDynamicDowncast,
   );

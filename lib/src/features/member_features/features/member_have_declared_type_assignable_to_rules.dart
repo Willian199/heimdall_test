@@ -5,7 +5,7 @@ import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dar
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_declared_type_name_rule_helpers.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Dynamic values permit checked downcasts by default. Set

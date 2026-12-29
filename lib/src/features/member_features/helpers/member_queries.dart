@@ -1,8 +1,16 @@
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_findings.dart';
+import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/heimdall_validation_info.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_project.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
+
+/// Applies the same member test to negative selections without changing its label format.
+HeimdallPredicate<HeimdallMember> negativeMemberPredicate(HeimdallPredicate<HeimdallMember> predicate) =>
+    HeimdallPredicate('not ${predicate.description}', (item, project) => !predicate.test(item, project));
+
+/// Keeps the existing positive and prohibited diagnostics for a shared predicate.
+HeimdallCondition<HeimdallMember> memberPredicateCondition(HeimdallPredicate<HeimdallMember> predicate, {bool prohibited = false}) =>
+    prohibited ? prohibitedMemberCondition(predicate.description, predicate.test) : memberCondition(predicate.description, predicate.test);
 
 /// Creates a member condition from a boolean [test].
 HeimdallCondition<HeimdallMember> memberCondition(

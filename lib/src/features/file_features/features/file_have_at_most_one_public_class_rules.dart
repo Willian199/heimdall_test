@@ -1,7 +1,13 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/file_features/helpers/public_class_name_mismatch.dart';
 
 /// Predicate-side DSL for named public class count rules.
 extension FileHaveAtMostOnePublicClassPredicateRules on FilePredicateBuilder {
+  /// Selects files that declare at most one public class.
+  FilePredicateBuilder haveAtMostOnePublicClass() {
+    return satisfy(fileHasAtMostOnePublicClass());
+  }
+
   /// Selects files that declare at most one public class named [className].
   FilePredicateBuilder haveAtMostOnePublicClassNamed(String className) {
     return satisfy(_fileHasAtMostOnePublicClassNamed(className));
@@ -54,6 +60,11 @@ extension FileHaveAtMostOnePublicClassPredicateRules on FilePredicateBuilder {
 
 /// Condition-side DSL for named public class count rules.
 extension FileHaveAtMostOnePublicClassShouldRules on FileShouldBuilder {
+  /// Requires matching files to declare at most one public class.
+  HeimdallRule<HeimdallSourceFile> haveAtMostOnePublicClass() {
+    return satisfy(fileShouldHaveAtMostOnePublicClass());
+  }
+
   /// Requires matching files to declare at most one public class named [className].
   HeimdallRule<HeimdallSourceFile> haveAtMostOnePublicClassNamed(
     String className,
@@ -113,7 +124,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileHasAtMostOnePublicClassNamed(
 ) {
   return HeimdallPredicate(
     'have at most one public class named $className',
-    (item, _) => _publicClassesNamed(item, className).length <= 1,
+    (item, _) => _publicClassesNamed(item, className).elementAtOrNull(1) == null,
   );
 }
 
@@ -122,13 +133,13 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldHaveAtMostOnePublicClassNamed(S
     item,
     _,
   ) {
-    final classes = _publicClassesNamed(item, className);
-    final findings = classes.length <= 1
+    final secondClass = _publicClassesNamed(item, className).elementAtOrNull(1);
+    final findings = secondClass == null
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.absolutePath,
-              line: classes[1].line,
+              line: secondClass.line,
               message: 'declares more than one public class named $className',
             ),
           ];
@@ -140,11 +151,11 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldHaveAtMostOnePublicClassNamed(S
   });
 }
 
-List<CompilationUnitMember> _publicClassesNamed(
+Iterable<CompilationUnitMember> _publicClassesNamed(
   HeimdallSourceFile item,
   String className,
 ) {
-  return item.publicClassDeclarations.where((declaration) => declaration.name == className).toList();
+  return item.publicClassDeclarations.where((declaration) => declaration.name == className);
 }
 
 HeimdallPredicate<HeimdallSourceFile> _fileHasMoreThanOnePublicClassNamed(
@@ -152,13 +163,13 @@ HeimdallPredicate<HeimdallSourceFile> _fileHasMoreThanOnePublicClassNamed(
 ) {
   return HeimdallPredicate(
     'have more than one public class named $className',
-    (item, _) => _publicClassesNamed(item, className).length > 1,
+    (item, _) => _publicClassesNamed(item, className).elementAtOrNull(1) != null,
   );
 }
 
 HeimdallCondition<HeimdallSourceFile> _fileShouldHaveMoreThanOnePublicClassNamed(String className) {
   return HeimdallCondition('have more than one public class named $className', (item, _) {
-    final classes = _publicClassesNamed(item, className);
+    final classes = _publicClassesNamed(item, className).take(2).toList();
     final findings = classes.length > 1
         ? const <HeimdallValidationInfo>[]
         : [

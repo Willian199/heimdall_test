@@ -68,7 +68,7 @@ extension ClassResideOutsideOfPathShouldRules on ClassShouldBuilder {
 HeimdallPredicate<HeimdallDeclaration> _classResideOutsideOfPath(String pattern) {
   return HeimdallPredicate(
     'reside outside of path $pattern',
-    (item, project) => !pathMatches(item.relativePath, pattern),
+    (item, project) => !PathMatcher.pathMatches(item.relativePath, pattern),
   );
 }
 
@@ -76,7 +76,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldResideOutsideOfPath(
   String pattern,
 ) {
   return HeimdallCondition('reside outside of path $pattern', (item, project) {
-    final findings = !pathMatches(item.relativePath, pattern)
+    final findings = !PathMatcher.pathMatches(item.relativePath, pattern)
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

@@ -2,7 +2,7 @@ import 'package:heimdall_test/heimdall_test.dart';
 import 'package:test/test.dart';
 
 abstract final class _RegexPatterns {
-  static final auditContract = RegExp('AuditContract');
+  static final auditContract = RegExp(r'^AuditContract$');
   static final missing = RegExp('Missing');
   static final product = RegExp('Product');
 }
@@ -15,147 +15,84 @@ void main() {
 
   group('bug audit: mixin interface inheritance', () {
     for (final className in ['DirectMixinWorker', 'ChildMixinWorker']) {
-      test('$className is missed by implement', () {
-        final report = Heimdall.classes().that().haveTypeName(className).should().implement('AuditContract').check(hierarchy);
+      test('$className inherits the interface without declaring implements', () {
+        final report = Heimdall.classes()
+            .that()
+            .haveTypeName(className)
+            .should()
+            .beAssignableTo('AuditContract')
+            .and()
+            .beAssignableToTypeNameEndingWith('Contract')
+            .and()
+            .beAssignableToTypeNameStartingWith('Audit')
+            .and()
+            .beAssignableToTypeNameMatching(_RegexPatterns.auditContract)
+            .and()
+            .notImplement('AuditContract', resolution: TypeResolution.hierarchy)
+            .and()
+            .notImplementTypeNameStartingWith('Audit')
+            .and()
+            .notImplementTypeNameEndingWith('Contract')
+            .and()
+            .notImplementTypeNameMatching(_RegexPatterns.auditContract)
+            .check(hierarchy);
 
         expect(report.checkedCount, 1);
-        expect(report.findings, isEmpty);
+        report.assertNoFindings();
       });
 
-      test('$className is wrongly accepted by notImplement', () {
-        final report = Heimdall.classes().that().haveTypeName(className).should().notImplement('AuditContract').check(hierarchy);
-
-        expect(report.findings, hasLength(1));
+      test('$className fails negative assignability conditions', () {
+        ClassShouldBuilder subject() => Heimdall.classes().that().haveTypeName(className).should();
+        for (final rule in [
+          subject().notBeAssignableTo('AuditContract'),
+          subject().notBeAssignableToTypeNameStartingWith('Audit'),
+          subject().notBeAssignableToTypeNameEndingWith('Contract'),
+        ]) {
+          final report = rule.check(hierarchy);
+          expect(report.checkedCount, 1);
+          expect(report.findings, hasLength(1));
+        }
       });
     }
 
-    test('type-name suffix lookup also misses the inherited interface', () {
-      final report = Heimdall.classes().that().haveTypeName('DirectMixinWorker').should().implementTypeNameEndingWith('Contract').check(hierarchy);
-
-      expect(report.findings, isEmpty);
-    });
-
-    test('type-name prefix lookup also misses the inherited interface', () {
-      final report = Heimdall.classes().that().haveTypeName('DirectMixinWorker').should().implementTypeNameStartingWith('Audit').check(hierarchy);
-
-      expect(report.findings, isEmpty);
-    });
-
-    test('type-name pattern lookup also misses the inherited interface', () {
+    test('list selectors and conditions reach the interface through a mixin', () {
       final report = Heimdall.classes()
           .that()
-          .haveTypeName('DirectMixinWorker')
-          .should()
-          .implementTypeNameMatching(_RegexPatterns.auditContract)
-          .check(hierarchy);
-
-      expect(report.findings, isEmpty);
-    });
-
-    test('implementAnyOf ignores an interface inherited through a mixin', () {
-      final report = Heimdall.classes()
-          .that()
-          .haveTypeName('DirectMixinWorker')
-          .should()
-          .implementAnyOf(['MissingContract', 'AuditContract'])
-          .check(hierarchy);
-
-      expect(report.findings, isEmpty);
-    });
-
-    test('implementAllOf ignores an interface inherited through a mixin', () {
-      final report = Heimdall.classes().that().haveTypeName('DirectMixinWorker').should().implementAllOf(['AuditContract']).check(hierarchy);
-
-      expect(report.findings, isEmpty);
-    });
-
-    test('prefix any-of implementation lookup ignores a mixin interface', () {
-      final report = Heimdall.classes()
-          .that()
-          .haveTypeName('DirectMixinWorker')
-          .should()
-          .implementTypeNameStartingWithAnyOf(['Missing', 'Audit'])
-          .check(hierarchy);
-
-      expect(report.findings, isEmpty);
-    });
-
-    test('suffix any-of implementation lookup ignores a mixin interface', () {
-      final report = Heimdall.classes()
-          .that()
-          .haveTypeName('DirectMixinWorker')
-          .should()
-          .implementTypeNameEndingWithAnyOf(['Missing', 'Contract'])
-          .check(hierarchy);
-
-      expect(report.findings, isEmpty);
-    });
-
-    test('pattern any-of implementation lookup ignores a mixin interface', () {
-      final report = Heimdall.classes()
-          .that()
-          .haveTypeName('DirectMixinWorker')
-          .should()
-          .implementTypeNameMatchingAnyOf([_RegexPatterns.missing, _RegexPatterns.auditContract])
-          .check(hierarchy);
-
-      expect(report.findings, isEmpty);
-    });
-
-    test('negated prefix implementation condition accepts a class with mixin interface', () {
-      final report = Heimdall.classes().that().haveTypeName('DirectMixinWorker').should().notImplementTypeNameStartingWith('Audit').check(hierarchy);
-
-      expect(report.findings, isNotEmpty);
-    });
-
-    test('negative implementation predicate selects a class with mixin interface', () {
-      final report = Heimdall.classes()
-          .that()
-          .haveTypeName('DirectMixinWorker')
+          .haveTypeNameEndingWith('MixinWorker')
           .and()
-          .notImplement('AuditContract')
+          .areAssignableTo('AuditContract')
+          .and()
+          .areAssignableToTypeNameStartingWithAnyOf(['Audit', 'Missing'])
+          .and()
+          .areAssignableToTypeNameMatchingAnyOf([_RegexPatterns.auditContract, _RegexPatterns.missing])
           .should()
-          .bePublic()
-          .allowEmpty()
+          .beAssignableToAnyOf(['MissingContract', 'AuditContract'])
+          .and()
+          .beAssignableToAllOf(['AuditContract', 'AuditContractMixin'])
+          .and()
+          .beAssignableToTypeNameStartingWithAnyOf(['Missing', 'Audit'])
+          .and()
+          .beAssignableToTypeNameEndingWithAnyOf(['Missing', 'Contract'])
+          .and()
+          .beAssignableToTypeNameMatchingAnyOf([_RegexPatterns.missing, _RegexPatterns.auditContract])
           .check(hierarchy);
 
-      expect(report.checkedCount, 0);
+      expect(report.checkedCount, 5);
+      report.assertNoFindings();
     });
 
-    test('suffix negative implementation condition accepts a class with mixin interface', () {
-      final report = Heimdall.classes().that().haveTypeName('DirectMixinWorker').should().notImplementTypeNameEndingWith('Contract').check(hierarchy);
-
-      expect(report.findings, isNotEmpty);
-    });
-
-    test('prefix any-of implementation selector misses concrete mixin users', () {
+    test('negative assignability excludes the mixin user and retains unrelated classes', () {
       final report = Heimdall.classes()
           .that()
-          .implementTypeNameStartingWithAnyOf(['Audit', 'Missing'])
+          .haveTypeNameEqualToAnyOf(['DirectMixinWorker', 'Product'])
+          .and()
+          .areNotAssignableTo('AuditContract')
           .should()
-          .bePublic()
-          .allowEmpty()
+          .haveTypeName('Product')
           .check(hierarchy);
 
-      expect(report.checkedCount, greaterThan(1));
-    });
-
-    test('regex any-of implementation selector misses concrete mixin users', () {
-      final report = Heimdall.classes()
-          .that()
-          .implementTypeNameMatchingAnyOf([_RegexPatterns.auditContract, _RegexPatterns.missing])
-          .should()
-          .bePublic()
-          .allowEmpty()
-          .check(hierarchy);
-
-      expect(report.checkedCount, greaterThan(1));
-    });
-
-    test('predicate selector misses classes implementing an interface through a mixin', () {
-      final report = Heimdall.classes().that().implement('AuditContract').should().bePublic().allowEmpty().check(hierarchy);
-
-      expect(report.checkedCount, greaterThan(1));
+      expect(report.checkedCount, 1);
+      report.assertNoFindings();
     });
 
     test('class aliases are omitted from the project type declaration collections', () {
@@ -186,7 +123,7 @@ void main() {
     });
 
     test('enum interface inherited from a mixin is missed', () {
-      final report = Heimdall.classes().that().haveTypeName('EnumMixinWorker').should().implement('AuditContract').check(hierarchy);
+      final report = Heimdall.classes().that().haveTypeName('EnumMixinWorker').should().beAssignableTo('AuditContract').check(hierarchy);
 
       expect(report.findings, isEmpty);
     });
@@ -221,18 +158,12 @@ void main() {
     }
   });
 
-  group('bug audit: inferred public signatures', () {
-    test('an unannotated top-level function returning Map keys length has a dynamic signature', () {
-      final report = Heimdall.code().publicSignaturesShouldNotUseDynamic().check(hierarchy);
-      expect(report.findings.any((finding) => finding.message.startsWith('keyCount ')), isTrue);
-    });
-
-    test('an unannotated top-level function returning Map values length has a dynamic signature', () {
-      final report = Heimdall.code().publicSignaturesShouldNotUseDynamic().check(hierarchy);
-      expect(report.findings.any((finding) => finding.message.startsWith('valueCount ')), isTrue);
-    });
-
-    for (final functionName in [
+  group('unannotated top-level functions', () {
+    // signature_closures.dart has the same names but different return types.
+    final report = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/signature_cases.dart').check(hierarchy);
+    const names = [
+      'keyCount',
+      'valueCount',
       'keyIsEmpty',
       'valueIsEmpty',
       'keyListLength',
@@ -250,19 +181,7 @@ void main() {
       'keyLengthPlus',
       'valueLengthPlus',
       'keyLengthComparison',
-    ]) {
-      test('$functionName has an implicit dynamic return despite its concrete return expression', () {
-        final report = Heimdall.code().publicSignaturesShouldNotUseDynamic().check(hierarchy);
-        expect(report.findings.any((finding) => finding.message.startsWith('$functionName ')), isTrue);
-      });
-    }
-
-    test('Map entries with a dynamic key are not reported as dynamic', () {
-      final report = Heimdall.code().publicSignaturesShouldNotUseDynamic().check(hierarchy);
-      expect(report.findings.any((finding) => finding.message.startsWith('entry ')), isTrue);
-    });
-
-    for (final functionName in [
+      'entry',
       'itemsAsList',
       'itemsFiltered',
       'itemsMapped',
@@ -287,10 +206,17 @@ void main() {
       'mapPutIfAbsent',
       'mapCast',
       'mapUpdate',
-    ]) {
-      test('$functionName loses dynamic generic information from its result', () {
-        final report = Heimdall.code().publicSignaturesShouldNotUseDynamic().check(hierarchy);
-        expect(report.findings.any((finding) => finding.message.startsWith('$functionName ')), isTrue);
+    ];
+
+    test('all functions are checked once in their own file', () {
+      expect(names.toSet(), hasLength(44));
+      expect(report.checkedCount, names.length);
+      expect(report.findings, hasLength(names.length));
+    });
+
+    for (final name in names) {
+      test('$name has an implicit dynamic return type', () {
+        expect(report.findings.where((finding) => finding.message == '$name has public dynamic return type'), hasLength(1));
       });
     }
   });
@@ -409,7 +335,7 @@ void main() {
         (directive) => directive.targetUris.contains('missing_secondary_import.dart'),
       );
 
-      expect(hierarchy.dependencyOf(conditional).targetFiles, isNotEmpty);
+      expect(hierarchy.resolveDirective(conditional).targetFiles, isNotEmpty);
       expect(file.unresolvedLocalImports(hierarchy), contains(conditional));
     });
 
@@ -418,7 +344,7 @@ void main() {
         (directive) => directive.targetUris.contains('missing_secondary_export.dart'),
       );
 
-      expect(hierarchy.dependencyOf(conditional).targetFiles, isNotEmpty);
+      expect(hierarchy.resolveDirective(conditional).targetFiles, isNotEmpty);
       expect(file.unresolvedLocalExports(hierarchy), contains(conditional));
     });
 
@@ -427,7 +353,7 @@ void main() {
         (directive) => directive.targetUris.contains('../outside_branch.dart'),
       );
 
-      expect(hierarchy.dependencyOf(conditional).targetFiles, isNotEmpty);
+      expect(hierarchy.resolveDirective(conditional).targetFiles, isNotEmpty);
       expect(file.resolvedImports(hierarchy), contains(conditional));
       expect(file.externalImports(hierarchy), contains(conditional));
     });

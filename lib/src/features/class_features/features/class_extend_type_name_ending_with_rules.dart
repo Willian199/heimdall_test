@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for class superclass suffix rules.
 extension ClassExtendTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
@@ -11,7 +11,7 @@ extension ClassExtendTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
 
   /// Selects classes that do not extend a type whose name ends with [suffix].
   ClassPredicateBuilder notExtendTypeNameEndingWith(String suffix) {
-    return satisfy(_classDoesNotExtendTypeNameEndingWith(suffix));
+    return satisfy(negativeTypePredicate('not extend type name ending with $suffix', classExtendsTypeNameEndingWith(suffix)));
   }
 
   /// Selects classes that extend a type name ending with at least one suffix in [suffixes].
@@ -57,7 +57,7 @@ extension ClassExtendTypeNameEndingWithShouldRules on ClassShouldBuilder {
 
   /// Requires matching classes to not extend a type whose name ends with [suffix].
   HeimdallRule<HeimdallDeclaration> notExtendTypeNameEndingWith(String suffix) {
-    return satisfy(_classShouldNotExtendTypeNameEndingWith(suffix));
+    return satisfy(_classShouldExtendTypeNameEndingWith(suffix, negated: true));
   }
 
   /// Requires matching classes to extend a type name ending with at least one suffix in [suffixes].
@@ -100,53 +100,8 @@ extension ClassExtendTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classDoesNotExtendTypeNameEndingWith(
-  String suffix,
-) {
-  return HeimdallPredicate(
-    'not extend type name ending with $suffix',
-    (item, project) => !item.node.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
-  );
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldExtendTypeNameEndingWith(
-  String suffix,
-) {
-  return HeimdallCondition('extend type name ending with $suffix', (item, project) {
-    final findings = item.node.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should extend a type name ending with $suffix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotExtendTypeNameEndingWith(
-  String suffix,
-) {
-  return HeimdallCondition('not extend type name ending with $suffix', (item, project) {
-    final findings = !item.node.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should not extend a type name ending with $suffix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
+HeimdallCondition<HeimdallDeclaration> _classShouldExtendTypeNameEndingWith(String suffix, {bool negated = false}) => classTypeCondition(
+  classExtendsTypeNameEndingWith(suffix),
+  failureRequirement: 'extend a type name ending with $suffix',
+  negated: negated,
+);

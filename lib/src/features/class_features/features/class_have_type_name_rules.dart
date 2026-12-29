@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/declaration_condition.dart';
 
 /// Predicate-side DSL for exact class type name rules.
 extension ClassHaveTypeNamePredicateRules on ClassPredicateBuilder {
@@ -99,22 +100,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveTypeName(String name) {
 }
 
 HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeName(String name) {
-  return HeimdallCondition('have type name $name', (item, project) {
-    final findings = item.name == name
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should have type name $name',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
+  return declarationCondition('have type name $name', (item) => item.name == name);
 }
 
 HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeName(String name) {

@@ -135,8 +135,8 @@ void main() {
     Heimdall.files().that().haveName('cases.dart').should().receiveParameterTypeName('dynamic').check(project).assertNoFindings();
   });
 
-  test('simple generic arguments match an exclusively prefixed import', () {
-    type('Prefixed').should().extend('Cubit<State>').check(project).assertNoFindings();
+  test('relationship targets resolve visible prefixes for outer and argument types', () {
+    type('Prefixed').should().notExtend('Cubit<State>').check(project).assertNoFindings();
     type('Prefixed').should().extend('types.Cubit<types.State>').check(project).assertNoFindings();
     type('Prefixed').should().notExtend('Cubit<OtherState>').check(project).assertNoFindings();
   });

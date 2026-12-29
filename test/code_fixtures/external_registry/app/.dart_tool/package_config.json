@@ -1,0 +1,9 @@
+{
+  "configVersion": 2,
+  "packages": [
+    {"name": "application", "rootUri": "../", "packageUri": "lib/", "languageVersion": "3.11"},
+    {"name": "a", "rootUri": "../../a", "packageUri": "lib/", "languageVersion": "3.11"},
+    {"name": "b", "rootUri": "../../b", "packageUri": "lib/", "languageVersion": "3.11"},
+    {"name": "c", "rootUri": "../../c", "packageUri": "lib/", "languageVersion": "3.11"}
+  ]
+}

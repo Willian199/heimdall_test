@@ -1,7 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesAssignablePredicateRules on MemberPredicateBuilder {
@@ -64,7 +63,7 @@ extension MemberDeclaredInClassesAssignableShouldRules on MemberShouldBuilder {
 
   /// Requires members not to satisfy `beDeclaredInClassesAssignableTo`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesAssignableTo(String typeName) {
-    return satisfy(_memberShouldNotBeDeclaredInClassesAssignableTo(typeName));
+    return notBeDeclaredInClassesThat(classAssignableTo(typeName));
   }
 
   /// Requires members to be declared in classes assignable to any type in [typeNames].
@@ -88,7 +87,7 @@ extension MemberDeclaredInClassesAssignableShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         typeList.map(classAssignableTo).map(memberShouldBeDeclaredInClassesThat),
-        description: 'are assignable to all of ${typeList.join(', ')}',
+        description: 'be declared in classes that are assignable to all of ${typeList.join(', ')}',
       ),
     );
   }
@@ -101,24 +100,16 @@ extension MemberDeclaredInClassesAssignableShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         typeList.map(classAssignableTo).map(memberShouldBeDeclaredInClassesThat),
-        description: 'are assignable to none of ${typeList.join(', ')}',
+        description: 'be declared in classes that are assignable to none of ${typeList.join(', ')}',
       ),
     );
   }
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesAssignableTo(String typeName) {
-  final classPredicate = classAssignableTo(typeName);
-  return prohibitedMemberCondition(
-    'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
-  );
 }
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesAssignableTo(String typeName) {
   final classPredicate = classAssignableTo(typeName);
   return HeimdallPredicate(
     'not be declared in classes assignable to $typeName',
-    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => !classPredicate.test(item.owner, project),
   );
 }

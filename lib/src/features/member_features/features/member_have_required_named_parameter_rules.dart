@@ -4,7 +4,7 @@ import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for executable parameter rules.
@@ -16,7 +16,7 @@ extension MemberHaveRequiredNamedParameterPredicateRules on MemberPredicateBuild
 
   /// Selects members that do not satisfy `haveRequiredNamedParameter`.
   MemberPredicateBuilder haveNoRequiredNamedParameter(String parameterName) {
-    return satisfy(_memberDoesNotHaveRequiredNamedParameter(parameterName));
+    return satisfy(negativeMemberPredicate(_hasRequiredNamedParameterPredicate(parameterName)));
   }
 
   /// Selects executable members that have required named parameter every value in [parameterNames].
@@ -62,7 +62,7 @@ extension MemberHaveRequiredNamedParameterShouldRules on MemberShouldBuilder {
 
   /// Requires members not to satisfy `haveRequiredNamedParameter`.
   HeimdallRule<HeimdallMember> haveNoRequiredNamedParameter(String parameterName) {
-    return satisfy(_memberShouldNotHaveRequiredNamedParameter(parameterName));
+    return satisfy(_hasRequiredNamedParameterCondition(parameterName, prohibited: true));
   }
 
   /// Requires executable members to have required named parameter every value in [parameterNames].
@@ -99,40 +99,10 @@ extension MemberHaveRequiredNamedParameterShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<HeimdallMember> _hasRequiredNamedParameterCondition(String value) {
-  return memberCondition(
-    'have required named parameter $value',
-    (item, _) => _memberHasRequiredNamedParameter(item, value),
-  );
-}
+HeimdallCondition<HeimdallMember> _hasRequiredNamedParameterCondition(String name, {bool prohibited = false}) =>
+    memberPredicateCondition(_hasRequiredNamedParameterPredicate(name), prohibited: prohibited);
 
-HeimdallCondition<HeimdallMember> _memberShouldNotHaveRequiredNamedParameter(String parameterName) {
-  return prohibitedMemberCondition(
-    'have required named parameter $parameterName',
-    (item, _) => _memberHasRequiredNamedParameter(item, parameterName),
-  );
-}
-
-HeimdallPredicate<HeimdallMember> _hasRequiredNamedParameterPredicate(String value) {
-  return HeimdallPredicate(
-    'have required named parameter $value',
-    (item, project) => _memberHasRequiredNamedParameter(item, value),
-  );
-}
-
-HeimdallPredicate<HeimdallMember> _memberDoesNotHaveRequiredNamedParameter(String parameterName) {
-  return HeimdallPredicate(
-    'not have required named parameter $parameterName',
-    (item, project) => !_memberHasRequiredNamedParameter(item, parameterName),
-  );
-}
-
-/// Returns `true` when [member] declares a required named parameter.
-bool _memberHasRequiredNamedParameter(
-  HeimdallMember member,
-  String parameterName,
-) {
-  return member.parameters.any(
-    (parameter) => parameter.name?.lexeme == parameterName && parameter.isRequiredNamed,
-  );
-}
+HeimdallPredicate<HeimdallMember> _hasRequiredNamedParameterPredicate(String name) => HeimdallPredicate(
+  'have required named parameter $name',
+  (member, _) => member.parameters.any((parameter) => parameter.name?.lexeme == name && parameter.isRequiredNamed),
+);

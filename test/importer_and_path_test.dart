@@ -25,7 +25,7 @@ void main() {
       );
       expect(
         project.dependencies.where(
-          (dependency) => project.dependencyOf(dependency).targetFile != null,
+          (dependency) => project.resolveDirective(dependency).targetFile != null,
         ),
         isNotEmpty,
       );
@@ -59,12 +59,12 @@ void main() {
         isA<ImportDirective>()
             .having((dependency) => dependency.line, 'line', 2)
             .having(
-              (dependency) => project.dependencyOf(dependency).targetFile?.relativePath,
+              (dependency) => project.resolveDirective(dependency).targetFile?.relativePath,
               'targetFile',
               'lib/src/domain/user.dart',
             )
             .having(
-              (dependency) => project.dependencyOf(dependency).originPath,
+              (dependency) => project.resolveDirective(dependency).originPath,
               'originPath',
               endsWith('user_repository.dart'),
             ),
@@ -86,12 +86,12 @@ void main() {
         (dependency) => dependency.targetUri == 'package:sample/src/domain/user.dart',
       );
 
-      expect(repository.members, orderedEquals(file.classMembers));
+      expect(repository.syntaxMembers, orderedEquals(file.classMembers));
       expect(repository.methods, orderedEquals(file.methods));
       expect(repository.fields, orderedEquals(file.fields));
       expect(repository.annotations, repository.annotationNodes.map((annotation) => annotation.name.name));
-      expect(identical(project.memberOf(method).annotations, project.memberOf(method).annotations), isTrue);
-      expect(() => repository.members.clear(), throwsUnsupportedError);
+      expect(project.memberOf(method).annotations, orderedEquals(project.memberOf(method).annotations));
+      expect(() => repository.syntaxMembers.clear(), throwsUnsupportedError);
       expect(() => repository.methods.clear(), throwsUnsupportedError);
       expect(() => method.annotations.clear(), throwsUnsupportedError);
       expect(file.declarations.clear, throwsUnsupportedError);
@@ -105,19 +105,19 @@ void main() {
       expect(() => project.typeDeclarations.clear(), throwsUnsupportedError);
       expect(() => project.methods.clear(), throwsUnsupportedError);
       expect(() => project.importDirectives.clear(), throwsUnsupportedError);
-      expect(() => project.filesByPath.clear(), throwsUnsupportedError);
+      expect(project.validationFiles.clear, throwsUnsupportedError);
       expect(
         () => project.exportedTypeDeclarationsOf(file).clear(),
         throwsUnsupportedError,
       );
-      expect(repository.file, same(file));
-      expect(project.memberOf(method).declaration.node, same(repository.node));
+      expect(repository.unit, same(file));
+      expect(project.memberOf(method).owner.node, same(repository.node));
       expect(project.memberOf(method), same(project.memberOf(method)));
-      expect(project.dependencyOf(packageImport).file, same(file));
-      expect(project.dependencyOf(packageImport), same(project.dependencyOf(packageImport)));
-      expect(project.dependencyOf(packageImport).targetPaths.clear, throwsUnsupportedError);
-      expect(project.dependencyOf(packageImport).targetFiles.clear, throwsUnsupportedError);
-      expect(project.dependencyOf(packageImport).resolvedTargets.clear, throwsUnsupportedError);
+      expect(project.resolveDirective(packageImport).file, same(file));
+      expect(project.resolveDirective(packageImport).branches, orderedEquals(project.resolveDirective(packageImport).branches));
+      expect(project.resolveDirective(packageImport).targetPaths.clear, throwsUnsupportedError);
+      expect(project.resolveDirective(packageImport).targetFiles.clear, throwsUnsupportedError);
+      expect(project.resolveDirective(packageImport).resolvedTargets.clear, throwsUnsupportedError);
     });
 
     test('reuses line information from an imported fixture', () {
@@ -132,8 +132,8 @@ void main() {
 
       for (final file in project.files) {
         for (final declaration in file.declarations) {
-          expect(project.declarationOf(declaration).file, same(file));
-          expect(project.declarationOf(declaration).file, same(project.declarationOf(declaration).file));
+          expect(project.declarationOf(declaration).unit, same(file));
+          expect(project.declarationOf(declaration).unit, same(project.declarationOf(declaration).unit));
           expect(declaration.location, file.lineInfo.getLocation(declaration.offset));
         }
       }
@@ -145,15 +145,15 @@ void main() {
       final second = importer.importPath(basicProject);
       final firstDeclaration = first.declarations.first;
       final secondDeclaration = second.declarations.first;
-      final firstFile = firstDeclaration.file;
-      final secondFile = secondDeclaration.file;
+      final firstFile = firstDeclaration.unit;
+      final secondFile = secondDeclaration.unit;
 
       expect(firstFile.absolutePath, secondFile.absolutePath);
       expect(firstFile, isNot(same(secondFile)));
       expect(() => second.declarationOf(firstDeclaration.node), throwsStateError);
       expect(() => first.declarationOf(secondDeclaration.node), throwsStateError);
-      expect(firstDeclaration.file, same(firstFile));
-      expect(secondDeclaration.file, same(secondFile));
+      expect(firstDeclaration.unit, same(firstFile));
+      expect(secondDeclaration.unit, same(secondFile));
     });
 
     test('reuses cached imports until the cache is cleared', () {
@@ -241,7 +241,7 @@ void main() {
       );
       expect(
         project.dependencies.where(
-          (dependency) => project.dependencyOf(dependency).targetFile?.relativePath == 'src/domain/user.dart',
+          (dependency) => project.resolveDirective(dependency).targetFile?.relativePath == 'src/domain/user.dart',
         ),
         isNotEmpty,
       );
@@ -259,7 +259,7 @@ void main() {
       expect(
         quotedNameProject.dependencies.where(
           (dependency) =>
-              dependency.targetUri == 'package:sample/src/domain/user.dart' && quotedNameProject.dependencyOf(dependency).targetFile != null,
+              dependency.targetUri == 'package:sample/src/domain/user.dart' && quotedNameProject.resolveDirective(dependency).targetFile != null,
         ),
         isNotEmpty,
       );
@@ -268,65 +268,65 @@ void main() {
 
     test('matches ArchUnit-like capture path patterns', () {
       expect(
-        pathMatches(
+        PathMatcher.pathMatches(
           'lib/src/features/orders/service.dart',
           'lib/src/features/(*)/service.dart',
         ),
         isTrue,
       );
       expect(
-        pathMatches(
+        PathMatcher.pathMatches(
           'lib/src/features/admin/users/service.dart',
           'lib/src/features/(**)/service.dart',
         ),
         isTrue,
       );
       expect(
-        pathMatches('lib/src/user/service/foo.dart', '..service..'),
+        PathMatcher.pathMatches('lib/src/user/service/foo.dart', '..service..'),
         isTrue,
       );
       expect(
         [
-          pathMatches(
+          PathMatcher.pathMatches(
             r'lib\src\features\orders\service.dart',
             'lib/src/features/(*)/service.dart',
           ),
-          pathMatches(
+          PathMatcher.pathMatches(
             'lib/src/features/admin/users/service.dart',
             'lib/src/features/(*)/service.dart',
           ),
-          pathMatches(
+          PathMatcher.pathMatches(
             'lib/src/features/admin/users/service.dart',
             'lib/src/features/(**)/service.dart',
           ),
-          pathMatches('lib/src/user/repository/foo.dart', '..service..'),
-          pathMatches('lib/src/user/service/foo.dart', 'lib/src/user/*.dart'),
-          pathMatches('lib/src/database/repository.dart', 'data'),
-          pathMatches('lib/src/data/repository.dart', 'lib/src/data'),
-          pathMatches('lib/src/features/user/data/repository/foo.dart', 'data/repository'),
-          pathMatches('lib/src/data', 'lib/src/data'),
-          pathMatches('lib/src/data/repository.dart', 'lib/src/data/**'),
-          pathMatches(
+          PathMatcher.pathMatches('lib/src/user/repository/foo.dart', '..service..'),
+          PathMatcher.pathMatches('lib/src/user/service/foo.dart', 'lib/src/user/*.dart'),
+          PathMatcher.pathMatches('lib/src/database/repository.dart', 'data'),
+          PathMatcher.pathMatches('lib/src/data/repository.dart', 'lib/src/data'),
+          PathMatcher.pathMatches('lib/src/features/user/data/repository/foo.dart', 'data/repository'),
+          PathMatcher.pathMatches('lib/src/data', 'lib/src/data'),
+          PathMatcher.pathMatches('lib/src/data/repository.dart', 'lib/src/data/**'),
+          PathMatcher.pathMatches(
             'lib/src/features/user/data/repository/foo.dart',
             '**data/repository/**',
           ),
-          pathMatches(
+          PathMatcher.pathMatches(
             'lib/src/features/user/data/service/foo.dart',
             '..data/service..',
           ),
-          pathMatches(
+          PathMatcher.pathMatches(
             'lib/src/features/user/data/service/foo_impl.dart',
             '/data/**/*impl.dart',
           ),
-          pathMatches(
+          PathMatcher.pathMatches(
             'lib/src/features/user/data/foo_impl.dart',
             '/data/**/*impl.dart',
           ),
-          pathMatches(
+          PathMatcher.pathMatches(
             'lib/src/features/todo/view/widget/todo_widget.dart',
             'view/widget',
           ),
-          pathMatches(
+          PathMatcher.pathMatches(
             'lib/src/features/todo/view_model/todo_widget.dart',
             'view/widget',
           ),
@@ -352,19 +352,19 @@ void main() {
       );
       expect(
         [
-          captureSlicePathSegment(
+          PathMatcher.captureSlicePathSegment(
             'lib/src/features/user/domain/user.dart',
             '/features/(*)/domain/**',
           ),
-          captureSlicePathSegment(
+          PathMatcher.captureSlicePathSegment(
             'lib/src/features/user/domain/user.dart',
             'lib/**/(*)/domain/**',
           ),
-          captureSlicePathSegment(
+          PathMatcher.captureSlicePathSegment(
             'lib/src/features/user/domain/user.dart',
             'lib/src/features/(*)',
           ),
-          captureSlicePathSegment(
+          PathMatcher.captureSlicePathSegment(
             'lib/src/features/user/application/user.dart',
             'lib/src/features/(*)/domain/**',
           ),

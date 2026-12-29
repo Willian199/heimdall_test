@@ -8,7 +8,7 @@ extension ClassMemberCountPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'have member count $count',
-        (item, _) => item.members.length == count,
+        (item, _) => item.syntaxMembers.length == count,
       ),
     );
   }
@@ -18,7 +18,7 @@ extension ClassMemberCountPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'not have member count $count',
-        (item, _) => item.members.length != count,
+        (item, _) => item.syntaxMembers.length != count,
       ),
     );
   }
@@ -28,7 +28,7 @@ extension ClassMemberCountPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'have more than $count members',
-        (item, _) => item.members.length > count,
+        (item, _) => item.syntaxMembers.length > count,
       ),
     );
   }
@@ -38,7 +38,7 @@ extension ClassMemberCountPredicateRules on ClassPredicateBuilder {
     return satisfy(
       HeimdallPredicate(
         'have at most $count members',
-        (item, _) => item.members.length <= count,
+        (item, _) => item.syntaxMembers.length <= count,
       ),
     );
   }
@@ -51,7 +51,7 @@ extension ClassMemberCountShouldRules on ClassShouldBuilder {
     return satisfy(
       declarationCondition(
         'have member count $count',
-        (item) => item.members.length == count,
+        (item) => item.syntaxMembers.length == count,
       ),
     );
   }
@@ -61,7 +61,7 @@ extension ClassMemberCountShouldRules on ClassShouldBuilder {
     return satisfy(
       declarationCondition(
         'not have member count $count',
-        (item) => item.members.length != count,
+        (item) => item.syntaxMembers.length != count,
       ),
     );
   }
@@ -71,7 +71,7 @@ extension ClassMemberCountShouldRules on ClassShouldBuilder {
     return satisfy(
       declarationCondition(
         'have more than $count members',
-        (item) => item.members.length > count,
+        (item) => item.syntaxMembers.length > count,
       ),
     );
   }
@@ -81,7 +81,7 @@ extension ClassMemberCountShouldRules on ClassShouldBuilder {
     return satisfy(
       declarationCondition(
         'have at most $count members',
-        (item) => item.members.length <= count,
+        (item) => item.syntaxMembers.length <= count,
       ),
     );
   }

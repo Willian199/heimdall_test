@@ -4,7 +4,7 @@ import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
@@ -24,7 +24,7 @@ extension MemberReceiveParameterTypeNameEndingWithPredicateRules on MemberPredic
   /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
   /// true to include nullability throughout the type in the comparison.
   MemberPredicateBuilder notReceiveParameterTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
-    return satisfy(_memberDoesNotReceiveParameterTypeNameEndingWith(suffix, strictNullability: strictNullability));
+    return satisfy(negativeMemberPredicate(_memberParameterTypeNameEndsWith(suffix, strictNullability: strictNullability)));
   }
 
   /// Selects executable members that receive a parameter type name ending with any value in [suffixes].
@@ -85,7 +85,7 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
   /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
   /// true to include nullability throughout the type in the comparison.
   HeimdallRule<HeimdallMember> notReceiveParameterTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
-    return satisfy(_memberShouldNotReceiveParameterTypeNameEndingWith(suffix, strictNullability: strictNullability));
+    return satisfy(_memberShouldReceiveParameterTypeNameEndingWith(suffix, strictNullability: strictNullability, prohibited: true));
   }
 
   /// Requires executable members to receive a parameter type name ending with any value in [suffixes].
@@ -132,49 +132,19 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
 }
 
 HeimdallPredicate<HeimdallMember> _memberParameterTypeNameEndsWith(String suffix, {bool strictNullability = false}) {
+  final expected = suffix.forTypeNameComparison(strictNullability: strictNullability);
   return HeimdallPredicate(
     'receive parameter type name ending with $suffix',
     (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
       project,
-      (typeName) => typeName
-          .forTypeNameComparison(strictNullability: strictNullability)
-          .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+      (typeName) => typeName.forTypeNameComparison(strictNullability: strictNullability).endsWith(expected),
+      model: item,
     ),
   );
 }
 
-HeimdallPredicate<HeimdallMember> _memberDoesNotReceiveParameterTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
-  return HeimdallPredicate(
-    'not receive parameter type name ending with $suffix',
-    (item, project) => !item.node.receivesResolvedParameterTypeNameWhere(
-      project,
-      (typeName) => typeName
-          .forTypeNameComparison(strictNullability: strictNullability)
-          .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
-    ),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
-  return memberCondition(
-    'receive parameter type name ending with $suffix',
-    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-      project,
-      (typeName) => typeName
-          .forTypeNameComparison(strictNullability: strictNullability)
-          .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
-    ),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotReceiveParameterTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
-  return prohibitedMemberCondition(
-    'receive parameter type name ending with $suffix',
-    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-      project,
-      (typeName) => typeName
-          .forTypeNameComparison(strictNullability: strictNullability)
-          .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
-    ),
-  );
-}
+HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameEndingWith(
+  String suffix, {
+  required bool strictNullability,
+  bool prohibited = false,
+}) => memberPredicateCondition(_memberParameterTypeNameEndsWith(suffix, strictNullability: strictNullability), prohibited: prohibited);

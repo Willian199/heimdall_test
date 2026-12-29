@@ -1,0 +1,14 @@
+export 'declaration_processor.dart';
+export 'declaration_reference_collector.dart';
+export 'executable_parameter_collector.dart';
+export 'extension_reference_index_collector.dart';
+export 'flow_write_collector.dart';
+export 'member_processor.dart';
+export 'member_relationship_index.dart';
+export 'reference_source_reader.dart';
+export 'returned_constructor_parameter_index.dart';
+export 'source_library_collector.dart';
+export 'source_member_collector.dart';
+export 'source_uri_collector.dart';
+export 'syntax_locations.dart';
+export 'value_reference_index_collector.dart';

@@ -41,16 +41,15 @@ PublicClassNameMismatch? publicClassNameMismatch(
   HeimdallSourceFile item, {
   String? className,
 }) {
-  final classes = item.publicClassDeclarations
+  final declaration = item.publicClassDeclarations
       .where(
         (declaration) => className == null || declaration.name == className,
       )
-      .toList();
-  if (classes.length != 1) {
+      .singleOrNull;
+  if (declaration == null) {
     return null;
   }
 
-  final declaration = classes.single;
   final expected = declaration.name.toSnakeCase();
   final actual = p.basenameWithoutExtension(item.relativePath);
   if (actual == expected) {

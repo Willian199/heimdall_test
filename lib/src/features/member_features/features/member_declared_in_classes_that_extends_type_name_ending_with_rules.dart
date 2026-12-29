@@ -1,7 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatExtendsEndingWithPredicateRules on MemberPredicateBuilder {
@@ -72,7 +71,7 @@ extension MemberDeclaredInClassesThatExtendsEndingWithShouldRules on MemberShoul
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatExtendTypeNameEndingWith(
     String suffix,
   ) {
-    return satisfy(_memberShouldNotBeDeclaredInClassesThatExtendTypeNameEndingWith(suffix));
+    return notBeDeclaredInClassesThat(classExtendsTypeNameEndingWith(suffix));
   }
 
   /// Requires members to be declared in classes that extend a type name ending with any suffix in [suffixes].
@@ -96,7 +95,7 @@ extension MemberDeclaredInClassesThatExtendsEndingWithShouldRules on MemberShoul
     return satisfy(
       HeimdallCondition.allOf(
         suffixList.map(classExtendsTypeNameEndingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'extend type names ending with all of ${suffixList.join(', ')}',
+        description: 'be declared in classes that extend type name ending with all of ${suffixList.join(', ')}',
       ),
     );
   }
@@ -109,20 +108,10 @@ extension MemberDeclaredInClassesThatExtendsEndingWithShouldRules on MemberShoul
     return satisfy(
       HeimdallCondition.noneOf(
         suffixList.map(classExtendsTypeNameEndingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'extend type name ending with none of ${suffixList.join(', ')}',
+        description: 'be declared in classes that extend type name ending with none of ${suffixList.join(', ')}',
       ),
     );
   }
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatExtendTypeNameEndingWith(
-  String suffix,
-) {
-  final classPredicate = classExtendsTypeNameEndingWith(suffix);
-  return prohibitedMemberCondition(
-    'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
-  );
 }
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatExtendTypeNameEndingWith(
@@ -131,6 +120,6 @@ HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatExtendTyp
   final classPredicate = classExtendsTypeNameEndingWith(suffix);
   return HeimdallPredicate(
     'not be declared in classes that extend type name ending with $suffix',
-    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => !classPredicate.test(item.owner, project),
   );
 }

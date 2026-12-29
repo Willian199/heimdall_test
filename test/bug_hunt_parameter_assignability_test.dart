@@ -30,7 +30,12 @@ void main() {
   });
 
   test('nullable parameter is not assignable to its non-nullable type', () {
-    final report = Heimdall.methods().that().haveName('acceptsNullable').should().notReceiveParameterAssignableTo('AssignabilityBase').check(project);
+    final report = Heimdall.methods()
+        .that()
+        .haveName('acceptsNullable')
+        .should()
+        .notReceiveParameterAssignableTo('AssignabilityBase!')
+        .check(project);
 
     expect(report.checkedCount, 1);
     expect(report.findings, isEmpty);
@@ -72,17 +77,18 @@ void main() {
   for (final (method, target, assignable) in [
     ('acceptsNullable', 'AssignabilityBase?', true),
     ('acceptsNullable', 'Object?', true),
-    ('acceptsNullable', 'Object', false),
+    ('acceptsNullable', 'Object!', false),
     ('acceptsNullable', 'dynamic', true),
     ('acceptsGeneric', 'AssignabilityChild', true),
-    ('acceptsGeneric', 'AssignabilityBase?', true),
+    ('acceptsGeneric', 'AssignabilityBase!', true),
+    ('acceptsGeneric', 'AssignabilityBase?', false),
     ('acceptsGenericAlias', 'AssignabilityChild', true),
     ('acceptsGenericAlias', 'UnrelatedType', false),
     ('acceptsCallback', 'Function', true),
     ('acceptsModernCallback', 'Function', true),
     // A function value, like other values, can be assigned to void.
     ('acceptsModernCallback', 'void', true),
-    ('acceptsNullableCallback', 'Function', false),
+    ('acceptsNullableCallback', 'Function!', false),
     ('acceptsNullableCallback', 'Function?', true),
   ]) {
     test('$method assignability to $target is $assignable', () {

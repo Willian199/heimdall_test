@@ -3,12 +3,13 @@ import 'package:heimdall_test/heimdall_test.dart';
 import 'package:test/test.dart';
 
 abstract final class _RegexPatterns {
+  static final implementationIgnore = RegExp(r'//\s*ignore(?:_for_file)?:[^\n]*\bimplementation_imports\b');
   static final dartFileName = RegExp(r'^[a-z][a-z0-9_]*\.dart$');
   static final camelCaseBoundary = RegExp('([a-z0-9])([A-Z])');
   static final acronymBoundary = RegExp('([A-Z]+)([A-Z][a-z])');
   static final pascalCase = RegExp(r'^[A-Z][A-Za-z0-9]*$');
   static final upperCaseLetter = RegExp('[A-Z]');
-  static final internalPackageImport = RegExp(r'^package:heimdall_test/(?!heimdall_test\.dart$)');
+  static final mapperProcessingImport = RegExp('^package:heimdall_test/src/mapper/(processor|importer)/');
 }
 
 void main() {
@@ -64,26 +65,25 @@ void main() {
           .assertNoFindings();
     });
 
-    test('keeps shared processing in utility analysis and imports through the public barrel', () {
-      const queryFiles = {
-        'flow_promotion_index.dart',
-        'member_relationship_index.dart',
-        'reference_type_lookup.dart',
-        'returned_constructor_parameter_index.dart',
+    test('keeps rule queries in utilities and source collection inside the mapper', () {
+      const processingPaths = {
+        'src/util/analysis/flow_promotion_index.dart',
+        'src/util/analysis/reference_type_lookup.dart',
+        'src/mapper/processor/member_relationship_index.dart',
+        'src/mapper/processor/reference_source_reader.dart',
+        'src/mapper/processor/returned_constructor_parameter_index.dart',
       };
-      for (final name in queryFiles) {
-        expect(project.fileByRelativePath('src/util/analysis/$name'), isNotNull);
-        expect(project.fileByRelativePath('src/mapper/model/$name'), isNull);
+      for (final path in processingPaths) {
+        expect(project.fileByRelativePath(path), isNotNull);
+        expect(project.fileByRelativePath('src/mapper/model/${path.split('/').last}'), isNull);
       }
+      expect(project.fileByRelativePath('src/mapper/model/reference_library.dart'), isNotNull);
+      expect(project.fileByRelativePath('src/util/analysis/reference_source_reader.dart'), isNull);
       Heimdall.files()
           .that()
-          .satisfy(
-            HeimdallPredicate('are mapper or extracted processing files', (file, _) {
-              return file.relativePath.startsWith('src/mapper/') || queryFiles.any((name) => file.relativePath == 'src/util/analysis/$name');
-            }),
-          )
+          .resideInPath('src/features/**')
           .should()
-          .notImportUriMatching(_RegexPatterns.internalPackageImport)
+          .notImportUriMatching(_RegexPatterns.mapperProcessingImport)
           .check(project)
           .assertNoFindings();
     });
@@ -96,23 +96,72 @@ void main() {
       }
     });
 
-    test('keeps Dart source content reads inside importer parsing code', () {
-      Heimdall.noFiles()
-          .that()
-          .satisfy(
-            HeimdallPredicate(
-              'are production files outside importer parsing code',
-              (file, _) =>
-                  file.relativePath != 'src/mapper/importer/importer.dart' && file.relativePath != 'src/mapper/importer/source_file_parser.dart',
-            ),
-          )
-          .should()
-          .containAllSource([
-            'final content = file.readAsStringSync();',
-            'parseFile(',
-          ])
-          .check(project)
-          .assertNoFindings();
+    test('uses public libraries of dependencies without suppressing implementation imports', () {
+      for (final file in project.files) {
+        expect(file.file.content, isNot(matches(_RegexPatterns.implementationIgnore)), reason: file.relativePath);
+        for (final target in file.dependencies.expand((directive) => directive.targetUris)) {
+          final uri = Uri.parse(target);
+          if (uri.scheme == 'package' && uri.pathSegments.first != project.packageName) {
+            expect(uri.pathSegments.elementAtOrNull(1), isNot('src'), reason: '${file.relativePath} imports $target');
+          }
+        }
+      }
+    });
+
+    test('package operations are synchronous and only log through the current zone', () {
+      for (final file in project.files) {
+        for (final expression in file.expressions) {
+          if (expression is MethodInvocation) {
+            expect(
+              expression.methodName.name,
+              isNot(isIn(['runZoned', 'scheduleMicrotask', 'getLibraryByUri', 'unawaited'])),
+              reason: file.relativePath,
+            );
+          }
+          if (expression is SimpleIdentifier && expression.name == 'Zone') {
+            expect(expression.parent?.parent?.toSource(), startsWith('Zone.current.print('), reason: file.relativePath);
+          }
+          expect(expression, isNot(isA<AwaitExpression>()), reason: file.relativePath);
+        }
+      }
+    });
+
+    test('parses source snapshots only through the importer', () {
+      final parsers = <String>[];
+      for (final file in project.files) {
+        for (final call in file.expressions.whereType<MethodInvocation>()) {
+          final name = call.methodName.name;
+          if (const {'parseString', 'parseFile', 'getParsedLibrary'}.contains(name)) {
+            parsers.add('${file.relativePath} $name');
+          }
+        }
+      }
+      expect(
+        parsers,
+        unorderedEquals([
+          'src/mapper/importer/source_file_parser.dart parseString',
+        ]),
+      );
+    });
+
+    test('restricts file access to import, configuration and baseline storage', () {
+      const importer = 'src/mapper/importer/heimdall_file_importer.dart';
+      const readers = {importer, 'src/core/freeze/freeze_baseline_store.dart', 'src/core/heimdall_configuration.dart'};
+      const ioFiles = {...readers, 'src/mapper/importer/source_file_discovery.dart', 'src/mapper/importer/dart_sdk_path.dart'};
+      const reads = {'readAsString', 'readAsStringSync', 'readAsBytes', 'readAsBytesSync', 'readAsLines', 'readAsLinesSync', 'openRead'};
+      for (final file in project.files) {
+        if (!ioFiles.contains(file.relativePath)) {
+          expect(file.dependencies.expand((directive) => directive.targetUris), isNot(contains('dart:io')), reason: file.relativePath);
+        }
+        for (final call in file.expressions.whereType<MethodInvocation>()) {
+          if (reads.contains(call.methodName.name)) {
+            expect(readers, contains(file.relativePath), reason: '${file.relativePath}:${call.offset}');
+          }
+          if (const {'declareInputs', 'locate', 'resolveDartSdkPath'}.contains(call.methodName.name)) {
+            expect([importer, 'src/mapper/importer/dart_sdk_path.dart'], contains(file.relativePath), reason: call.toSource());
+          }
+        }
+      }
     });
 
     test('keeps fixed regular expressions in static final fields', () {
@@ -226,6 +275,37 @@ void main() {
       }
     });
 
+    test('keeps each enum in its own utility file', () {
+      expect(project.enumDeclarations, isNotEmpty);
+      for (final declaration in project.enumDeclarations) {
+        final baseName = declaration.name
+            .replaceAllMapped(_RegexPatterns.camelCaseBoundary, (match) => '${match[1]}_${match[2]}')
+            .replaceAllMapped(_RegexPatterns.acronymBoundary, (match) => '${match[1]}_${match[2]}')
+            .toLowerCase();
+        expect(declaration.relativePath, 'src/util/enum/$baseName.dart');
+        expect(declaration.unit.members.single, same(declaration));
+      }
+    });
+
+    test('features and library rules use mapper models without accessing importer or processor internals', () {
+      _mapperBoundaries().check(project).assertNoFindings();
+    });
+
+    test('mapper restrictions follow the used symbol through the same facade', () {
+      const root = 'test/code_fixtures/core_mapper_review/mapper_boundaries';
+      final fixture = const HeimdallFileImporter(useCache: false).importPath(root);
+      final report = _mapperBoundaries().check(fixture);
+
+      expect(fixture.parseErrors, isEmpty);
+      expect(
+        report.findings.map((finding) => finding.filePath),
+        unorderedEquals([
+          fixture.fileByRelativePath('src/features/processor_use.dart')!.absolutePath,
+          fixture.fileByRelativePath('src/library/importer_use.dart')!.absolutePath,
+        ]),
+      );
+    });
+
     test('keeps source layers depending in the documented direction', () {
       Heimdall.layers()
           .layer('Public')
@@ -234,8 +314,9 @@ void main() {
           .definedBy([
             'src/core.dart',
             'src/core/(**)',
-            'src/mapper/(**)',
           ])
+          .layer('Mapper')
+          .definedBy(['src/mapper/(**)'])
           .layer('Features')
           .definedBy(['src/features/(**)'])
           .layer('Util')
@@ -247,25 +328,50 @@ void main() {
           .layer('Plugins')
           .definedBy(['src/plugins.dart'])
           .whereLayer('Public')
-          .mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Plugins', 'Features'])
+          .mayOnlyAccessLayers(['Core', 'Mapper', 'Dsl', 'Library', 'Plugins', 'Features'])
+          .whereLayer('Mapper')
+          .mayOnlyAccessLayers(['Mapper', 'Util'])
           .whereLayer('Core')
-          .mayOnlyAccessLayers(['Core', 'Dsl', 'Features', 'Util'])
+          .mayOnlyAccessLayers(['Core', 'Mapper', 'Util'])
           .whereLayer('Features')
-          .mayOnlyAccessLayers(['Core', 'Dsl', 'Features', 'Util'])
+          .mayOnlyAccessLayers(['Core', 'Mapper', 'Dsl', 'Features', 'Util'])
           .whereLayer('Util')
-          .mayOnlyAccessLayers(['Core', 'Util'])
+          .mayOnlyAccessLayers(['Core', 'Mapper', 'Util'])
           .whereLayer('Dsl')
-          .mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Features', 'Util'])
+          .mayOnlyAccessLayers(['Core', 'Mapper', 'Dsl', 'Library', 'Features', 'Util'])
           .whereLayer('Library')
-          .mayOnlyAccessLayers(['Core', 'Dsl', 'Library', 'Features', 'Util'])
+          .mayOnlyAccessLayers(['Core', 'Mapper', 'Dsl', 'Library', 'Features', 'Util'])
           .whereLayer('Plugins')
-          .mayOnlyAccessLayers(['Core'])
+          .mayOnlyAccessLayers(['Core', 'Mapper'])
           .asRule()
           .as('Heimdall source layers')
           .check(project)
           .assertNoFindings();
     });
   });
+}
+
+/// Restricts only dependencies on mapper implementation details.
+/// The full layer rule checks the remaining directions separately.
+HeimdallRule<HeimdallProject> _mapperBoundaries() {
+  return Heimdall.layers()
+      .layer('Rules')
+      .definedBy([
+        'src/features/(**)',
+        'src/library/(**)',
+        'src/library_rules.dart',
+      ])
+      .layer('Mapper models')
+      .definedBy(['src/mapper/model/(**)'])
+      .layer('Mapper internals')
+      .definedBy([
+        'src/mapper/importer/(**)',
+        'src/mapper/processor/(**)',
+      ])
+      .whereLayer('Rules')
+      .mayOnlyAccessLayers(['Rules', 'Mapper models'])
+      .consideringOnlyDependenciesInLayers()
+      .asRule();
 }
 
 HeimdallCondition<HeimdallDeclaration> _havePascalCasePublicTypeNames() {
@@ -296,7 +402,7 @@ HeimdallCondition<HeimdallDeclaration> _notHaveMeaninglessRuleWrappers() {
     project,
   ) {
     final findings = <HeimdallValidationInfo>[];
-    for (final method in declaration.members.whereType<MethodDeclaration>()) {
+    for (final method in declaration.syntaxMembers.whereType<MethodDeclaration>()) {
       final wrappedRuleName = _singleReturnedLocalMethodName(method);
       if (wrappedRuleName == null) {
         continue;

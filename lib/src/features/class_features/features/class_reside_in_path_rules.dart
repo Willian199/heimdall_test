@@ -68,7 +68,7 @@ extension ClassResideInPathShouldRules on ClassShouldBuilder {
 HeimdallPredicate<HeimdallDeclaration> _classResideInPath(String pattern) {
   return HeimdallPredicate(
     'reside in path $pattern',
-    (item, project) => pathMatches(item.relativePath, pattern),
+    (item, project) => PathMatcher.pathMatches(item.relativePath, pattern),
   );
 }
 
@@ -76,7 +76,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldResideInPath(
   String pattern,
 ) {
   return HeimdallCondition('reside in path $pattern', (item, project) {
-    final findings = pathMatches(item.relativePath, pattern)
+    final findings = PathMatcher.pathMatches(item.relativePath, pattern)
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

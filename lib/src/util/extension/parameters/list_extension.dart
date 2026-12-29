@@ -12,6 +12,7 @@ extension FormalParameterListExtension on List<FormalParameter> {
     if (index < 0) {
       return null;
     }
+
     return where((parameter) => parameter.isPositional).elementAtOrNull(index);
   }
 
@@ -20,15 +21,39 @@ extension FormalParameterListExtension on List<FormalParameter> {
     if (parameter.isNamed) {
       return namedParameter(parameter.name?.lexeme);
     }
-    final position = original.where((parameter) => parameter.isPositional).toList().indexOf(parameter);
-    return positionalParameter(position);
+
+    var position = 0;
+
+    for (final candidate in original) {
+      if (!candidate.isPositional) {
+        continue;
+      }
+
+      if (candidate == parameter) {
+        return positionalParameter(position);
+      }
+
+      position++;
+    }
+
+    return null;
   }
 
   /// Pairs arguments with their formal parameters in evaluation order.
   Iterable<(FormalParameter, Expression)> matchedArguments(ArgumentList arguments) sync* {
-    var position = 0;
+    final positional = where((parameter) => parameter.isPositional).iterator;
+
     for (final argument in arguments.arguments) {
-      final parameter = argument is NamedArgument ? namedParameter(argument.name.lexeme) : positionalParameter(position++);
+      final FormalParameter? parameter;
+
+      if (argument is NamedArgument) {
+        parameter = namedParameter(argument.name.lexeme);
+      } else if (positional.moveNext()) {
+        parameter = positional.current;
+      } else {
+        continue;
+      }
+
       if (parameter != null) {
         yield (parameter, argument.argumentExpression);
       }

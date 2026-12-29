@@ -112,14 +112,10 @@ typedef _ExportVisit = ({String path, HeimdallSourceFile? file, _ExportVisibilit
 /// Traverses only exports of already imported files, without target I/O.
 @internal
 final class LayerExportPathIndex {
-  /// Retains structural results only within one rule check and project snapshot.
-  /// Each check creates its own index; layer builders never share these maps.
+  /// Reads the imported project without retaining traversal results.
   LayerExportPathIndex(this._project);
 
   final HeimdallProject _project;
-  final _exports = <(HeimdallSourceFile, _ExportVisibility), List<LayerExportPath>>{};
-  final _edges = <HeimdallSourceFile, List<_ExportEdge>>{};
-  final _shadows = <HeimdallSourceFile, Set<_ExportName>>{};
 
   /// Applies import filters before traversing and emits each final target once.
   Iterable<LayerExportPath> throughImport(HeimdallSourceFile barrel, ImportDirective directive, String uri) sync* {
@@ -127,7 +123,7 @@ final class LayerExportPathIndex {
     if (visibility.isEmpty || barrel.exportDirectives.isEmpty) {
       return;
     }
-    final paths = _exports.putIfAbsent((barrel, visibility), () => _collect(barrel, visibility));
+    final paths = _collect(barrel, visibility);
     for (final path in paths) {
       yield LayerExportPath._(path.targetPath, List.unmodifiable([uri, ...path.targetUris]));
     }
@@ -179,38 +175,22 @@ final class LayerExportPathIndex {
     return paths;
   }
 
-  List<_ExportEdge> _edgesOf(HeimdallSourceFile file) => _edges.putIfAbsent(file, () {
-    final resolver = DependencyResolver(_project.filesByPath, _project.packageOf(file));
+  List<_ExportEdge> _edgesOf(HeimdallSourceFile file) {
+    const resolver = DependencyProcessor();
     return [
       for (final directive in file.exportDirectives)
         for (final uri in directive.targetUris)
           if (resolver.resolveLocalUri(file, uri) case final path?)
-            if (p.isWithin(_project.rootPath, path)) (uri: uri, path: path, file: _project.filesByPath[path], combinators: directive.combinators),
+            if (p.isWithin(_project.rootPath, path)) (uri: uri, path: path, file: _project.unitAtPath(path), combinators: directive.combinators),
     ];
-  });
-
-  Set<_ExportName> _shadowedNames(HeimdallSourceFile file) => _shadows.putIfAbsent(file, () {
-    return {
-      for (final libraryFile in _project.libraryScopes.scopeOf(file).files)
-        for (final symbol in _project.declarationNamespace.declaredSymbols(libraryFile))
-          if (!symbol.name.startsWith('_') && !symbol.name.startsWith('<')) ...[
-            (symbol.name, symbol.kind == DeclarationSymbolKind.setter),
-            if (_hasVariableSetter(symbol)) (symbol.name, true),
-          ],
-    };
-  });
-
-  bool _hasVariableSetter(DeclarationSymbol symbol) {
-    if (symbol.kind != DeclarationSymbolKind.variable) {
-      return false;
-    }
-    final node = symbol.declaration.node as TopLevelVariableDeclaration;
-    if (!node.variables.isFinal && !node.variables.isConst) {
-      return true;
-    }
-    // A late final variable without an initializer has a write-once setter.
-    return node.variables.lateKeyword != null &&
-        node.variables.isFinal &&
-        node.variables.variables.any((variable) => variable.name.lexeme == symbol.name && variable.initializer == null);
   }
+
+  Set<_ExportName> _shadowedNames(HeimdallSourceFile file) => {
+    for (final libraryFile in file.libraryUnits)
+      for (final symbol in _project.declarationNamespace.declaredSymbols(libraryFile))
+        if (!symbol.name.startsWith('_') && !symbol.name.startsWith('<')) ...[
+          (symbol.name, symbol.kind == DeclarationSymbolKind.setter),
+          if (symbol.declaresSetter) (symbol.name, true),
+        ],
+  };
 }

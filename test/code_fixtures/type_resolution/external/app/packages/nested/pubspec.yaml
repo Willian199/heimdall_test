@@ -1,0 +1,6 @@
+name: nested_type_app
+environment:
+  sdk: ^3.11.0
+dependencies:
+  type_reference:
+    path: ../../../alternative

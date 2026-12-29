@@ -47,6 +47,7 @@ export 'features/class_mixin_type_name_ending_with_rules.dart';
 export 'features/class_mixin_type_name_matching_rules.dart';
 export 'features/class_mixin_type_name_starting_with_rules.dart';
 export 'features/class_only_depend_on_classes_that_rules.dart';
+export 'features/class_receive_parameter_assignable_to_rules.dart';
 export 'features/class_receive_parameter_rules.dart';
 export 'features/class_receive_parameter_type_name_rules.dart';
 export 'features/class_reference_identifier_rules.dart';

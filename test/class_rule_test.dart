@@ -492,9 +492,9 @@ void main() {
           .that()
           .haveTypeName('Child')
           .should()
-          .extend('GrandParent')
+          .extend('GrandParent', resolution: TypeResolution.hierarchy)
           .and()
-          .extend('GrandParentAlias')
+          .extend('GrandParentAlias', resolution: TypeResolution.hierarchy)
           .and()
           .beAssignableTo('GrandParentAlias')
           .check(project);
@@ -502,27 +502,31 @@ void main() {
           .that()
           .haveTypeName('GatewayChild')
           .should()
-          .implement('RootGateway')
-          .and()
-          .implement('RootGatewayAlias')
+          .beAssignableTo('RootGateway')
           .and()
           .beAssignableTo('RootGatewayAlias')
+          .and()
+          .notImplement('RootGateway', resolution: TypeResolution.hierarchy)
           .check(project);
       final transitiveExtendsPredicate = Heimdall.classes()
           .that()
-          .extend('GrandParent')
+          .extend('GrandParent', resolution: TypeResolution.hierarchy)
           .should()
           .haveTypeNameEndingWithAnyOf(['Parent', 'Child'])
           .check(project);
       final transitiveImplementsPredicate = Heimdall.classes()
           .that()
-          .implement('RootGateway')
+          .areAssignableTo('RootGateway')
+          .and()
+          .haveTypeNameEqualToNoneOf(['RootGateway'])
           .should()
           .haveTypeNameEndingWithAnyOf(['Parent', 'Child'])
           .check(project);
       final transitiveMixinPredicate = Heimdall.classes()
           .that()
-          .applyMixin('SharedBehaviorAlias')
+          .areAssignableTo('SharedBehaviorAlias')
+          .and()
+          .haveTypeNameEqualToNoneOf(['SharedBehavior'])
           .should()
           .haveTypeNameEndingWithAnyOf(['Parent', 'Child'])
           .check(project);
@@ -530,27 +534,31 @@ void main() {
           .that()
           .haveTypeName('MixinChild')
           .should()
-          .applyMixin('SharedBehavior')
+          .notApplyMixin('SharedBehavior', resolution: TypeResolution.hierarchy)
           .and()
-          .applyMixinAllOf(['SharedBehaviorAlias', 'ExtraBehavior'])
+          .beAssignableTo('SharedBehavior')
           .and()
-          .applyMixinAnyOf(['MissingBehavior', 'ExtraBehavior'])
+          .beAssignableToAllOf(['SharedBehaviorAlias', 'ExtraBehavior'])
           .and()
-          .applyMixinNoneOf(['MissingBehavior'])
+          .beAssignableToAnyOf(['MissingBehavior', 'ExtraBehavior'])
           .and()
-          .applyMixinTypeNameEndingWith('Behavior')
+          .beAssignableToNoneOf(['MissingBehavior'])
           .and()
-          .applyMixinTypeNameEndingWithAllOf(['Behavior', 'ExtraBehavior'])
+          .notApplyMixinTypeNameEndingWith('Behavior')
           .and()
-          .applyMixinTypeNameEndingWithAnyOf(['MissingBehavior', 'ExtraBehavior'])
+          .beAssignableToTypeNameEndingWith('Behavior')
           .and()
-          .applyMixinTypeNameEndingWithNoneOf(['MissingBehavior'])
+          .beAssignableToTypeNameEndingWithAllOf(['Behavior', 'ExtraBehavior'])
+          .and()
+          .beAssignableToTypeNameEndingWithAnyOf(['MissingBehavior', 'ExtraBehavior'])
+          .and()
+          .beAssignableToTypeNameEndingWithNoneOf(['MissingBehavior'])
           .check(project);
       final suffixConditions = Heimdall.classes()
           .that()
           .haveTypeName('GatewayChild')
           .should()
-          .implementTypeNameEndingWith('Gateway')
+          .notImplementTypeNameEndingWith('Gateway')
           .and()
           .beAssignableToTypeNameEndingWith('Gateway')
           .check(project);
@@ -608,23 +616,23 @@ void main() {
       final superField = Heimdall.methods().that().haveName('readSuper').should().accessField('inheritedName').check(project);
       final ownerExtends = Heimdall.methods()
           .that()
-          .areDeclaredInClassesThatExtend('GrandParentAlias')
+          .areDeclaredInClassesThatExtend('GrandParentAlias', resolution: TypeResolution.hierarchy)
           .and()
           .haveName('loadChild')
           .should()
           .bePublic()
           .check(project);
-      final ownerImplementsSuffix = Heimdall.methods()
+      final ownerGatewaySuffix = Heimdall.methods()
           .that()
-          .areDeclaredInClassesThatImplementTypeNameEndingWith('Gateway')
+          .areDeclaredInClassesAssignableToTypeNameEndingWith('Gateway')
           .and()
           .haveName('fetchGateway')
           .should()
           .bePublic()
           .check(project);
-      final ownerMixinSuffix = Heimdall.methods()
+      final ownerBehaviorSuffix = Heimdall.methods()
           .that()
-          .areDeclaredInClassesThatApplyMixinTypeNameEndingWith('Behavior')
+          .areDeclaredInClassesAssignableToTypeNameEndingWith('Behavior')
           .and()
           .haveName('auditChild')
           .should()
@@ -635,10 +643,10 @@ void main() {
       expect(superField.findings, isEmpty);
       expect(ownerExtends.checkedCount, 1);
       expect(ownerExtends.findings, isEmpty);
-      expect(ownerImplementsSuffix.checkedCount, 1);
-      expect(ownerImplementsSuffix.findings, isEmpty);
-      expect(ownerMixinSuffix.checkedCount, 1);
-      expect(ownerMixinSuffix.findings, isEmpty);
+      expect(ownerGatewaySuffix.checkedCount, 1);
+      expect(ownerGatewaySuffix.findings, isEmpty);
+      expect(ownerBehaviorSuffix.checkedCount, 1);
+      expect(ownerBehaviorSuffix.findings, isEmpty);
     });
 
     test('checks list-based class predicates', () {

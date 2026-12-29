@@ -7,6 +7,6 @@ HeimdallCondition<HeimdallMember> memberShouldBeDeclaredInClassesThat(
 ) {
   return memberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => classPredicate.test(item.owner, project),
   );
 }

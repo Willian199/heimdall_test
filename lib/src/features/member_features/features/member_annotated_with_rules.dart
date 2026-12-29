@@ -4,7 +4,7 @@ import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/annotation_extension.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
@@ -21,7 +21,7 @@ extension MemberAnnotatedWithPredicateRules on MemberPredicateBuilder {
       HeimdallPredicate(
         'not be annotated with $annotation',
         (item, project) => !item.annotationNodes.any(
-          (node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner),
+          (node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner.node),
         ),
       ),
     );
@@ -74,7 +74,7 @@ extension MemberAnnotatedWithShouldRules on MemberShouldBuilder {
       prohibitedMemberCondition(
         'be annotated with $annotation',
         (item, project) => item.annotationNodes.any(
-          (node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner),
+          (node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner.node),
         ),
       ),
     );
@@ -117,15 +117,17 @@ extension MemberAnnotatedWithShouldRules on MemberShouldBuilder {
 HeimdallPredicate<HeimdallMember> _memberAnnotatedWith(String annotation, {bool strictNullability = false}) {
   return HeimdallPredicate(
     'are annotated with $annotation',
-    (item, project) =>
-        item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner)),
+    (item, project) => item.annotationNodes.any(
+      (node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner.node),
+    ),
   );
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldBeAnnotatedWith(String annotation, {bool strictNullability = false}) {
   return memberCondition(
     'be annotated with $annotation',
-    (item, project) =>
-        item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner)),
+    (item, project) => item.annotationNodes.any(
+      (node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.owner.node),
+    ),
   );
 }

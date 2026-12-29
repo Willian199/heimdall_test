@@ -1,40 +1,33 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/field_declaration_extension.dart';
+import 'package:heimdall_test/src/util/extension/relationships/heimdall_member_extension.dart';
 
-/// Reports each missing variable at its own location.
-HeimdallCondition<HeimdallMember> fieldRelationshipCondition(
-  String methodName, {
-  required bool returnedList,
-  bool everyReturn = false,
-  bool prohibited = false,
-}) {
-  final relation = returnedList
-      ? everyReturn
-            ? 'be included in every returned list of'
-            : 'be included in a returned list of'
-      : 'have a matching parameter in';
-  final description = '${prohibited ? 'not ' : ''}$relation $methodName';
-  return HeimdallCondition(description, (member, project) {
-    if (member.node is! FieldDeclaration) {
-      return HeimdallFindings(subject: member, passed: prohibited, findings: [HeimdallValidationInfo.forSubject(member, 'Expected a field')]);
-    }
-    final missing = (member.node as FieldDeclaration).missingVariablesInMethod(
-      project,
-      methodName,
-      returnedList: returnedList,
-      everyReturn: everyReturn,
-    );
-    final matches = !missing.contains(member.variable);
-    final variables = [member.variable!];
-    final findings = [
-      for (final variable in variables)
-        HeimdallValidationInfo(
-          filePath: member.sourcePath,
-          line: member.sourceLocationAt(variable.name.offset).line,
-          column: member.sourceLocationAt(variable.name.offset).column,
-          message: '${member.ownerName}.${variable.name.lexeme} should $description',
-        ),
-    ];
-    return HeimdallFindings(subject: member, passed: prohibited ? !matches : matches, findings: findings);
-  });
+/// Pairs each field requirement with its existing member projection.
+final class FieldRelationship {
+  /// Selects the names considered by this rule without storing any matches.
+  const FieldRelationship(this._label, this._names);
+
+  final String _label;
+  final Set<String> Function(HeimdallMember) _names;
+
+  /// Matches this field against a method or getter of its own declaration.
+  bool matches(HeimdallMember field, String methodName) => field.fieldMatchesMethod(methodName, _names);
+
+  /// Selects fields by the same relationship used for diagnostics.
+  HeimdallPredicate<HeimdallMember> predicate(String methodName, {bool prohibited = false}) =>
+      HeimdallPredicate('${prohibited ? 'not ' : ''}$_label $methodName', (item, _) => matches(item, methodName) != prohibited);
+
+  /// Reports each missing variable at its own location.
+  HeimdallCondition<HeimdallMember> condition(String methodName, {bool prohibited = false}) {
+    final description = '${prohibited ? 'not ' : ''}$_label $methodName';
+    return HeimdallCondition(description, (member, _) {
+      if (!member.isField) {
+        return HeimdallFindings(subject: member, passed: prohibited, findings: [HeimdallValidationInfo.forSubject(member, 'Expected a field')]);
+      }
+      return HeimdallFindings(
+        subject: member,
+        passed: matches(member, methodName) != prohibited,
+        findings: [HeimdallValidationInfo.forSubject(member, '${member.ownerName}.${member.name} should $description')],
+      );
+    });
+  }
 }

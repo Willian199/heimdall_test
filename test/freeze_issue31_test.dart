@@ -15,7 +15,7 @@ void main() {
 
   final keywordCondition = HeimdallCondition<HeimdallDeclaration>('be a repository', (declaration, _) {
     final keyword = declaration.node.firstTokenAfterCommentAndMetadata;
-    final location = declaration.file.lineInfo.getLocation(keyword.offset);
+    final location = declaration.unit.lineInfo.getLocation(keyword.offset);
     return HeimdallFindings(
       subject: declaration,
       passed: false,

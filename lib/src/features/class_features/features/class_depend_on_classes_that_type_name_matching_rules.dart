@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/class_features/helpers/class_dependency_rule_helpers.dart';
-import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
 
 /// Predicate-side DSL for dependency target type name regex rules.
 extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredicateBuilder {
@@ -114,7 +113,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldDependOnTarget(
   HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallCondition('depend on classes with type name that ${targetPredicate.description}', (item, project) {
-    final dependency = declarationDependenciesFrom(
+    final dependency = DeclarationDependencyProcessor.declarationDependenciesFrom(
       item,
       project,
     ).where((dependency) => targetPredicate.test(dependency.target, project)).firstOrNull;
@@ -147,17 +146,20 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotDependOnTarget(
   HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallCondition('not depend on classes with type name that ${targetPredicate.description}', (item, project) {
-    final findings = declarationDependenciesFrom(item, project).where((dependency) => targetPredicate.test(dependency.target, project)).map((
-      dependency,
-    ) {
-      final location = item.sourceLocationAt(dependency.directive.offset);
-      return HeimdallValidationInfo(
-        filePath: item.sourcePath,
-        line: location.line,
-        column: location.column,
-        message: '${item.name} depends on forbidden ${dependency.target.name}',
-      );
-    }).toList();
+    final findings = DeclarationDependencyProcessor.declarationDependenciesFrom(item, project)
+        .where((dependency) => targetPredicate.test(dependency.target, project))
+        .map((
+          dependency,
+        ) {
+          final location = item.sourceLocationAt(dependency.directive.offset);
+          return HeimdallValidationInfo(
+            filePath: item.sourcePath,
+            line: location.line,
+            column: location.column,
+            message: '${item.name} depends on forbidden ${dependency.target.name}',
+          );
+        })
+        .toList();
 
     return HeimdallFindings(
       subject: item,

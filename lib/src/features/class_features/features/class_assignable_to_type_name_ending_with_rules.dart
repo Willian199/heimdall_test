@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for assignability suffix rules.
 extension ClassAssignableToTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
@@ -11,7 +11,7 @@ extension ClassAssignableToTypeNameEndingWithPredicateRules on ClassPredicateBui
 
   /// Selects declarations not assignable to a type whose name ends with [suffix].
   ClassPredicateBuilder areNotAssignableToTypeNameEndingWith(String suffix) {
-    return satisfy(_classNotAssignableToTypeNameEndingWith(suffix));
+    return satisfy(negativeTypePredicate('are not assignable to type name ending with $suffix', classAssignableToTypeNameEndingWith(suffix)));
   }
 
   /// Selects declarations assignable to a type name ending with at least one suffix in [suffixes].
@@ -67,7 +67,7 @@ extension ClassAssignableToTypeNameEndingWithShouldRules on ClassShouldBuilder {
   HeimdallRule<HeimdallDeclaration> notBeAssignableToTypeNameEndingWith(
     String suffix,
   ) {
-    return satisfy(_classShouldNotBeAssignableToTypeNameEndingWith(suffix));
+    return satisfy(_classShouldBeAssignableToTypeNameEndingWith(suffix, negated: true));
   }
 
   /// Requires matching classes to be assignable to a type name ending with at least one suffix in [suffixes].
@@ -110,55 +110,9 @@ extension ClassAssignableToTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classNotAssignableToTypeNameEndingWith(
-  String suffix,
-) {
-  return HeimdallPredicate(
-    'are not assignable to type name ending with $suffix',
-    (item, project) => !item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
-  );
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldBeAssignableToTypeNameEndingWith(String suffix) {
-  return HeimdallCondition('be assignable to type name ending with $suffix', (
-    item,
-    project,
-  ) {
-    final findings = item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should be assignable to a type name ending with $suffix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAssignableToTypeNameEndingWith(String suffix) {
-  return HeimdallCondition('not be assignable to type name ending with $suffix', (
-    item,
-    project,
-  ) {
-    final findings = !item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should not be assignable to a type name ending with $suffix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAssignableToTypeNameEndingWith(String suffix, {bool negated = false}) => classTypeCondition(
+  classAssignableToTypeNameEndingWith(suffix),
+  description: 'be assignable to type name ending with $suffix',
+  failureRequirement: 'be assignable to a type name ending with $suffix',
+  negated: negated,
+);

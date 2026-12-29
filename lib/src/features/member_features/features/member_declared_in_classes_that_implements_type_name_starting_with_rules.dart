@@ -1,13 +1,12 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatImplementsStartingWithPredicateRules on MemberPredicateBuilder {
   /// Selects members declared in classes that implement type name starting with [prefix].
   MemberPredicateBuilder areDeclaredInClassesThatImplementTypeNameStartingWith(String prefix) {
-    return areDeclaredInClassesThat(_classImplementsTypeNameStartingWith(prefix));
+    return areDeclaredInClassesThat(classImplementsTypeNameStartingWith(prefix));
   }
 
   /// Selects members that do not satisfy `areDeclaredInClassesThatImplementTypeNameStartingWith`.
@@ -20,7 +19,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithPredicateRules on Mem
     final valueList = prefixes.toNonEmptyList('prefixes');
     return areDeclaredInClassesThat(
       HeimdallPredicate.anyOf(
-        valueList.map(_classImplementsTypeNameStartingWith),
+        valueList.map(classImplementsTypeNameStartingWith),
         description: 'implement type name starting with any of ${valueList.join(', ')}',
       ),
     );
@@ -31,7 +30,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithPredicateRules on Mem
     final valueList = prefixes.toNonEmptyList('prefixes');
     return areDeclaredInClassesThat(
       HeimdallPredicate.allOf(
-        valueList.map(_classImplementsTypeNameStartingWith),
+        valueList.map(classImplementsTypeNameStartingWith),
         description: 'implement type name starting with all of ${valueList.join(', ')}',
       ),
     );
@@ -42,7 +41,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithPredicateRules on Mem
     final valueList = prefixes.toNonEmptyList('prefixes');
     return areDeclaredInClassesThat(
       HeimdallPredicate.noneOf(
-        valueList.map(_classImplementsTypeNameStartingWith),
+        valueList.map(classImplementsTypeNameStartingWith),
         description: 'implement type name starting with none of ${valueList.join(', ')}',
       ),
     );
@@ -53,12 +52,12 @@ extension MemberDeclaredInClassesThatImplementsStartingWithPredicateRules on Mem
 extension MemberDeclaredInClassesThatImplementsStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that implement type name starting with [prefix].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementTypeNameStartingWith(String prefix) {
-    return beDeclaredInClassesThat(_classImplementsTypeNameStartingWith(prefix));
+    return beDeclaredInClassesThat(classImplementsTypeNameStartingWith(prefix));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatImplementTypeNameStartingWith`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatImplementTypeNameStartingWith(String prefix) {
-    return satisfy(_memberShouldNotBeDeclaredInClassesThatImplementTypeNameStartingWith(prefix));
+    return notBeDeclaredInClassesThat(classImplementsTypeNameStartingWith(prefix));
   }
 
   /// Requires members to be declared in classes that implement type name starting with any value in [prefixes].
@@ -66,7 +65,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithShouldRules on Member
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
-        valueList.map(_classImplementsTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
+        valueList.map(classImplementsTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
         description: 'be declared in classes that implement type name starting with any of ${valueList.join(', ')}',
       ),
     );
@@ -77,8 +76,8 @@ extension MemberDeclaredInClassesThatImplementsStartingWithShouldRules on Member
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
-        valueList.map(_classImplementsTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'implement type name starting with all of ${valueList.join(', ')}',
+        valueList.map(classImplementsTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
+        description: 'be declared in classes that implement type name starting with all of ${valueList.join(', ')}',
       ),
     );
   }
@@ -88,32 +87,17 @@ extension MemberDeclaredInClassesThatImplementsStartingWithShouldRules on Member
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
-        valueList.map(_classImplementsTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'implement type name starting with none of ${valueList.join(', ')}',
+        valueList.map(classImplementsTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
+        description: 'be declared in classes that implement type name starting with none of ${valueList.join(', ')}',
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classImplementsTypeNameStartingWith(String prefix) {
-  return HeimdallPredicate(
-    'implement type name starting with $prefix',
-    (item, project) => item.node.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatImplementTypeNameStartingWith(String prefix) {
-  final classPredicate = _classImplementsTypeNameStartingWith(prefix);
-  return prohibitedMemberCondition(
-    'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
-  );
-}
-
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatImplementTypeNameStartingWith(String prefix) {
-  final classPredicate = _classImplementsTypeNameStartingWith(prefix);
+  final classPredicate = classImplementsTypeNameStartingWith(prefix);
   return HeimdallPredicate(
     'not be declared in classes that implement type name starting with $prefix',
-    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => !classPredicate.test(item.owner, project),
   );
 }

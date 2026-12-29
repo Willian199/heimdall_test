@@ -1,6 +1,6 @@
 name: heimdall_test
 description: Architecture rules for Dart source trees inspired by ArchUnit.
-version: 0.12.1
+version: 0.13.0
 repository: https://github.com/Willian199/heimdall_test
 topics:
   - architecture
@@ -15,6 +15,7 @@ dependencies:
   analyzer: '>=13.0.0 <15.0.0'
   collection: ^1.19.1
   meta: ^1.12.2
+  package_config: ">=2.2.0 <4.0.0"
   path: ^1.9.1
   pub_semver: ^2.2.1
   yaml: ^3.1.4

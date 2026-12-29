@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/core/rule_chain.dart';
-import 'package:heimdall_test/src/features/file_features/helpers/public_class_name_mismatch.dart';
 
 /// Fluent predicate builder for source-file rules.
 ///
@@ -45,12 +44,7 @@ final class FilePredicateBuilder {
     return FileShouldBuilder(predicate: _chain.predicate, inverted: inverted);
   }
 
-  /// Selects files that declare at most one public class.
-  FilePredicateBuilder haveAtMostOnePublicClass() {
-    return satisfy(fileHasAtMostOnePublicClass());
-  }
-
-  /// Builds a file-level rule that reports every matching file.
+  /// Reports every matching file unless the selector is inverted by `noFiles()`.
   ///
   /// This is useful for policies such as "legacy path must not contain files".
   /// Call `.allowEmpty()` on the returned rule when absence is expected.
@@ -63,6 +57,7 @@ final class FilePredicateBuilder {
       ),
       selector: (project) => project.files,
       predicate: filePredicate,
+      inverted: inverted,
       condition: HeimdallCondition('not exist', (item, _) {
         final findings = <HeimdallValidationInfo>[
           HeimdallValidationInfo(

@@ -1,16 +1,19 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 
 /// Predicate-side DSL for assignability type name regex rules.
 extension ClassAssignableToTypeNameMatchingPredicateRules on ClassPredicateBuilder {
   /// Selects declarations assignable to a type whose name matches [pattern].
   ClassPredicateBuilder areAssignableToTypeNameMatching(RegExp pattern) {
-    return satisfy(_classAssignableToTypeNameMatching(pattern));
+    return satisfy(classAssignableToTypeNameMatching(pattern));
   }
 
   /// Selects declarations not assignable to a type whose name matches [pattern].
   ClassPredicateBuilder areNotAssignableToTypeNameMatching(RegExp pattern) {
-    return satisfy(_classNotAssignableToTypeNameMatching(pattern));
+    return satisfy(
+      negativeTypePredicate('are not assignable to type name matching ${pattern.displayPattern}', classAssignableToTypeNameMatching(pattern)),
+    );
   }
 
   /// Selects declarations assignable to a type name matching at least one regex in [patterns].
@@ -20,7 +23,7 @@ extension ClassAssignableToTypeNameMatchingPredicateRules on ClassPredicateBuild
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.anyOf(
-        patternList.map(_classAssignableToTypeNameMatching),
+        patternList.map(classAssignableToTypeNameMatching),
         description: 'are assignable to type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
@@ -33,7 +36,7 @@ extension ClassAssignableToTypeNameMatchingPredicateRules on ClassPredicateBuild
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.allOf(
-        patternList.map(_classAssignableToTypeNameMatching),
+        patternList.map(classAssignableToTypeNameMatching),
         description: 'are assignable to type names matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
@@ -46,7 +49,7 @@ extension ClassAssignableToTypeNameMatchingPredicateRules on ClassPredicateBuild
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.noneOf(
-        patternList.map(_classAssignableToTypeNameMatching),
+        patternList.map(classAssignableToTypeNameMatching),
         description: 'are assignable to type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
@@ -66,7 +69,7 @@ extension ClassAssignableToTypeNameMatchingShouldRules on ClassShouldBuilder {
   HeimdallRule<HeimdallDeclaration> notBeAssignableToTypeNameMatching(
     RegExp pattern,
   ) {
-    return satisfy(_classShouldNotBeAssignableToTypeNameMatching(pattern));
+    return satisfy(_classShouldBeAssignableToTypeNameMatching(pattern, negated: true));
   }
 
   /// Requires matching classes to be assignable to a type name matching at least one regex in [patterns].
@@ -109,70 +112,10 @@ extension ClassAssignableToTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classAssignableToTypeNameMatching(
-  RegExp pattern,
-) {
-  return HeimdallPredicate(
-    'are assignable to type name matching ${pattern.displayPattern}',
-    (item, project) => item.node.isAssignableToTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
-  );
-}
-
-HeimdallPredicate<HeimdallDeclaration> _classNotAssignableToTypeNameMatching(
-  RegExp pattern,
-) {
-  return HeimdallPredicate(
-    'are not assignable to type name matching ${pattern.displayPattern}',
-    (item, project) => !item.node.isAssignableToTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
-  );
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldBeAssignableToTypeNameMatching(
-  RegExp pattern,
-) {
-  return HeimdallCondition('be assignable to type name matching ${pattern.displayPattern}', (item, project) {
-    final matches = item.node.isAssignableToTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
-    final findings = [
-      if (matches)
-        HeimdallValidationInfo(
-          filePath: item.sourcePath,
-          line: item.line,
-          message: '${item.name} is assignable to a type name matching ${pattern.displayPattern}',
-        )
-      else
-        HeimdallValidationInfo(
-          filePath: item.sourcePath,
-          line: item.line,
-          message: '${item.name} should be assignable to a type name matching ${pattern.displayPattern}',
-        ),
-    ];
-
-    return HeimdallFindings(
-      subject: item,
-      passed: matches,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAssignableToTypeNameMatching(
-  RegExp pattern,
-) {
-  return HeimdallCondition('not be assignable to type name matching ${pattern.displayPattern}', (item, project) {
-    final matches = item.node.isAssignableToTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
-    final findings = [
-      if (matches)
-        HeimdallValidationInfo(
-          filePath: item.sourcePath,
-          line: item.line,
-          message: '${item.name} should not be assignable to a type name matching ${pattern.displayPattern}',
-        ),
-    ];
-
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAssignableToTypeNameMatching(RegExp pattern, {bool negated = false}) => classTypeCondition(
+  classAssignableToTypeNameMatching(pattern),
+  description: 'be assignable to type name matching ${pattern.displayPattern}',
+  failureRequirement: 'be assignable to a type name matching ${pattern.displayPattern}',
+  matchDescription: 'is assignable to a type name matching ${pattern.displayPattern}',
+  negated: negated,
+);

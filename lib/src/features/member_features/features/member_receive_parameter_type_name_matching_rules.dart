@@ -4,10 +4,9 @@ import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
-import 'package:heimdall_test/src/util/extension/reg_exp_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for parameter type-name pattern rules.
@@ -25,7 +24,7 @@ extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicat
   /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
   /// true to include nullability throughout the type in the comparison.
   MemberPredicateBuilder notReceiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-    return satisfy(_memberDoesNotReceiveParameterTypeNameMatching(pattern, strictNullability: strictNullability));
+    return satisfy(negativeMemberPredicate(_memberParameterTypeNameMatches(pattern, strictNullability: strictNullability)));
   }
 
   /// Selects executable members that receive a parameter type name matching any pattern in [patterns].
@@ -86,7 +85,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
   /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
   /// true to include nullability throughout the type in the comparison.
   HeimdallRule<HeimdallMember> notReceiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-    return satisfy(_memberShouldNotReceiveParameterTypeNameMatching(pattern, strictNullability: strictNullability));
+    return satisfy(_memberShouldReceiveParameterTypeNameMatching(pattern, strictNullability: strictNullability, prohibited: true));
   }
 
   /// Requires executable members to receive a parameter type name matching any pattern in [patterns].
@@ -138,36 +137,13 @@ HeimdallPredicate<HeimdallMember> _memberParameterTypeNameMatches(RegExp pattern
     (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
       project,
       (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+      model: item,
     ),
   );
 }
 
-HeimdallPredicate<HeimdallMember> _memberDoesNotReceiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-  return HeimdallPredicate(
-    'not receive parameter type name matching ${pattern.displayPattern}',
-    (item, project) => !item.node.receivesResolvedParameterTypeNameWhere(
-      project,
-      (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
-    ),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-  return memberCondition(
-    'receive parameter type name matching ${pattern.displayPattern}',
-    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-      project,
-      (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
-    ),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotReceiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-  return prohibitedMemberCondition(
-    'receive parameter type name matching ${pattern.displayPattern}',
-    (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-      project,
-      (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
-    ),
-  );
-}
+HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameMatching(
+  RegExp pattern, {
+  required bool strictNullability,
+  bool prohibited = false,
+}) => memberPredicateCondition(_memberParameterTypeNameMatches(pattern, strictNullability: strictNullability), prohibited: prohibited);

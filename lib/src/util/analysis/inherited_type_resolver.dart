@@ -7,7 +7,8 @@ import 'package:meta/meta.dart';
 
 /// Resolves a field variable in the declaration and library that own it.
 @internal
-typedef VariableTypeResolver = TypeUse? Function(VariableDeclaration variable, CompilationUnitMember source, {ReferenceLibrary? library});
+typedef VariableTypeResolver =
+    TypeUse? Function(VariableDeclaration variable, CompilationUnitMember source, {ReferenceLibrary? library, HeimdallDeclaration? owner});
 
 /// Inherited member signatures, including generic overrides and interfaces.
 @internal
@@ -28,38 +29,52 @@ final class InheritedTypeResolver {
     MethodDeclaration? method,
     FormalParameter? parameter,
     ReferenceLibrary? library,
-    Set<CompilationUnitMember>? visiting,
+    Set<Object>? visiting,
+    HeimdallDeclaration? owner,
   }) {
-    final active = visiting ?? <CompilationUnitMember>{};
-    if (!active.add(source)) {
+    final active = visiting ?? <Object>{};
+    final identity = library?.syntaxIdentity(source) ?? source;
+
+    if (!active.add(identity)) {
       return null;
     }
+
     final matches = <TypeUse>[];
     var concreteFound = false;
+
     try {
-      for (final parent in project.typeSyntax.memberParentsOf(source)) {
+      final model = owner ?? project.declarationOf(source);
+
+      for (final parent in model.memberLookupParentTypes) {
         final isInterface = parent.parent is ImplementsClause || parent.parent is MixinOnClause;
+
         if (concreteFound && !isInterface) {
           continue;
         }
-        final parentType = TypeUse.fromAnnotation(parent, source, library: library);
+
+        final parentType = TypeUse.fromAnnotation(annotation: parent, source: source, library: library);
         final reference = parentType.referenceIn(project);
+
         if (reference == null) {
           continue;
         }
+
         final bindings = TypeAssignability.bindingsFor(parentType, reference);
-        final candidate = _matchingMethod(reference.declaration, name, method);
+        final candidate = _matchingMethod(reference, name, method);
+
         if (candidate != null) {
           _bindMethodParameters(bindings, candidate, method, source, library);
           final result = _methodType(reference, candidate, method, parameter, active);
+
           if (result != null) {
-            matches.add(result.substitute(bindings));
+            matches.add(result.substitute(substitutions: bindings));
             concreteFound |= !isInterface;
             continue;
           }
         }
+
         final inherited =
-            _fieldType(reference, name, method)?.substitute(bindings) ??
+            _fieldType(reference, name, method)?.substitute(substitutions: bindings) ??
             resolve(
               reference.declaration,
               name,
@@ -67,23 +82,27 @@ final class InheritedTypeResolver {
               parameter: parameter,
               library: reference.library,
               visiting: active,
-            )?.substitute(bindings);
+              owner: reference.model,
+            )?.substitute(substitutions: bindings);
+
         if (inherited != null) {
           matches.add(inherited);
           concreteFound |= !isInterface;
         }
       }
+
       return _combinedType(matches, isParameter: parameter != null);
     } finally {
-      active.remove(source);
+      active.remove(identity);
     }
   }
 
-  MethodDeclaration? _matchingMethod(CompilationUnitMember source, String name, MethodDeclaration? override) {
-    for (final candidate in source.methods) {
+  MethodDeclaration? _matchingMethod(ReferenceTypeDeclaration reference, String name, MethodDeclaration? override) {
+    for (final candidate in reference.methods) {
       if (candidate.name.lexeme != name || candidate.isStatic) {
         continue;
       }
+
       if (override == null) {
         if (candidate.isGetter) {
           return candidate;
@@ -92,6 +111,7 @@ final class InheritedTypeResolver {
         return candidate;
       }
     }
+
     return null;
   }
 
@@ -104,11 +124,13 @@ final class InheritedTypeResolver {
   ) {
     final parentFormals = parent.typeParameters?.typeParameters ?? <TypeParameter>[];
     final childFormals = child?.typeParameters?.typeParameters ?? <TypeParameter>[];
+
     for (var index = 0; index < parentFormals.length; index++) {
       final name = parentFormals[index].name.lexeme;
       bindings.remove(name);
+
       if (index < childFormals.length) {
-        bindings[name] = TypeUse.forParameter(childFormals[index], source, const {}, library: library);
+        bindings[name] = TypeUse.forParameter(parameter: childFormals[index], source: source, library: library);
       }
     }
   }
@@ -118,38 +140,64 @@ final class InheritedTypeResolver {
     MethodDeclaration candidate,
     MethodDeclaration? override,
     FormalParameter? parameter,
-    Set<CompilationUnitMember> visiting,
+    Set<Object> visiting,
   ) {
     final source = reference.declaration;
+
     if (parameter == null) {
       final annotation = candidate.returnType;
+
       if (annotation != null) {
-        return TypeUse.fromAnnotation(annotation, source, library: reference.library);
+        return TypeUse.fromAnnotation(annotation: annotation, source: source, library: reference.library);
       }
-      return resolve(source, candidate.name.lexeme, method: candidate, library: reference.library, visiting: visiting);
+
+      return resolve(
+        source,
+        candidate.name.lexeme,
+        method: candidate,
+        library: reference.library,
+        visiting: visiting,
+        owner: reference.model,
+      );
     }
+
     final formals = candidate.parameters?.parameters ?? <FormalParameter>[];
     final inherited = formals.correspondingParameter(parameter, override!.parameters?.parameters ?? []);
+
     if (inherited == null) {
       return null;
     }
+
     final annotation = inherited.type;
+
     if (annotation != null) {
-      return TypeUse.fromAnnotation(annotation, source, library: reference.library);
+      return TypeUse.fromAnnotation(annotation: annotation, source: source, library: reference.library);
     }
-    return resolve(source, candidate.name.lexeme, method: candidate, parameter: inherited, library: reference.library, visiting: visiting);
+
+    return resolve(
+      source,
+      candidate.name.lexeme,
+      method: candidate,
+      parameter: inherited,
+      library: reference.library,
+      visiting: visiting,
+      owner: reference.model,
+    );
   }
 
   TypeUse? _fieldType(ReferenceTypeDeclaration reference, String name, MethodDeclaration? method) {
     if (method != null && !method.isGetter) {
       return null;
     }
-    for (final field in reference.declaration.fields.where((field) => !field.isStatic)) {
+
+    for (final field in reference.fields.where((field) => !field.isStatic)) {
       final variable = field.fields.variables.where((variable) => variable.name.lexeme == name).firstOrNull;
+
       if (variable != null) {
-        return resolveVariable(variable, reference.declaration, library: reference.library);
+        return resolveVariable(variable, reference.declaration, library: reference.library, owner: reference.model);
       }
     }
+
     return null;
   }
 
@@ -162,10 +210,12 @@ final class InheritedTypeResolver {
         final expected = isParameter ? candidate : other;
         return TypeAssignability.isAssignableTypeUse(actual, expected, project, allowDynamicDowncast: false);
       });
+
       if (compatible) {
         return candidate;
       }
     }
+
     return null;
   }
 }

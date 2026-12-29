@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for implemented type suffix rules.
 extension ClassImplementTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
@@ -11,7 +11,7 @@ extension ClassImplementTypeNameEndingWithPredicateRules on ClassPredicateBuilde
 
   /// Selects classes that do not implement a type whose name ends with [suffix].
   ClassPredicateBuilder notImplementTypeNameEndingWith(String suffix) {
-    return satisfy(_classDoesNotImplementTypeNameEndingWith(suffix));
+    return satisfy(negativeTypePredicate('not implement type name ending with $suffix', classImplementsTypeNameEndingWith(suffix)));
   }
 
   /// Selects classes that implement a type name ending with at least one suffix in [suffixes].
@@ -57,7 +57,7 @@ extension ClassImplementTypeNameEndingWithShouldRules on ClassShouldBuilder {
 
   /// Requires matching classes to not implement a type whose name ends with [suffix].
   HeimdallRule<HeimdallDeclaration> notImplementTypeNameEndingWith(String suffix) {
-    return satisfy(_classShouldNotImplementTypeNameEndingWith(suffix));
+    return satisfy(_classShouldImplementTypeNameEndingWith(suffix, negated: true));
   }
 
   /// Requires matching classes to implement a type name ending with at least one suffix in [suffixes].
@@ -100,53 +100,8 @@ extension ClassImplementTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classDoesNotImplementTypeNameEndingWith(
-  String suffix,
-) {
-  return HeimdallPredicate(
-    'not implement type name ending with $suffix',
-    (item, project) => !item.node.implementsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
-  );
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldImplementTypeNameEndingWith(
-  String suffix,
-) {
-  return HeimdallCondition('implement type name ending with $suffix', (item, project) {
-    final findings = item.node.implementsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should implement a type name ending with $suffix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotImplementTypeNameEndingWith(
-  String suffix,
-) {
-  return HeimdallCondition('not implement type name ending with $suffix', (item, project) {
-    final findings = !item.node.implementsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should not implement a type name ending with $suffix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
+HeimdallCondition<HeimdallDeclaration> _classShouldImplementTypeNameEndingWith(String suffix, {bool negated = false}) => classTypeCondition(
+  classImplementsTypeNameEndingWith(suffix),
+  failureRequirement: 'implement a type name ending with $suffix',
+  negated: negated,
+);

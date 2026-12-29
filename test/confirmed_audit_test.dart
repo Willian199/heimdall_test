@@ -61,11 +61,12 @@ void main() {
   test('A30 generic mixin retains actual argument', () {
     _expectReport(_class('GenericMixed').applyMixin('GenericMixin<int>').check(project), true);
   });
-  test('A31 mixin on constraint provides assignability', () {
+  test('A31 mixin on constraint contributes its instantiated interface', () {
     _expectReport(_class('Constrained').beAssignableTo('Parent<int>').check(project), true);
+    _expectReport(_class('Constrained').beAssignableTo('Parent<String>').check(project), false);
   });
   test('A32 nullable representation extension type is not Object', () {
-    _expectReport(_class('NullableRepresentation').beAssignableTo('Object').check(project), false);
+    _expectReport(_class('NullableRepresentation').beAssignableTo('Object!').check(project), false);
   });
   test('A34 function alias retains signature during assignability', () {
     _expectReport(_member('AliasCases', 'callback').haveDeclaredFieldTypeAssignableTo('num Function(int)').check(project), true);

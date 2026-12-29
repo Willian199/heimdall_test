@@ -20,13 +20,13 @@ See the [feature catalog](FEATURES.md) for the list of built-in rules.
 
 ## Quick Start
 
-From the root of the project you want to test, add Heimdall as a development dependency.
+From the root of the project you want to test, add Heimdall and `test` as development dependencies.
 
 ```sh
-dart pub add dev:heimdall_test
+dart pub add dev:heimdall_test dev:test
 ```
 
-For Flutter, run `flutter pub add dev:heimdall_test`.
+For a Flutter project that already uses `flutter_test`, run `flutter pub add dev:heimdall_test` and use `package:flutter_test/flutter_test.dart` in place of the `package:test` import below.
 
 Save this example as `test/architecture/architecture_test.dart`:
 
@@ -59,15 +59,31 @@ The [example suite](example/heimdall_test_example.dart) tests Heimdall's own sou
 dart test example/heimdall_test_example.dart
 ```
 
-All eight tests should pass because the code in `lib/` follows these rules.
-
 ## Importing Source
 
-`HeimdallFileImporter` scans `lib/` by default, applies the import filters, and parses the accepted Dart files into a `HeimdallProject`. Pass a different directory to `importPath(...)` to change the base for [path patterns](#paths). `project.parseErrors` contains syntax errors in the imported files. Type errors require a separate analyzer check.
+`importPath('lib')` scans `lib/` recursively. The importer reads and parses each `.dart` file that passes your [import filters](#filtering-files-before-parsing). Rules run against these files using the syntax trees in `project.files`. Check `project.parseErrors` for syntax errors and run `dart analyze` for type errors.
 
-A recursive scan can include nested packages. Each package’s `pubspec.yaml` supplies its name and the SDK constraint used to select the parser’s language version. Same-package `package:` URIs resolve from that package’s `lib/` directory. `project.packageOf(file)` returns the file’s package name and root path. `project.packageName` and `project.packageRootPath` describe the package containing the scan root.
+The scan directory defaults to `lib/` and sets the base for [path patterns](#paths). To identify the owning package, the importer looks for the nearest `pubspec.yaml` in that directory or its parents. For example, importing `lib/src` can read the manifest at the repository root. When the scan enters a nested package, its own manifest supplies its name and language version.
 
-Import/export/part paths are URIs. For example, `import 'target%20space.dart';` resolves the file `target space.dart`; dependency metadata keeps the original URI text.
+Use `project.packageOf(file)` to find the package that owns a file. `project.packageName` and `project.packageRootPath` describe the package that owns the scan directory. Same-package `package:` URIs resolve from the owning package’s `lib/` directory. Import, export and part directives preserve their original URI text. For example, `target%20space.dart` resolves to `target space.dart`.
+
+### Choosing libraries for type resolution
+
+Rules can use SDK and dependency declarations to resolve types. These libraries stay outside the set of files checked by rules. By default, Heimdall uses `dart:core`, `dart:async`, `dart:collection` and `dart:typed_data`. Dependencies require an explicit selection.
+
+To skip all SDK and dependency lookups for one import, use `importer.importPath('lib', const ReferenceImportOptions.none())`. This leaves the scan directory, file filters and local `pubspec.yaml` lookup unchanged. Types that depend on external declarations may remain unresolved.
+
+| To select | Pass as the second argument to `importPath` |
+| --- | --- |
+| Only `dart:core` | `ReferenceImportOptions(sdkLibraries: ['dart:core'])` |
+| One dependency library without the SDK | `ReferenceImportOptions(sdkLibraries: [], packageLibraries: ['package:collection/collection.dart'])` |
+| All libraries in a dependency plus the default SDK libraries | `ReferenceImportOptions(packages: ['collection'])` |
+
+The second argument replaces the importer's `referenceOptions` for that call. To reuse a selection across imports, set `referenceOptions` on `HeimdallFileImporter`.
+
+**When files are read.** During import, Heimdall parses the selected library entry points and registers their `part` files. A later type query can read a registered part on first use. It cannot discover additional files. [Import again](#reusing-an-imported-project) to include new files.
+
+**Custom paths.** Use `sdkPath` for an SDK installation or `sdkLibrariesPath` for a specific `libraries.json`. SDK source paths resolve from the manifest’s directory. Use `packageConfigPath` to replace the search for the nearest `.dart_tool/package_config.json`. Relative configuration paths start at the working directory. A missing explicit file fails the import only when the corresponding libraries are enabled.
 
 ### Filtering files before parsing
 
@@ -101,13 +117,13 @@ Every configured filter must accept a file. Supplying `importOptions` replaces t
 
 Import once and pass the same project to multiple rules. By default, importing the same root with the same filter keys and reference options returns the cached snapshot. After editing source in the same process, call `HeimdallFileImporter.clearCache()` and import again, or use `HeimdallFileImporter(useCache: false)` to get a fresh snapshot on each call. Existing project objects still represent the earlier snapshot.
 
-Each project owns its syntax, namespace and reference-library indexes. The public `dynamic` signature rule reuses those indexes and creates inference state for each declaration it evaluates. With `useCache: false`, the importer skips cache-key evaluation as well as lookup.
+`HeimdallFile` stores physical content, paths and line offsets. `HeimdallSourceFile` exposes the parsed Dart AST, diagnostics, and declarations. `project.validationFiles` contains the selected physical snapshots. `project.files` exposes their associated Dart source models.
 
-Declaration rules receive `HeimdallDeclaration` directly. Each object retains its original analyzer `node` and its owning `file`, so custom predicates and conditions can use `item.name`, `item.sourcePath`, `item.relativePath`, and `item.line` without looking up the source file. Use `item.node` for analyzer-specific operations, such as `item.node is ClassDeclaration` or visiting the AST. Declarations from the same file share one `HeimdallSourceFile`, and all declaration selections in a project reuse the same declaration objects.
+Declaration rules receive a `HeimdallDeclaration`. Each object retains its original analyzer `node` and owning source in `unit`, so custom predicates and conditions can use `item.name`, `item.sourcePath`, `item.relativePath`, and `item.line` without looking up the source file. Use `item.node` for analyzer-specific operations.
 
-Member rules receive a `HeimdallMember` with an analyzer `node`, owning `declaration`, and source location. Each field variable is a separate member. For `int x = 0, y = 0;`, `project.membersOf(node)` returns both members and `project.memberOf(node, variable: variable)` selects one. For a single-variable field, method, or constructor, use `project.memberOf(node)`.
+Member rules receive a `HeimdallMember` with an analyzer `node`, owning declaration in `owner`, and source location. Each field variable is a separate member. For `int x = 0, y = 0`, `project.membersOf(node)` returns both members and `project.memberOf(node, variable: variable)` selects one. For a single-variable field, method, or constructor, use `project.memberOf(node)`.
 
-For an import, export or part directive, `targetUris` contains the written URI targets, including conditional alternatives. `project.dependencyOf(directive).resolvedTargets` pairs each resolved URI with its imported file and path. File-level queries such as `file.resolvedImports(project)` use the same project to resolve targets.
+For an import, export or part directive, `targetUris` contains the written URI targets, including conditional alternatives. `project.resolveDirective(directive)` returns branch records that distinguish imported local files, paths outside the snapshot, external URIs, malformed URIs and named `part of` declarations. `resolvedTargets` preserves each imported branch's URI, path and canonical source model. File-level queries such as `file.resolvedImports(project)` use the same source snapshot.
 
 ## Paths
 
@@ -137,16 +153,16 @@ Layer definitions use the same path patterns. Slice rules use captures to name g
 
 A plain segment such as `data` matches at any depth. A plain pattern containing `/` or `.` must match the entire normalized path. Wildcards, ArchUnit-style `..` patterns and captures use their own matching rules.
 
-Wildcard patterns match the entire normalized path. `*` stays within one segment, while `**` can cross `/`; `**/` permits zero or more directory levels. For example, `data/*.dart` accepts `data/user.dart` but excludes `data/models/user.dart`, while `data/**/*.dart` accepts both. A leading `/` on a wildcard pattern allows matching from any segment: `/data/**/*.dart` also accepts `features/login/data/user.dart`. Patterns are case-sensitive, separators and lexical `.`/`..` segments are normalized, and matching does not read the filesystem. These are custom patterns; `?`, bracket classes and brace alternatives have no special meaning.
+Wildcard patterns match the entire normalized path. `*` stays within one segment, while `**` can cross `/`. `**/` permits zero or more directory levels. For example, `data/*.dart` accepts `data/user.dart` but excludes `data/models/user.dart`, while `data/**/*.dart` accepts both. A leading `/` on a wildcard pattern allows matching from any segment: `/data/**/*.dart` also accepts `features/login/data/user.dart`. Patterns are case-sensitive, separators and lexical `.`/`..` segments are normalized, and matching does not read the filesystem. Heimdall treats `?`, bracket classes and brace alternatives as literal text.
 
-For `pathMatches`, `(*)` requires one nonempty segment and `(**)` requires a nonempty sequence that may cross `/`. Slice capture uses a separate convention: a trailing `(*)` also selects that slice's descendants, so `features/(*)` works as a slice root even though it does not match `features/login/user.dart` in `pathMatches`.
+For `PathMatcher.pathMatches`, `(*)` requires one nonempty segment and `(**)` requires a nonempty sequence that may cross `/`. Slice capture uses a separate convention: a trailing `(*)` also selects that slice's descendants, so `features/(*)` works as a slice root even though it does not match `features/login/user.dart` in `PathMatcher.pathMatches`.
 
 ```dart
 const path = 'features/login/data/user.dart';
-expect(pathMatches(path, 'data'), isTrue);
-expect(pathMatches('database/user.dart', 'data'), isFalse);
-expect(pathMatches(path, 'user.dart'), isFalse);
-expect(pathMatches(path, '**/user.dart'), isTrue);
+expect(PathMatcher.pathMatches(path, 'data'), isTrue);
+expect(PathMatcher.pathMatches('database/user.dart', 'data'), isFalse);
+expect(PathMatcher.pathMatches(path, 'user.dart'), isFalse);
+expect(PathMatcher.pathMatches(path, '**/user.dart'), isTrue);
 ```
 
 ## Rule Semantics
@@ -170,6 +186,30 @@ Choose the entry point for the kind of item or dependency policy you want to che
 | `Heimdall.dependencies()` | Built-in dependency policies |
 | `Heimdall.layers()` | Layer architecture rules |
 | `Heimdall.slices('features/(*)')` | Feature slice dependency rules |
+
+## Type compatibility
+
+Use `beAssignableTo('BlocBase<int>')` to accept any compatible class through
+`extends`, `implements` or `with`. External declarations require permission
+through `ReferenceImportOptions(packages: ['bloc'])`. The importer follows each
+parent in its own library, including ancestors hidden from the consumer.
+
+| Scope | Compatibility check |
+| --- | --- |
+| Classes | `areAssignableTo` and `beAssignableTo` |
+| Member owners | `areDeclaredInClassesAssignableTo` and `beDeclaredInClassesAssignableTo` |
+| Files, classes and executable members | `receiveParameterAssignableTo` |
+| Fields | `haveDeclaredFieldTypeAssignableTo` |
+| Methods and getters | `haveReturnTypeAssignableTo` |
+
+For signature checks, set `allowDynamicDowncast: false` to require static
+compatibility. Use `receiveParameterTypeName`, `haveDeclaredFieldTypeName` and
+`haveReturnType` to match names.
+
+Use `extend('BlocBase', resolution: TypeResolution.hierarchy)` to require an
+explicit `extends` on the selected class. From its superclass onward, the
+path can include interfaces and mixins. The same initial-clause rule applies
+to `implement` and `applyMixin`. The default mode checks direct relationships.
 
 ## Predicates
 
@@ -206,7 +246,7 @@ File matchers apply path patterns to files already imported.
 | `.resideInAnyPath(['domain/**', 'application/**'])` | Files matching at least one pattern |
 | `.resideInAllPaths(['features/**', '**/data/**'])` | Files matching every pattern, such as `features/login/data/model.dart` |
 
-These methods are also available as conditions after `.should()`. Before `.should()`, a non-matching file is excluded from the selection; after `.should()`, a selected file that does not match produces a violation.
+These methods are also available as conditions after `.should()`. Before `.should()`, a non-matching file is excluded from the selection. After `.should()`, a selected file that does not match produces a violation.
 
 ## Conditions
 
@@ -256,7 +296,7 @@ Heimdall.classes()
     .assertNoFindings();
 ```
 
-Builder `.not()` negates the next predicate or condition; prefer a directly negated method when available. The `no...` entry points invert the condition for every selected item.
+Builder `.not()` negates the next predicate or condition. Prefer a directly negated method when available. The `no...` entry points invert the condition for every selected item.
 
 ## Layers
 
@@ -279,11 +319,11 @@ Each conventional layer must match an imported file, even if the file contains o
 
 ### Access within the same layer
 
-Include the current layer in an allowed-layer list to permit internal dependencies: `mayOnlyAccessLayers(['Application', 'Domain'])` allows `Application -> Application`. `mayOnlyAccessItself()` allows only internal access; `mayNotAccessItself()` forbids it. Incoming `Itself` variants restrict who can access the layer.
+Include the current layer in an allowed-layer list to permit internal dependencies: `mayOnlyAccessLayers(['Application', 'Domain'])` allows `Application -> Application`. `mayOnlyAccessItself()` allows only internal access. `mayNotAccessItself()` forbids it. Incoming `Itself` variants restrict who can access the layer.
 
 ### Combining restrictions
 
-`mayOnlyAccessLayers(...)` restricts outgoing dependencies; `mayOnlyBeAccessedByLayers(...)` restricts incoming dependencies. Their `mayNot...AnyLayer()` counterparts forbid all dependencies in that direction. Restrictions accumulate rather than replace earlier calls, so both ends must permit access.
+`mayOnlyAccessLayers(...)` restricts outgoing dependencies. `mayOnlyBeAccessedByLayers(...)` restricts incoming dependencies. Their `mayNot...AnyLayer()` counterparts forbid all dependencies in that direction. Restrictions accumulate rather than replace earlier calls, so both ends must permit access.
 
 ### Dependency scope and findings
 
@@ -401,7 +441,7 @@ Heimdall.classes()
     .assertNoFindings();
 ```
 
-The default `FreezeAlgorithm.tokens` ignores line/column shifts, comments and whitespace between Dart tokens. It preserves literal contents and compares declaration headers rather than entire bodies. Identity comes from the imported snapshot's source and AST; checking a reused snapshot never rereads edited source files.
+The default `FreezeAlgorithm.tokens` ignores line/column shifts, comments and whitespace between Dart tokens. It preserves literal contents and compares declaration headers rather than entire bodies. Identity comes from the source text and AST captured during import. Checking the same snapshot reuses both.
 
 Choose the algorithm separately for each frozen rule:
 
@@ -415,24 +455,7 @@ Choose the algorithm separately for each frozen rule:
 
 Structural matching distinguishes owning classes, members, getters, setters, and constructors. Expression findings also compare expression tokens. Renaming a symbol or moving it to another file normally creates a new identity. Broader modes can accept an identical replacement in the same file. Every mode preserves occurrence counts.
 
-The following CI check requires a reviewed `.heimdall/return_types.json`. Create it once with the same rule, ID, algorithm, and identity fallback, using `createIfMissing: true` and `updateMode: FreezeUpdateMode.pruneResolved`.
-
-```dart
-final frozen = Heimdall.methods()
-    .should()
-    .haveReturnType('Result')
-    .freeze(
-      storePath: '.heimdall/return_types.json',
-      ruleId: 'methods-return-result',
-      algorithm: FreezeAlgorithm.structural,
-      createIfMissing: false,
-      updateMode: FreezeUpdateMode.readOnly,
-      onMissingIdentity: FreezeIdentityFallback.fail,
-    );
-frozen.check(project).assertNoFindings();
-```
-
-Read-only mode never writes and fails if the baseline is missing. Writable modes require the same scan root, no parse errors, and no active global ignore patterns. The default `pruneResolved` also requires every originally scanned file; `pruneMissingFiles` trusts the importer, treats absent or filtered files as removed, and refreshes the saved scope. Blocked updates emit a warning and preserve the baseline. Keep the rule selection consistent when pruning.
+Read-only mode never writes and fails if the baseline is missing. Pruning requires the same scan root, no parse errors, and no active global ignore patterns. The default `pruneResolved` also requires every originally scanned file. `pruneMissingFiles` trusts the importer, treats absent or filtered files as removed, and refreshes the saved scope. Blocked updates emit a warning and preserve the baseline. Keep the rule selection consistent when pruning.
 
 For token comparisons, `ignoreComments: false` includes comments attached to relevant tokens, including documentation. Set `ignoreWhitespace: false` to include whitespace between tokens. Annotations remain part of token identities. These options do not affect `exactLocation`, `ignoreLocation` or `sourceLine`.
 
@@ -462,9 +485,9 @@ Custom providers must be deterministic and require an explicit `identityVersion`
 
 To use another backend, pass a `FreezeBaselineStore` through `store` in place of `storePath`. Its `read()` returns serialized JSON or null, and `write(content)` replaces the stored contents. Matching, validation and pruning work the same way. The default file backend, `JsonFileFreezeStore`, uses atomic replacement.
 
-Commit a reviewed baseline to share it with the team. Version 1 stores finding paths relative to the imported root with `/`: importing `lib` stores `legacy.dart`, while importing the package directory stores `lib/legacy.dart`. The scan root is recorded separately relative to the package (`lib` or `.`), and participates in every identity. Moving a checkout between Windows, macOS and Linux keeps the same JSON; changing the imported root intentionally produces new findings, without modifying the original baseline. Neither finding paths nor scope metadata store absolute checkout paths. Console reports preserve absolute source locations with line and column when available, so editors can open the source directly. Paths inside message text retain their meaning relative to the imported root.
+Commit a reviewed baseline to share it with the team. Version 1 stores finding paths relative to the imported root with `/`: importing `lib` stores `legacy.dart`, while importing the package directory stores `lib/legacy.dart`. The scan root is recorded separately relative to the package (`lib` or `.`), and participates in every identity. Moving a checkout between Windows, macOS and Linux keeps the same JSON. Changing the imported root produces new findings and leaves the original baseline intact. Neither finding paths nor scope metadata store absolute checkout paths. Console reports preserve absolute source locations with line and column when available, so editors can open the source directly. Paths inside message text retain their meaning relative to the imported root.
 
-Custom finding paths may be relative to the imported root, `file:` URIs, or absolute paths within that root; project-level findings may point at the package directory. Windows imports resolve the scan directory before discovery so `lib` and `LIB` share the same source spelling. Unambiguous case aliases reuse imported source paths, while distinct case-sensitive file names remain distinct. Use one store per independently checked rule and a stable `ruleId` to detect accidental reuse. Identity keys are deterministic structured values, not process-specific `String.hashCode` values.
+Custom finding paths may be relative to the imported root, `file:` URIs, or absolute paths within that root. Project-level findings may point at the package directory. Windows imports resolve the scan directory before discovery so `lib` and `LIB` share the same source spelling. Unambiguous case aliases reuse imported source paths, while distinct case-sensitive file names remain distinct. Use one store per independently checked rule and a stable `ruleId` to detect accidental reuse.
 
 ## Plugins
 

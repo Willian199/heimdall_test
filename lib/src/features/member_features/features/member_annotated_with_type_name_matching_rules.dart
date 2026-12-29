@@ -97,7 +97,7 @@ extension MemberAnnotatedWithTypeNameMatchingShouldRules on MemberShouldBuilder 
 HeimdallCondition<HeimdallMember> _annotatedWithTypeNameMatchingCondition(RegExp pattern) {
   return HeimdallCondition('be annotated with type name matching ${pattern.displayPattern}', (item, project) {
     final matchingAnnotation = item.annotationNodes
-        .where((annotation) => annotation.typeNames(project, item.owner).any(pattern.hasMatch))
+        .where((annotation) => annotation.typeNames(project, item.owner.node).any(pattern.hasMatch))
         .firstOrNull;
     final passed = matchingAnnotation != null;
     final offset = matchingAnnotation?.offset ?? item.node.codeOffset;
@@ -122,14 +122,14 @@ HeimdallCondition<HeimdallMember> _annotatedWithTypeNameMatchingCondition(RegExp
 HeimdallCondition<HeimdallMember> _memberShouldNotBeAnnotatedWithTypeNameMatching(RegExp pattern) {
   return prohibitedMemberCondition(
     'be annotated with type name matching ${pattern.displayPattern}',
-    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any(pattern.hasMatch),
+    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner.node)).any(pattern.hasMatch),
   );
 }
 
 HeimdallPredicate<HeimdallMember> _annotatedWithTypeNameMatchingPredicate(RegExp pattern) {
   return HeimdallPredicate(
     'be annotated with type name matching ${pattern.displayPattern}',
-    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).any(pattern.hasMatch),
+    (item, project) => item.annotationNodes.expand((node) => node.typeNames(project, item.owner.node)).any(pattern.hasMatch),
   );
 }
 
@@ -137,6 +137,6 @@ HeimdallPredicate<HeimdallMember> _memberDoesNotBeAnnotatedWithTypeNameMatching(
   return HeimdallPredicate(
     'not be annotated with type name matching ${pattern.displayPattern}',
     (item, project) =>
-        item.annotationNodes.expand((node) => node.typeNames(project, item.owner)).every((annotation) => !pattern.hasMatch(annotation)),
+        item.annotationNodes.expand((node) => node.typeNames(project, item.owner.node)).every((annotation) => !pattern.hasMatch(annotation)),
   );
 }

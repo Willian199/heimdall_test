@@ -1,11 +1,10 @@
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:heimdall_test/src/core/behavior_rule/heimdall_rule.dart';
 import 'package:heimdall_test/src/core/heimdall_condition.dart';
 import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for executable parameter rules.
@@ -17,12 +16,7 @@ extension MemberHaveRequiredParameterPredicateRules on MemberPredicateBuilder {
 
   /// Selects members that do not satisfy `haveRequiredParameter`.
   MemberPredicateBuilder haveNoRequiredParameter(String parameterName) {
-    return satisfy(
-      HeimdallPredicate(
-        'not have required parameter $parameterName',
-        (item, project) => !_memberHasRequiredParameter(item, parameterName),
-      ),
-    );
+    return satisfy(negativeMemberPredicate(_hasRequiredParameterPredicate(parameterName)));
   }
 
   /// Selects executable members that have required parameter every value in [parameterNames].
@@ -68,12 +62,7 @@ extension MemberHaveRequiredParameterShouldRules on MemberShouldBuilder {
 
   /// Requires members not to satisfy `haveRequiredParameter`.
   HeimdallRule<HeimdallMember> haveNoRequiredParameter(String parameterName) {
-    return satisfy(
-      prohibitedMemberCondition(
-        'have required parameter $parameterName',
-        (item, _) => _memberHasRequiredParameter(item, parameterName),
-      ),
-    );
+    return satisfy(_hasRequiredParameterCondition(parameterName, prohibited: true));
   }
 
   /// Requires executable members to have required parameter every value in [parameterNames].
@@ -110,30 +99,10 @@ extension MemberHaveRequiredParameterShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<HeimdallMember> _hasRequiredParameterCondition(String value) {
-  return memberCondition(
-    'have required parameter $value',
-    (item, _) => _memberHasRequiredParameter(item, value),
-  );
-}
+HeimdallCondition<HeimdallMember> _hasRequiredParameterCondition(String name, {bool prohibited = false}) =>
+    memberPredicateCondition(_hasRequiredParameterPredicate(name), prohibited: prohibited);
 
-HeimdallPredicate<HeimdallMember> _hasRequiredParameterPredicate(String value) {
-  return HeimdallPredicate(
-    'have required parameter $value',
-    (item, project) => _memberHasRequiredParameter(item, value),
-  );
-}
-
-/// Returns `true` when [member] declares a required positional or required named parameter.
-bool _memberHasRequiredParameter(HeimdallMember member, String parameterName) {
-  return member.parameters.any(
-    (parameter) => _isRequiredParameter(parameter, parameterName),
-  );
-}
-
-bool _isRequiredParameter(FormalParameter parameter, String name) {
-  if (parameter.name?.lexeme != name) {
-    return false;
-  }
-  return parameter.isRequired;
-}
+HeimdallPredicate<HeimdallMember> _hasRequiredParameterPredicate(String name) => HeimdallPredicate(
+  'have required parameter $name',
+  (member, _) => member.parameters.any((parameter) => parameter.name?.lexeme == name && parameter.isRequired),
+);

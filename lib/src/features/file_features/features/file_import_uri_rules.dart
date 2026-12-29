@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/heimdall_source_file_extension.dart';
 
 /// Predicate-side DSL for import URI rules.
 extension FileImportUriPredicateRules on FilePredicateBuilder {
@@ -10,12 +9,7 @@ extension FileImportUriPredicateRules on FilePredicateBuilder {
 
   /// Selects files that do not import [uri].
   FilePredicateBuilder notImportUri(String uri) {
-    return satisfy(
-      HeimdallPredicate(
-        'not import $uri',
-        (item, _) => !item.importDirectives.any((directive) => directive.targetUris.contains(uri)),
-      ),
-    );
+    return satisfy(_fileDoesNotImportUri(uri));
   }
 
   /// Selects files that import every URI in [uris].
@@ -63,13 +57,11 @@ extension FileImportUriShouldRules on FileShouldBuilder {
   HeimdallRule<HeimdallSourceFile> notImportUri(String uri) {
     return satisfy(
       HeimdallCondition('not import $uri', (item, _) {
-        final findings = item.importDirectives
-            .where((directive) => directive.targetUris.contains(uri))
-            .map(
-              (directive) =>
-                  item.nodeFinding(directive, 'imports forbidden URI $uri', offset: directive.matchingUris((value) => value == uri).first.offset),
-            )
-            .toList();
+        final findings = [
+          for (final directive in item.importDirectives)
+            if (directive.matchingUris((value) => value == uri).firstOrNull case final literal?)
+              item.nodeFinding(directive, 'imports forbidden URI $uri', offset: literal.offset),
+        ];
 
         return HeimdallFindings(
           subject: item,
@@ -116,7 +108,7 @@ extension FileImportUriShouldRules on FileShouldBuilder {
 
 HeimdallCondition<HeimdallSourceFile> _fileShouldImportUri(String uri) {
   return HeimdallCondition('import $uri', (item, _) {
-    final importsUri = item.importDirectives.any((directive) => directive.targetUris.contains(uri));
+    final importsUri = item.importDirectives.any((directive) => directive.matchingUris((value) => value == uri).isNotEmpty);
     final findings = importsUri
         ? const <HeimdallValidationInfo>[]
         : [
@@ -133,9 +125,16 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldImportUri(String uri) {
   });
 }
 
+HeimdallPredicate<HeimdallSourceFile> _fileDoesNotImportUri(String uri) {
+  return HeimdallPredicate(
+    'not import $uri',
+    (item, _) => !item.importDirectives.any((directive) => directive.matchingUris((value) => value == uri).isNotEmpty),
+  );
+}
+
 HeimdallPredicate<HeimdallSourceFile> _fileImportsUri(String uri) {
   return HeimdallPredicate(
     'import $uri',
-    (item, _) => item.importDirectives.any((directive) => directive.targetUris.contains(uri)),
+    (item, _) => item.importDirectives.any((directive) => directive.matchingUris((value) => value == uri).isNotEmpty),
   );
 }

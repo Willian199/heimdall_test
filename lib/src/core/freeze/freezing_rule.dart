@@ -181,9 +181,8 @@ final class FreezingHeimdallRule<T> {
 
     final nextScope = updateMode == FreezeUpdateMode.pruneMissingFiles ? FreezeScope.fromProject(project, paths) : baseline.scope;
     final sameScope =
-        nextScope.root == baseline.scope.root &&
-        nextScope.files.length == baseline.scope.files.length &&
-        nextScope.files.containsAll(baseline.scope.files);
+        identical(nextScope, baseline.scope) ||
+        nextScope.files.length == baseline.scope.files.length && baseline.scope.covers(nextScope.root, nextScope.files);
     if (_sameEntries(baseline.entries, next) && sameScope) {
       return;
     }
@@ -224,7 +223,7 @@ final class FreezingHeimdallRule<T> {
       return null;
     }
 
-    final coveredFiles = project.files.map((file) => paths.relative(file.absolutePath)).toSet();
+    final coveredFiles = FreezeScope.fromProject(project, paths).files;
     if (scope.covers(paths.scopeRoot, coveredFiles)) {
       return null;
     }

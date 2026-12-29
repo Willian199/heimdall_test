@@ -4,8 +4,7 @@ import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
-import 'package:heimdall_test/src/util/analysis/parameter_type_queries.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
 
@@ -17,15 +16,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
   /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder receiveParameterTypeName(String typeName, {bool strictNullability = false}) {
-    return satisfy(
-      HeimdallPredicate(
-        'receive parameter type name $typeName',
-        (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-          project,
-          (parameterTypeName) => parameterTypeNameMatches(parameterTypeName, typeName, strictNullability: strictNullability),
-        ),
-      ),
-    );
+    return satisfy(_receivesType(typeName, strictNullability: strictNullability));
   }
 
   /// Selects members that do not satisfy `receiveParameterTypeName`.
@@ -34,15 +25,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
   /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder notReceiveParameterTypeName(String typeName, {bool strictNullability = false}) {
-    return satisfy(
-      HeimdallPredicate(
-        'not receive parameter type name $typeName',
-        (item, project) => !item.node.receivesResolvedParameterTypeNameWhere(
-          project,
-          (parameterTypeName) => parameterTypeNameMatches(parameterTypeName, typeName, strictNullability: strictNullability),
-        ),
-      ),
-    );
+    return satisfy(negativeMemberPredicate(_receivesType(typeName, strictNullability: strictNullability)));
   }
 
   /// Selects executable members that receive parameter type name every value in [typeNames].
@@ -54,15 +37,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.allOf(
-        valueList.map(
-          (typeName) => HeimdallPredicate(
-            'receive parameter type name $typeName',
-            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-              project,
-              (parameterTypeName) => parameterTypeNameMatches(parameterTypeName, typeName, strictNullability: strictNullability),
-            ),
-          ),
-        ),
+        valueList.map((name) => _receivesType(name, strictNullability: strictNullability)),
         description: 'receive all parameter type names ${valueList.join(', ')}',
       ),
     );
@@ -77,15 +52,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.anyOf(
-        valueList.map(
-          (typeName) => HeimdallPredicate(
-            'receive parameter type name $typeName',
-            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-              project,
-              (parameterTypeName) => parameterTypeNameMatches(parameterTypeName, typeName, strictNullability: strictNullability),
-            ),
-          ),
-        ),
+        valueList.map((name) => _receivesType(name, strictNullability: strictNullability)),
         description: 'receive any parameter type name ${valueList.join(', ')}',
       ),
     );
@@ -100,15 +67,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.noneOf(
-        valueList.map(
-          (typeName) => HeimdallPredicate(
-            'receive parameter type name $typeName',
-            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-              project,
-              (parameterTypeName) => parameterTypeNameMatches(parameterTypeName, typeName, strictNullability: strictNullability),
-            ),
-          ),
-        ),
+        valueList.map((name) => _receivesType(name, strictNullability: strictNullability)),
         description: 'receive no parameter type names ${valueList.join(', ')}',
       ),
     );
@@ -123,15 +82,7 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> receiveParameterTypeName(String typeName, {bool strictNullability = false}) {
-    return satisfy(
-      memberCondition(
-        'receive parameter type name $typeName',
-        (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-          project,
-          (parameterTypeName) => parameterTypeNameMatches(parameterTypeName, typeName, strictNullability: strictNullability),
-        ),
-      ),
-    );
+    return satisfy(_requiresType(typeName, strictNullability: strictNullability));
   }
 
   /// Requires members not to satisfy `receiveParameterTypeName`.
@@ -140,15 +91,7 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> notReceiveParameterTypeName(String typeName, {bool strictNullability = false}) {
-    return satisfy(
-      prohibitedMemberCondition(
-        'receive parameter type name $typeName',
-        (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-          project,
-          (parameterTypeName) => parameterTypeNameMatches(parameterTypeName, typeName, strictNullability: strictNullability),
-        ),
-      ),
-    );
+    return satisfy(_requiresType(typeName, strictNullability: strictNullability, prohibited: true));
   }
 
   /// Requires executable members to receive parameter type name every value in [typeNames].
@@ -160,15 +103,7 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
-        valueList.map(
-          (typeName) => memberCondition(
-            'receive parameter type name $typeName',
-            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-              project,
-              (parameterTypeName) => parameterTypeNameMatches(parameterTypeName, typeName, strictNullability: strictNullability),
-            ),
-          ),
-        ),
+        valueList.map((name) => _requiresType(name, strictNullability: strictNullability)),
         description: 'receive all parameter type names ${valueList.join(', ')}',
       ),
     );
@@ -183,15 +118,7 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
-        valueList.map(
-          (typeName) => memberCondition(
-            'receive parameter type name $typeName',
-            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-              project,
-              (parameterTypeName) => parameterTypeNameMatches(parameterTypeName, typeName, strictNullability: strictNullability),
-            ),
-          ),
-        ),
+        valueList.map((name) => _requiresType(name, strictNullability: strictNullability)),
         description: 'receive any parameter type name ${valueList.join(', ')}',
       ),
     );
@@ -206,17 +133,21 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(
-        valueList.map(
-          (typeName) => memberCondition(
-            'receive parameter type name $typeName',
-            (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
-              project,
-              (parameterTypeName) => parameterTypeNameMatches(parameterTypeName, typeName, strictNullability: strictNullability),
-            ),
-          ),
-        ),
+        valueList.map((name) => _requiresType(name, strictNullability: strictNullability)),
         description: 'receive no parameter type names ${valueList.join(', ')}',
       ),
     );
   }
 }
+
+HeimdallPredicate<HeimdallMember> _receivesType(String typeName, {required bool strictNullability}) => HeimdallPredicate(
+  'receive parameter type name $typeName',
+  (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
+    project,
+    (actual) => ParameterTypeProcessor.parameterTypeNameMatches(actual, typeName, strictNullability: strictNullability),
+    model: item,
+  ),
+);
+
+HeimdallCondition<HeimdallMember> _requiresType(String typeName, {required bool strictNullability, bool prohibited = false}) =>
+    memberPredicateCondition(_receivesType(typeName, strictNullability: strictNullability), prohibited: prohibited);

@@ -1,19 +1,21 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/analysis/executable_syntax_queries.dart';
 import 'package:heimdall_test/src/util/extension/expression_extension.dart';
 
 /// Reports matching expressions or the subject when required syntax is missing.
 HeimdallCondition<T> syntaxCondition<T>(String description, SyntaxMatch match, {bool prohibited = false}) {
   return HeimdallCondition(description, (subject, project) {
-    final matches = scopedExpressions(subject as Object).where((expression) => match(expression, project)).toList();
-    final passed = prohibited ? matches.isEmpty : matches.isNotEmpty;
+    final findings = [
+      for (final expression in ExecutableSyntaxProcessor.scopedExpressions(subject as Object))
+        if (match(expression, project)) _expressionFinding(subject, expression, description),
+    ];
+    final passed = prohibited ? findings.isEmpty : findings.isNotEmpty;
+    if (!prohibited && findings.isEmpty) {
+      findings.add(HeimdallValidationInfo.forSubject(subject, 'Should $description'));
+    }
     return HeimdallFindings(
       subject: subject,
       passed: passed,
-      findings: [
-        for (final expression in matches) _expressionFinding(subject, expression, description),
-        if (!prohibited && matches.isEmpty) HeimdallValidationInfo.forSubject(subject, 'Should $description'),
-      ],
+      findings: findings,
     );
   });
 }

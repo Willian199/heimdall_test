@@ -119,7 +119,7 @@ void main() {
   test('one resolver keeps homonymous types separate across source files and import prefixes', () {
     final report = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'edges/homonyms/homonyms_*.dart').check(project);
     expect(
-      report.findings.map((finding) => (project.filesByPath[finding.filePath]!.relativePath, finding.message)),
+      report.findings.map((finding) => (project.unitAtPath(finding.filePath!)!.relativePath, finding.message)),
       unorderedEquals([
         for (final edge in homonym_fixtures.cases)
           for (final message in edge.findings) ('edges/${edge.file}', message),

@@ -548,13 +548,16 @@ void main() {
           .that()
           .haveName('_nullableAction')
           .should()
-          .notReceiveParameterAssignableTo('Cubit')
+          .notReceiveParameterAssignableTo('Cubit!')
           .check(project);
+      // The fixture writes ExternalWidget without declaring or importing it.
       final externalParameterMethods = Heimdall.methods()
           .that()
           .haveName('_externalAction')
+          .and()
+          .receiveParameterTypeName('ExternalWidget')
           .should()
-          .receiveParameterAssignableTo('ExternalWidget')
+          .notReceiveParameterAssignableTo('ExternalWidget')
           .check(project);
       final cubitFields = Heimdall.fields()
           .that()
@@ -577,11 +580,11 @@ void main() {
           .check(project);
       final assignableCubitFields = Heimdall.fields()
           .that()
-          .haveDeclaredFieldTypeAssignableTo('Cubit')
+          .haveDeclaredFieldTypeAssignableTo('Cubit!')
           .and()
-          .haveDeclaredFieldTypeAssignableToAnyOf(['Missing', 'Cubit'])
+          .haveDeclaredFieldTypeAssignableToAnyOf(['Missing', 'Cubit!'])
           .and()
-          .haveDeclaredFieldTypeAssignableToAllOf(['Cubit'])
+          .haveDeclaredFieldTypeAssignableToAllOf(['Cubit!'])
           .and()
           .haveDeclaredFieldTypeAssignableToNoneOf(['Missing'])
           .should()
@@ -596,7 +599,7 @@ void main() {
             ),
           )
           .should()
-          .haveDeclaredFieldTypeAssignableTo('Cubit')
+          .haveDeclaredFieldTypeAssignableTo('Cubit!')
           .check(project);
       final multiCubitFields = Heimdall.fields()
           .that()
@@ -607,8 +610,10 @@ void main() {
       final externalFields = Heimdall.fields()
           .that()
           .haveName('externalWidget')
+          .and()
+          .haveDeclaredFieldTypeName('ExternalWidget')
           .should()
-          .haveDeclaredFieldTypeAssignableTo('ExternalWidget')
+          .notHaveDeclaredFieldTypeAssignableTo('ExternalWidget')
           .check(project);
       final objectFields = Heimdall.fields().that().haveName('childCubit').should().haveDeclaredFieldTypeAssignableTo('Object').check(project);
 
@@ -635,6 +640,7 @@ void main() {
       expect(dynamicParameterMethods.findings, isEmpty);
       expect(neverParameterMethods.findings, isEmpty);
       expect(nullableParameterMethods.findings, isEmpty);
+      expect(externalParameterMethods.checkedCount, 1);
       expect(externalParameterMethods.findings, isEmpty);
       expect(cubitFields.checkedCount, 5);
       expect(cubitFields.findings, isEmpty);
@@ -644,6 +650,7 @@ void main() {
       expect(widgetCubitFields.findings, hasLength(1));
       expect(widgetCubitFields.findings.single.message, contains('optionalCubit'));
       expect(multiCubitFields.findings, isEmpty);
+      expect(externalFields.checkedCount, 1);
       expect(externalFields.findings, isEmpty);
       expect(objectFields.findings, isEmpty);
     });

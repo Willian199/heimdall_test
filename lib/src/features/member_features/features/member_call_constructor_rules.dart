@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/calls/heimdall_member_extension.dart';
 
 /// Predicate-side DSL for executable constructor call rules.
 extension MemberCallConstructorPredicateRules on MemberPredicateBuilder {
@@ -130,5 +130,5 @@ HeimdallPredicate<HeimdallMember> _memberMatchesCallConstructor(String typeName)
 
 /// Returns `true` when [member] calls a constructor of [typeName].
 bool _memberCallsConstructor(HeimdallMember member, String typeName, HeimdallProject project) {
-  return member.node.hasConstructorCallWhere(project, (name) => name == typeName);
+  return member.constructorCallWhere(project, (name) => name == typeName) != null;
 }

@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for class superclass prefix rules.
 extension ClassExtendTypeNameStartingWithPredicateRules on ClassPredicateBuilder {
@@ -11,7 +11,7 @@ extension ClassExtendTypeNameStartingWithPredicateRules on ClassPredicateBuilder
 
   /// Selects classes that do not extend a type whose name starts with [prefix].
   ClassPredicateBuilder notExtendTypeNameStartingWith(String prefix) {
-    return satisfy(_classDoesNotExtendTypeNameStartingWith(prefix));
+    return satisfy(negativeTypePredicate('not extend type name starting with $prefix', classExtendsTypeNameStartingWith(prefix)));
   }
 
   /// Selects classes that extend a type name starting with at least one prefix in [prefixes].
@@ -57,7 +57,7 @@ extension ClassExtendTypeNameStartingWithShouldRules on ClassShouldBuilder {
 
   /// Requires matching classes to not extend a type whose name starts with [prefix].
   HeimdallRule<HeimdallDeclaration> notExtendTypeNameStartingWith(String prefix) {
-    return satisfy(_classShouldNotExtendTypeNameStartingWith(prefix));
+    return satisfy(_classShouldExtendTypeNameStartingWith(prefix, negated: true));
   }
 
   /// Requires matching classes to extend a type name starting with at least one prefix in [prefixes].
@@ -100,53 +100,8 @@ extension ClassExtendTypeNameStartingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classDoesNotExtendTypeNameStartingWith(
-  String prefix,
-) {
-  return HeimdallPredicate(
-    'not extend type name starting with $prefix',
-    (item, project) => !item.node.extendsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
-  );
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldExtendTypeNameStartingWith(
-  String prefix,
-) {
-  return HeimdallCondition('extend type name starting with $prefix', (item, project) {
-    final findings = item.node.extendsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should extend a type name starting with $prefix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotExtendTypeNameStartingWith(
-  String prefix,
-) {
-  return HeimdallCondition('not extend type name starting with $prefix', (item, project) {
-    final findings = !item.node.extendsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should not extend a type name starting with $prefix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
+HeimdallCondition<HeimdallDeclaration> _classShouldExtendTypeNameStartingWith(String prefix, {bool negated = false}) => classTypeCondition(
+  classExtendsTypeNameStartingWith(prefix),
+  failureRequirement: 'extend a type name starting with $prefix',
+  negated: negated,
+);

@@ -1,8 +1,8 @@
 import 'package:heimdall_test/src/library/layers/heimdall_layer_definition.dart';
 import 'package:heimdall_test/src/library/layers/layer_constraint.dart';
-import 'package:heimdall_test/src/mapper/importer/path_matcher.dart';
 import 'package:heimdall_test/src/util/enum/layer_constraint_direction.dart';
 import 'package:heimdall_test/src/util/enum/layer_dependency_scope.dart';
+import 'package:heimdall_test/src/util/path_matcher.dart';
 import 'package:meta/meta.dart';
 
 /// Mutable configuration shared by one layer builder and its rules.
@@ -23,7 +23,7 @@ final class LayerConfiguration {
       if (entry.value.usesDependencyPaths != dependencyPaths) {
         continue;
       }
-      if (entry.value.pathPatterns.any((pattern) => pathMatches(relativePath, pattern))) {
+      if (entry.value.pathPatterns.any((pattern) => PathMatcher.pathMatches(relativePath, pattern))) {
         return entry.key;
       }
     }

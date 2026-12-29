@@ -1,7 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesAssignableMatchingPredicateRules on MemberPredicateBuilder {
@@ -58,7 +57,7 @@ extension MemberDeclaredInClassesAssignableMatchingShouldRules on MemberShouldBu
 
   /// Requires members not to satisfy `beDeclaredInClassesAssignableToTypeNameMatching`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesAssignableToTypeNameMatching(RegExp pattern) {
-    return satisfy(_memberShouldNotBeDeclaredInClassesAssignableToTypeNameMatching(pattern));
+    return notBeDeclaredInClassesThat(_classAssignableToTypeNameMatching(pattern));
   }
 
   /// Requires members to be declared in classes that assignable to type name matching any value in [patterns].
@@ -79,7 +78,8 @@ extension MemberDeclaredInClassesAssignableMatchingShouldRules on MemberShouldBu
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(_classAssignableToTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'assignable to type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        description:
+            'be declared in classes that are assignable to type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -90,31 +90,20 @@ extension MemberDeclaredInClassesAssignableMatchingShouldRules on MemberShouldBu
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(_classAssignableToTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'assignable to type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        description:
+            'be declared in classes that are assignable to type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classAssignableToTypeNameMatching(RegExp pattern) {
-  return HeimdallPredicate(
-    'assignable to type name matching ${pattern.displayPattern}',
-    (item, project) => item.node.isAssignableToTypeNamedWhere(project, pattern.hasMatch),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesAssignableToTypeNameMatching(RegExp pattern) {
-  final classPredicate = _classAssignableToTypeNameMatching(pattern);
-  return prohibitedMemberCondition(
-    'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
-  );
-}
+HeimdallPredicate<HeimdallDeclaration> _classAssignableToTypeNameMatching(RegExp pattern) =>
+    classAssignableToTypeNameMatching(pattern, description: 'assignable to type name matching ${pattern.displayPattern}');
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesAssignableToTypeNameMatching(RegExp pattern) {
   final classPredicate = _classAssignableToTypeNameMatching(pattern);
   return HeimdallPredicate(
     'not be declared in classes assignable to type name matching ${pattern.displayPattern}',
-    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => !classPredicate.test(item.owner, project),
   );
 }

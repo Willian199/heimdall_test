@@ -77,11 +77,13 @@ void main() {
 
   for (final (field, method, target, matches) in [
     ('requiredA', 'requiredAParameter', 'A', true),
-    ('requiredA', 'requiredAParameter', 'A?', true),
+    ('requiredA', 'requiredAParameter', 'A?', false),
+    ('requiredA', 'requiredAParameter', 'A!', true),
     ('nullableA', 'nullableAParameter', 'A?', true),
-    ('nullableA', 'nullableAParameter', 'A', false),
+    ('nullableA', 'nullableAParameter', 'A', true),
+    ('nullableA', 'nullableAParameter', 'A!', false),
   ]) {
-    test('assignability of $field to $target remains directional', () {
+    test('assignability of $field to $target respects its query marker', () {
       final fieldReport = Heimdall.fields().that().haveName(field).should().haveDeclaredFieldTypeAssignableTo(target).check(project);
       final parameterReport = Heimdall.methods().that().haveName(method).should().receiveParameterAssignableTo(target).check(project);
       expect(fieldReport.hasFindings, !matches);

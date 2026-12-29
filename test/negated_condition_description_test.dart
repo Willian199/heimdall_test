@@ -170,6 +170,134 @@ void main() {
     expect(classRule.check(project).description, classRule.description);
   });
 
+  test('shouldNotExist respects the file selector inversion and the empty selection policy', () {
+    final forbidden = Heimdall.files().that().haveName('user.dart').shouldNotExist().check(project);
+    expect(forbidden.description, 'files that have name user.dart should not exist');
+    expect(forbidden.findings.single.message, 'should not exist');
+
+    final allowed = Heimdall.noFiles().that().haveName('user.dart').shouldNotExist().check(project);
+    expect(allowed.description, 'no files that have name user.dart should not exist');
+    expect(allowed.checkedCount, 1);
+    allowed.assertNoFindings();
+
+    final missing = Heimdall.noFiles().that().haveName('missing.dart').shouldNotExist();
+    expect(missing.check(project).findings, isNotEmpty);
+    missing.allowEmpty().check(project).assertNoFindings();
+  });
+
+  test('file constructor conditions, predicates and findings retain the class scope', () {
+    final rule = Heimdall.files().should().notDeclareConstructor(className: 'User');
+    final report = rule.check(project);
+    expect(report.description, 'files should not declare constructor new in User');
+    expect(report.findings.single.message, 'declares forbidden constructor new in User');
+    Heimdall.files().should().notDeclareConstructor(className: 'Logger').check(project).assertNoFindings();
+    expect(Heimdall.files().should().notDeclareConstructor().description, 'files should not declare constructor new');
+    expect(Heimdall.files().should().not().notDeclareConstructor(className: 'User').description, 'files should declare constructor new in User');
+    expect(Heimdall.files().should().notDeclareConstConstructor(className: 'User').description, 'files should not declare const constructor in User');
+    expect(
+      Heimdall.files().should().notDeclareFactoryConstructor(className: 'User').description,
+      'files should not declare factory constructor in User',
+    );
+    expect(
+      Heimdall.files().that().notDeclareConstructor(className: 'User').should().exist().description,
+      'files that not declare constructor new in User should exist',
+    );
+    expect(
+      Heimdall.files().that().declareAllConstructors(['new'], className: 'User').should().exist().description,
+      'files that declare all constructors new in User should exist',
+    );
+    final none = Heimdall.files().should().declareNoConstructors(['new', 'named'], className: 'User').check(project);
+    expect(none.description, 'files should declare no constructors new, named in User');
+    expect(none.findings.single.message, 'should not declare constructor new in User');
+  });
+
+  test('class and file prohibitions retain not in assertion headers', () {
+    for (final (rule, description) in [
+      (Heimdall.classes().should().notDeclareConstructor(), 'classes should not declare constructor new'),
+      (Heimdall.files().should().notImportUri('dart:io'), 'files should not import dart:io'),
+    ]) {
+      final report = rule.check(project);
+      expect(rule.description, description);
+      expect(report.description, description);
+      expect(report.findings, hasLength(1));
+      expect(
+        report.assertNoFindings,
+        throwsA(isA<StateError>().having((e) => e.message, 'header', startsWith('Heimdall saw rule breaches: $description\n'))),
+      );
+    }
+  });
+
+  test('member owner list conditions keep the class relationship in the rule and report', () {
+    MemberShouldBuilder members() => Heimdall.members().should();
+    final pairs = [
+      (members().beDeclaredInClassesAssignableToAllOf(['Logger']), members().beDeclaredInClassesAssignableToNoneOf(['Logger'])),
+      (
+        members().beDeclaredInClassesAssignableToTypeNameEndingWithAllOf(['Logger']),
+        members().beDeclaredInClassesAssignableToTypeNameEndingWithNoneOf(['Logger']),
+      ),
+      (
+        members().beDeclaredInClassesAssignableToTypeNameMatchingAllOf([pattern]),
+        members().beDeclaredInClassesAssignableToTypeNameMatchingNoneOf([pattern]),
+      ),
+      (
+        members().beDeclaredInClassesAssignableToTypeNameStartingWithAllOf(['Logger']),
+        members().beDeclaredInClassesAssignableToTypeNameStartingWithNoneOf(['Logger']),
+      ),
+      (members().beDeclaredInClassesMatchingAllOf([classPredicate]), members().beDeclaredInClassesMatchingNoneOf([classPredicate])),
+      (members().beDeclaredInClassesThatExtendAllOf(['Logger']), members().beDeclaredInClassesThatExtendNoneOf(['Logger'])),
+      (
+        members().beDeclaredInClassesThatExtendTypeNameEndingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatExtendTypeNameEndingWithNoneOf(['Logger']),
+      ),
+      (
+        members().beDeclaredInClassesThatExtendTypeNameMatchingAllOf([pattern]),
+        members().beDeclaredInClassesThatExtendTypeNameMatchingNoneOf([pattern]),
+      ),
+      (
+        members().beDeclaredInClassesThatExtendTypeNameStartingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatExtendTypeNameStartingWithNoneOf(['Logger']),
+      ),
+      (members().beDeclaredInClassesThatApplyMixinAllOf(['Logger']), members().beDeclaredInClassesThatApplyMixinNoneOf(['Logger'])),
+      (
+        members().beDeclaredInClassesThatApplyMixinTypeNameEndingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatApplyMixinTypeNameEndingWithNoneOf(['Logger']),
+      ),
+      (
+        members().beDeclaredInClassesThatApplyMixinTypeNameMatchingAllOf([pattern]),
+        members().beDeclaredInClassesThatApplyMixinTypeNameMatchingNoneOf([pattern]),
+      ),
+      (
+        members().beDeclaredInClassesThatApplyMixinTypeNameStartingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatApplyMixinTypeNameStartingWithNoneOf(['Logger']),
+      ),
+      (members().beDeclaredInClassesThatImplementAllOf(['Logger']), members().beDeclaredInClassesThatImplementNoneOf(['Logger'])),
+      (
+        members().beDeclaredInClassesThatImplementTypeNameEndingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatImplementTypeNameEndingWithNoneOf(['Logger']),
+      ),
+      (
+        members().beDeclaredInClassesThatImplementTypeNameMatchingAllOf([pattern]),
+        members().beDeclaredInClassesThatImplementTypeNameMatchingNoneOf([pattern]),
+      ),
+      (
+        members().beDeclaredInClassesThatImplementTypeNameStartingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatImplementTypeNameStartingWithNoneOf(['Logger']),
+      ),
+    ];
+    for (final (all, none) in pairs) {
+      expect(all.description, startsWith('members should be declared in classes that '));
+      expect(all.description, contains('all of '));
+      expect(none.description, startsWith('members should be declared in classes that '));
+      expect(none.description, contains('none of '));
+      expect(none.check(project).description, none.description);
+    }
+    final rule = members().beDeclaredInClassesThatExtendNoneOf(['Logger', 'Unused']);
+    expect(rule.description, 'members should be declared in classes that extend none of Logger, Unused');
+    final failure = members().beDeclaredInClassesMatchingNoneOf([HeimdallPredicate('are users', (item, _) => item.name == 'User')]).check(project);
+    expect(failure.description, 'members should be declared in classes that match none of are users');
+    expect(failure.findings.first.message, 'should not be declared in classes that are users');
+  });
+
   test('composed conditions retain each prohibition in the description', () {
     final andRule = Heimdall.members().should().notCallMethod('writeln').and().notCallConstructor('Logger');
     expect(andRule.description, 'members should (not call method writeln and not call constructor Logger)');

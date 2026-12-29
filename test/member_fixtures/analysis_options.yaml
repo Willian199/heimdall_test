@@ -1,8 +1,9 @@
 include: ../../analysis_options.yaml
 
-# These sources are parsed as fixtures. Their declarations and statement forms
-# are part of the cases under test, so style-only lints do not apply here.
+# These sources contain intentional test cases and are excluded from analysis.
 analyzer:
+  exclude:
+    - '**'
   errors:
     always_use_package_imports: ignore
     avoid_catches_without_on_clauses: ignore

@@ -21,7 +21,7 @@ void main() {
       hierarchy.EnumMixinWorker.one,
     ];
     expect(implementations, hasLength(4));
-    Heimdall.classes().that().haveTypeName('AliasMixinWorker').should().implement('AuditContract').check(project).assertNoFindings();
+    Heimdall.classes().that().haveTypeName('AliasMixinWorker').should().beAssignableTo('AuditContract').check(project).assertNoFindings();
     Heimdall.classes().that().haveTypeName('AliasMixinWorker').should().applyMixin('AuditContractMixin').check(project).assertNoFindings();
   });
 
@@ -53,6 +53,8 @@ void main() {
 
   test('closure signatures preserve collection generics and concrete scalar results', () {
     final report = Heimdall.code().publicSignaturesShouldNotUseDynamic(pathPattern: 'lib/signature_closures.dart').check(project);
+    expect(report.checkedCount, 44);
+    expect(report.findings, hasLength(25));
     for (final name in [
       'keyCount',
       'valueCount',
@@ -103,7 +105,7 @@ void main() {
       'mapCast',
       'mapUpdate',
     ]) {
-      expect(report.findings.where((finding) => finding.message.startsWith('$name ')), hasLength(1), reason: name);
+      expect(report.findings.where((finding) => finding.message == '$name has public dynamic type'), hasLength(1), reason: name);
     }
   });
 

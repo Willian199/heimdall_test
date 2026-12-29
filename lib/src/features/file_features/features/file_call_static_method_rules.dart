@@ -1,12 +1,12 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/static_method_query.dart';
 import 'package:heimdall_test/src/util/extension/calls/ast_node_extension.dart';
-import 'package:heimdall_test/src/util/extension/heimdall_source_file_extension.dart';
 
 /// Predicate-side DSL for static method invocation rules.
 extension FileCallStaticMethodPredicateRules on FilePredicateBuilder {
   /// Selects files that call [methodName] on [targetType].
   FilePredicateBuilder callStaticMethod(String targetType, String methodName) {
-    return satisfy(_fileCallsStaticMethod(targetType, methodName));
+    return satisfy(staticMethodQuery<HeimdallSourceFile>(targetType, [methodName]).matches);
   }
 
   /// Selects files that do not call [methodName] on [targetType].
@@ -14,7 +14,7 @@ extension FileCallStaticMethodPredicateRules on FilePredicateBuilder {
     String targetType,
     String methodName,
   ) {
-    return satisfy(_fileDoesNotCallStaticMethod(targetType, methodName));
+    return satisfy(staticMethodQuery<HeimdallSourceFile>(targetType, [methodName]).doesNotMatch);
   }
 
   /// Selects files that call every method in [methodNames] on [targetType].
@@ -24,9 +24,8 @@ extension FileCallStaticMethodPredicateRules on FilePredicateBuilder {
   ) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
-      HeimdallPredicate.allOf(
-        methodList.map((methodName) => _fileCallsStaticMethod(targetType, methodName)),
-        description: 'call all static methods ${methodList.join(', ')} on $targetType',
+      staticMethodQuery<HeimdallSourceFile>(targetType, methodList).predicate(
+        (checks) => HeimdallPredicate.allOf(checks, description: 'call all static methods ${methodList.join(', ')} on $targetType'),
       ),
     );
   }
@@ -38,9 +37,9 @@ extension FileCallStaticMethodPredicateRules on FilePredicateBuilder {
   ) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
-      HeimdallPredicate.anyOf(
-        methodList.map((methodName) => _fileCallsStaticMethod(targetType, methodName)),
-        description: 'call any static method ${methodList.join(', ')} on $targetType',
+      staticMethodQuery<HeimdallSourceFile>(targetType, methodList).predicate(
+        (checks) => HeimdallPredicate.anyOf(checks, description: 'call any static method ${methodList.join(', ')} on $targetType'),
+        firstMatchOnly: true,
       ),
     );
   }
@@ -52,9 +51,9 @@ extension FileCallStaticMethodPredicateRules on FilePredicateBuilder {
   ) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
-      HeimdallPredicate.noneOf(
-        methodList.map((methodName) => _fileCallsStaticMethod(targetType, methodName)),
-        description: 'call no static methods ${methodList.join(', ')} on $targetType',
+      staticMethodQuery<HeimdallSourceFile>(targetType, methodList).predicate(
+        (checks) => HeimdallPredicate.noneOf(checks, description: 'call no static methods ${methodList.join(', ')} on $targetType'),
+        firstMatchOnly: true,
       ),
     );
   }
@@ -67,7 +66,7 @@ extension FileCallStaticMethodShouldRules on FileShouldBuilder {
     String targetType,
     String methodName,
   ) {
-    return satisfy(_fileShouldCallStaticMethod(targetType, methodName));
+    return satisfy(staticMethodQuery<HeimdallSourceFile>(targetType, [methodName]).requireMatch);
   }
 
   /// Requires matching files to not call [methodName] on [targetType].
@@ -85,9 +84,9 @@ extension FileCallStaticMethodShouldRules on FileShouldBuilder {
   ) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
-      HeimdallCondition.allOf(
-        methodList.map((methodName) => _fileShouldCallStaticMethod(targetType, methodName)),
-        description: 'call all static methods ${methodList.join(', ')} on $targetType',
+      staticMethodQuery<HeimdallSourceFile>(targetType, methodList).condition(
+        'call all static methods ${methodList.join(', ')} on $targetType',
+        (checks, description) => HeimdallCondition.allOf(checks, description: description),
       ),
     );
   }
@@ -99,9 +98,9 @@ extension FileCallStaticMethodShouldRules on FileShouldBuilder {
   ) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
-      HeimdallCondition.anyOf(
-        methodList.map((methodName) => _fileShouldCallStaticMethod(targetType, methodName)),
-        description: 'call any static method ${methodList.join(', ')} on $targetType',
+      staticMethodQuery<HeimdallSourceFile>(targetType, methodList).anyCondition(
+        'call any static method ${methodList.join(', ')} on $targetType',
+        (checks, description) => HeimdallCondition.anyOf(checks, description: description),
       ),
     );
   }
@@ -113,67 +112,13 @@ extension FileCallStaticMethodShouldRules on FileShouldBuilder {
   ) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
-      HeimdallCondition.noneOf(
-        methodList.map((methodName) => _fileShouldCallStaticMethod(targetType, methodName)),
-        description: 'call no static methods ${methodList.join(', ')} on $targetType',
+      staticMethodQuery<HeimdallSourceFile>(targetType, methodList).condition(
+        'call no static methods ${methodList.join(', ')} on $targetType',
+        (checks, description) => HeimdallCondition.noneOf(checks, description: description),
+        prohibited: true,
       ),
     );
   }
-}
-
-HeimdallCondition<HeimdallSourceFile> _fileShouldCallStaticMethod(
-  String targetType,
-  String methodName,
-) {
-  return HeimdallCondition('call static method $targetType.$methodName', (
-    item,
-    project,
-  ) {
-    final findings = _callsStaticMethod(item, targetType, methodName, project)
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.absolutePath,
-              message: 'does not call static method $targetType.$methodName',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallPredicate<HeimdallSourceFile> _fileCallsStaticMethod(
-  String targetType,
-  String methodName,
-) {
-  return HeimdallPredicate(
-    'call static method $targetType.$methodName',
-    (item, project) => _callsStaticMethod(item, targetType, methodName, project),
-  );
-}
-
-bool _callsStaticMethod(
-  HeimdallSourceFile item,
-  String targetType,
-  String methodName,
-  HeimdallProject project,
-) {
-  return item.declarations.any(
-    (declaration) => declaration.hasStaticMethodInvocation(targetType, methodName, project),
-  );
-}
-
-HeimdallPredicate<HeimdallSourceFile> _fileDoesNotCallStaticMethod(
-  String targetType,
-  String methodName,
-) {
-  return HeimdallPredicate(
-    'not call static method $targetType.$methodName',
-    (item, project) => !_callsStaticMethod(item, targetType, methodName, project),
-  );
 }
 
 HeimdallCondition<HeimdallSourceFile> _fileShouldNotCallStaticMethod(
@@ -181,30 +126,18 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldNotCallStaticMethod(
   String methodName,
 ) {
   return HeimdallCondition('not call static method $targetType.$methodName', (item, project) {
-    final findings = _staticMethodInvocations(item, targetType, methodName, project)
-        .map(
-          (invocation) => item.nodeFinding(
-            invocation,
-            'calls forbidden static method $targetType.$methodName',
-            offset: invocation.staticMethodInvocationNameOffset,
-          ),
-        )
-        .toList();
+    final findings = [
+      for (final (_, invocation) in staticMethodCalls(item, project, targetType, {methodName}))
+        item.nodeFinding(
+          invocation,
+          'calls forbidden static method $targetType.$methodName',
+          offset: invocation.staticMethodInvocationNameOffset,
+        ),
+    ];
     return HeimdallFindings(
       subject: item,
       passed: findings.isEmpty,
       findings: findings,
     );
   });
-}
-
-Iterable<AstNode> _staticMethodInvocations(
-  HeimdallSourceFile item,
-  String targetType,
-  String methodName,
-  HeimdallProject project,
-) sync* {
-  for (final declaration in item.declarations) {
-    yield* declaration.staticMethodInvocations(targetType, methodName, project);
-  }
 }

@@ -6,14 +6,21 @@ void main() {
   setUpAll(() => expect(project.parseErrors, isEmpty, reason: project.parseErrors.join('\n')));
 
   test('extend follows generic substitutions through intermediate superclasses', () {
-    final report = Heimdall.classes().that().haveTypeName('Leaf').should().extend('Root<int>').check(project);
+    final report = Heimdall.classes().that().haveTypeName('Leaf').should().extend('Root<int>', resolution: TypeResolution.hierarchy).check(project);
 
     expect(report.checkedCount, 1);
     expect(report.findings, isEmpty);
   });
 
-  test('implement follows generic substitutions inherited through a superclass', () {
-    final report = Heimdall.classes().that().haveTypeName('Leaf').should().implement('Contract<int>').check(project);
+  test('assignability follows generic substitutions inherited through a superclass', () {
+    final report = Heimdall.classes()
+        .that()
+        .haveTypeName('Leaf')
+        .should()
+        .beAssignableTo('Contract<int>')
+        .and()
+        .notImplement('Contract<int>', resolution: TypeResolution.hierarchy)
+        .check(project);
 
     expect(report.checkedCount, 1);
     expect(report.findings, isEmpty);

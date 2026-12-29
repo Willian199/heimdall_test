@@ -82,7 +82,7 @@ final class HeimdallLayerDefinition {
   /// `domain/`, `data/` or `features/`. Defining it first with `['**/*.dart']`
   /// would capture every imported Dart file before later layers could match it.
   /// The complete pattern syntax
-  /// is documented on `pathMatches` in `mapper/importer/path_matcher.dart`.
+  /// is documented on `pathMatches` in `util/path_matcher.dart`.
   ///
   /// If several layers match, the first declared matching layer wins.
   /// Copies [pathPatterns] and registers this layer's name exactly once.

@@ -1,16 +1,17 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 
 /// Predicate-side DSL for implemented type prefix rules.
 extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that implement a type whose name starts with [prefix].
   ClassPredicateBuilder implementTypeNameStartingWith(String prefix) {
-    return satisfy(_classImplementsStartingWith(prefix));
+    return satisfy(classImplementsTypeNameStartingWith(prefix));
   }
 
   /// Selects classes that do not implement a type whose name starts with [prefix].
   ClassPredicateBuilder notImplementTypeNameStartingWith(String prefix) {
-    return satisfy(_classDoesNotImplementStartingWith(prefix));
+    return satisfy(negativeTypePredicate('not implement type name starting with $prefix', classImplementsTypeNameStartingWith(prefix)));
   }
 
   /// Selects classes that implement a type name starting with at least one prefix in [prefixes].
@@ -18,7 +19,7 @@ extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.anyOf(
-        prefixList.map(_classImplementsStartingWith),
+        prefixList.map(classImplementsTypeNameStartingWith),
         description: 'implement type name starting with any of ${prefixList.join(', ')}',
       ),
     );
@@ -29,7 +30,7 @@ extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.allOf(
-        prefixList.map(_classImplementsStartingWith),
+        prefixList.map(classImplementsTypeNameStartingWith),
         description: 'implement type name starting with all of ${prefixList.join(', ')}',
       ),
     );
@@ -40,7 +41,7 @@ extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.noneOf(
-        prefixList.map(_classImplementsStartingWith),
+        prefixList.map(classImplementsTypeNameStartingWith),
         description: 'implement type name starting with none of ${prefixList.join(', ')}',
       ),
     );
@@ -56,7 +57,7 @@ extension ClassImplementStartingWithShouldRules on ClassShouldBuilder {
 
   /// Requires matching classes to not implement a type whose name starts with [prefix].
   HeimdallRule<HeimdallDeclaration> notImplementTypeNameStartingWith(String prefix) {
-    return satisfy(_classShouldNotImplementStartingWith(prefix));
+    return satisfy(_classShouldImplementStartingWith(prefix, negated: true));
   }
 
   /// Requires matching classes to implement a type name starting with at least one prefix in [prefixes].
@@ -99,62 +100,8 @@ extension ClassImplementStartingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classImplementsStartingWith(
-  String prefix,
-) {
-  return HeimdallPredicate(
-    'implement type name starting with $prefix',
-    (item, project) => item.node.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
-  );
-}
-
-HeimdallPredicate<HeimdallDeclaration> _classDoesNotImplementStartingWith(
-  String prefix,
-) {
-  return HeimdallPredicate(
-    'not implement type name starting with $prefix',
-    (item, project) => !item.node.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
-  );
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldImplementStartingWith(
-  String prefix,
-) {
-  return HeimdallCondition('implement type name starting with $prefix', (item, project) {
-    final findings = item.node.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should implement a type name starting with $prefix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotImplementStartingWith(
-  String prefix,
-) {
-  return HeimdallCondition('not implement type name starting with $prefix', (item, project) {
-    final findings = !item.node.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should not implement a type name starting with $prefix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
+HeimdallCondition<HeimdallDeclaration> _classShouldImplementStartingWith(String prefix, {bool negated = false}) => classTypeCondition(
+  classImplementsTypeNameStartingWith(prefix),
+  failureRequirement: 'implement a type name starting with $prefix',
+  negated: negated,
+);

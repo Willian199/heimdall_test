@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/heimdall_source_file_extension.dart';
 
 /// Predicate-side DSL for documentation comment regex rules.
 extension FileContentStructurePredicateRules on FilePredicateBuilder {

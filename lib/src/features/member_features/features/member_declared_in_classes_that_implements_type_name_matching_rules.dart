@@ -1,13 +1,12 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
 extension MemberDeclaredInClassesThatImplementsMatchingPredicateRules on MemberPredicateBuilder {
   /// Selects members declared in classes that implement type name matching [pattern].
   MemberPredicateBuilder areDeclaredInClassesThatImplementTypeNameMatching(RegExp pattern) {
-    return areDeclaredInClassesThat(_classImplementsTypeNameMatching(pattern));
+    return areDeclaredInClassesThat(classImplementsTypeNameMatching(pattern));
   }
 
   /// Selects members that do not satisfy `areDeclaredInClassesThatImplementTypeNameMatching`.
@@ -20,7 +19,7 @@ extension MemberDeclaredInClassesThatImplementsMatchingPredicateRules on MemberP
     final valueList = patterns.toNonEmptyList('patterns');
     return areDeclaredInClassesThat(
       HeimdallPredicate.anyOf(
-        valueList.map(_classImplementsTypeNameMatching),
+        valueList.map(classImplementsTypeNameMatching),
         description: 'implement type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
@@ -31,7 +30,7 @@ extension MemberDeclaredInClassesThatImplementsMatchingPredicateRules on MemberP
     final valueList = patterns.toNonEmptyList('patterns');
     return areDeclaredInClassesThat(
       HeimdallPredicate.allOf(
-        valueList.map(_classImplementsTypeNameMatching),
+        valueList.map(classImplementsTypeNameMatching),
         description: 'implement type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
@@ -42,7 +41,7 @@ extension MemberDeclaredInClassesThatImplementsMatchingPredicateRules on MemberP
     final valueList = patterns.toNonEmptyList('patterns');
     return areDeclaredInClassesThat(
       HeimdallPredicate.noneOf(
-        valueList.map(_classImplementsTypeNameMatching),
+        valueList.map(classImplementsTypeNameMatching),
         description: 'implement type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
@@ -53,12 +52,12 @@ extension MemberDeclaredInClassesThatImplementsMatchingPredicateRules on MemberP
 extension MemberDeclaredInClassesThatImplementsMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that implement type name matching [pattern].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementTypeNameMatching(RegExp pattern) {
-    return beDeclaredInClassesThat(_classImplementsTypeNameMatching(pattern));
+    return beDeclaredInClassesThat(classImplementsTypeNameMatching(pattern));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesThatImplementTypeNameMatching`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatImplementTypeNameMatching(RegExp pattern) {
-    return satisfy(_memberShouldNotBeDeclaredInClassesThatImplementTypeNameMatching(pattern));
+    return notBeDeclaredInClassesThat(classImplementsTypeNameMatching(pattern));
   }
 
   /// Requires members to be declared in classes that implement type name matching any value in [patterns].
@@ -66,7 +65,7 @@ extension MemberDeclaredInClassesThatImplementsMatchingShouldRules on MemberShou
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
-        valueList.map(_classImplementsTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
+        valueList.map(classImplementsTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
         description:
             'be declared in classes that implement type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
@@ -78,8 +77,9 @@ extension MemberDeclaredInClassesThatImplementsMatchingShouldRules on MemberShou
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
-        valueList.map(_classImplementsTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'implement type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(classImplementsTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
+        description:
+            'be declared in classes that implement type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
@@ -89,32 +89,18 @@ extension MemberDeclaredInClassesThatImplementsMatchingShouldRules on MemberShou
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
-        valueList.map(_classImplementsTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
-        description: 'implement type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(classImplementsTypeNameMatching).map(memberShouldBeDeclaredInClassesThat),
+        description:
+            'be declared in classes that implement type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classImplementsTypeNameMatching(RegExp pattern) {
-  return HeimdallPredicate(
-    'implement type name matching ${pattern.displayPattern}',
-    (item, project) => item.node.implementsTypeNamedWhere(project, pattern.hasMatch),
-  );
-}
-
-HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThatImplementTypeNameMatching(RegExp pattern) {
-  final classPredicate = _classImplementsTypeNameMatching(pattern);
-  return prohibitedMemberCondition(
-    'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
-  );
-}
-
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThatImplementTypeNameMatching(RegExp pattern) {
-  final classPredicate = _classImplementsTypeNameMatching(pattern);
+  final classPredicate = classImplementsTypeNameMatching(pattern);
   return HeimdallPredicate(
     'not be declared in classes that implement type name matching ${pattern.displayPattern}',
-    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => !classPredicate.test(item.owner, project),
   );
 }

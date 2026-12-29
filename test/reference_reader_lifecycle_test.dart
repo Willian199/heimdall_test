@@ -18,6 +18,17 @@ HeimdallProject _loadProject({bool useCache = false, String root = 'consumer/lib
 void main() {
   tearDown(HeimdallFileImporter.clearCache);
 
+  test('standalone readers reject denied URIs before reading the package configuration', () {
+    final reader = ReferenceSourceReader(
+      '$_root/consumer',
+      ReferenceImportOptions(sdkLibraries: [], packages: [_package], packageConfigPath: '$_root/missing.json'),
+    );
+
+    expect(reader.library('package:other/other.dart'), isNull);
+    expect(reader.libraries(['dart:core', 'package:other/other.dart']), isEmpty);
+    expect(() => reader.library(_definitions), throwsA(isA<Exception>()));
+  });
+
   test('reader and project permissions both apply to individual and batched reads', () {
     final project = _loadProject(options: ReferenceImportOptions(packageLibraries: [_definitions]));
     final reader = ReferenceSourceReader(

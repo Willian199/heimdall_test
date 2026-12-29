@@ -12,6 +12,28 @@ void main() {
 
   tearDown(HeimdallFileImporter.clearCache);
 
+  test('whole-package permissions match a complete name and still validate the library path', () {
+    final options = ReferenceImportOptions(sdkLibraries: ['dart:core'], packageLibraries: [library], packages: ['sample', 'sample_utils']);
+
+    for (final uri in ['dart:core', library, 'package:sample/x%20y.dart', 'package:sample_utils/x%40y.dart']) {
+      expect(options.allows(uri), isTrue, reason: uri);
+    }
+    for (final uri in [
+      'package:sample',
+      'package:sample/',
+      'package:sam/x.dart',
+      'package:sample_other/x.dart',
+      'package:%73ample/x.dart',
+      'package:sample/x%2Fy.dart',
+      'package:sample/x.dart?query',
+      'package:sample/../sample/x.dart',
+      'package:c/other.dart',
+      'file:sample/x.dart',
+    ]) {
+      expect(options.allows(uri), isFalse, reason: uri);
+    }
+  });
+
   test('per-call permissions replace defaults for the whole snapshot and leave the importer unchanged', () {
     const nested = 'test/importer_fixtures/reference_readers/consumer';
     final offline = importer.importPath(nested, const ReferenceImportOptions.none());

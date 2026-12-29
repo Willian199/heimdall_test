@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/extension/relationships/heimdall_declaration_extension.dart';
+import 'package:heimdall_test/src/util/extension/uri_extension.dart';
 import 'package:heimdall_test/src/util/type_assignability.dart';
 
 /// Matches declarations assignable to [typeName], including inherited types.
@@ -36,108 +37,156 @@ HeimdallPredicate<HeimdallDeclaration> classAssignableToTypeNameMatching(RegExp 
   );
 }
 
+/// Keeps the origin constraint visible in individual and composite reports.
+String relationshipDescription(String label, TypeResolution resolution, String? fromPackage) {
+  if (fromPackage == null) {
+    return resolution == TypeResolution.textual ? '$label (as written)' : label;
+  }
+  if (resolution == TypeResolution.textual) {
+    throw ArgumentError.value(fromPackage, 'fromPackage', 'Textual matching cannot determine a declaring package.');
+  }
+  if (!SourceUriSyntax.isValidPackageName(fromPackage)) {
+    throw ArgumentError.value(fromPackage, 'fromPackage', 'Expected a Dart package name.');
+  }
+  return '$label from package $fromPackage';
+}
+
 /// Matches declarations extending [typeName].
-HeimdallPredicate<HeimdallDeclaration> classExtends(String typeName, {TypeResolution resolution = TypeResolution.direct}) {
+HeimdallPredicate<HeimdallDeclaration> classExtends(String typeName, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
   return HeimdallPredicate(
-    'extend $typeName',
-    (item, project) => TypeAssignability.modelHasRelationship(item, typeName, project, relationship: 'extends', resolution: resolution),
+    relationshipDescription('extend $typeName', resolution, fromPackage),
+    (item, project) =>
+        TypeAssignability.modelHasRelationship(item, typeName, project, relationship: 'extends', resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations extending a type whose name ends with [suffix].
 HeimdallPredicate<HeimdallDeclaration> classExtendsTypeNameEndingWith(
-  String suffix,
-) {
+  String suffix, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'extend type name ending with $suffix',
-    (item, project) => item.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
+    relationshipDescription('extend type name ending with $suffix', resolution, fromPackage),
+    (item, project) => item.extendsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix), resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations that extend a type whose name matches [pattern].
-HeimdallPredicate<HeimdallDeclaration> classExtendsTypeNameMatching(RegExp pattern) {
+HeimdallPredicate<HeimdallDeclaration> classExtendsTypeNameMatching(
+  RegExp pattern, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'extend type name matching ${pattern.displayPattern}',
-    (item, project) => item.extendsTypeNamedWhere(project, pattern.hasMatch),
+    relationshipDescription('extend type name matching ${pattern.displayPattern}', resolution, fromPackage),
+    (item, project) => item.extendsTypeNamedWhere(project, pattern.hasMatch, resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations extending a type whose name starts with [prefix].
 HeimdallPredicate<HeimdallDeclaration> classExtendsTypeNameStartingWith(
-  String prefix,
-) {
+  String prefix, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'extend type name starting with $prefix',
-    (item, project) => item.extendsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
+    relationshipDescription('extend type name starting with $prefix', resolution, fromPackage),
+    (item, project) =>
+        item.extendsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix), resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations implementing [typeName].
-HeimdallPredicate<HeimdallDeclaration> classImplements(String typeName, {TypeResolution resolution = TypeResolution.direct}) {
+HeimdallPredicate<HeimdallDeclaration> classImplements(String typeName, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
   return HeimdallPredicate(
-    'implement $typeName',
-    (item, project) => TypeAssignability.modelHasRelationship(item, typeName, project, relationship: 'implements', resolution: resolution),
+    relationshipDescription('implement $typeName', resolution, fromPackage),
+    (item, project) =>
+        TypeAssignability.modelHasRelationship(item, typeName, project, relationship: 'implements', resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations implementing a type whose name ends with [suffix].
 HeimdallPredicate<HeimdallDeclaration> classImplementsTypeNameEndingWith(
-  String suffix,
-) {
+  String suffix, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'implement type name ending with $suffix',
-    (item, project) => item.implementsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
+    relationshipDescription('implement type name ending with $suffix', resolution, fromPackage),
+    (item, project) =>
+        item.implementsTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix), resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations that implement a type whose name starts with [prefix].
-HeimdallPredicate<HeimdallDeclaration> classImplementsTypeNameStartingWith(String prefix) {
+HeimdallPredicate<HeimdallDeclaration> classImplementsTypeNameStartingWith(
+  String prefix, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'implement type name starting with $prefix',
-    (item, project) => item.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
+    relationshipDescription('implement type name starting with $prefix', resolution, fromPackage),
+    (item, project) =>
+        item.implementsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix), resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations that implement a type whose name matches [pattern].
-HeimdallPredicate<HeimdallDeclaration> classImplementsTypeNameMatching(RegExp pattern) {
+HeimdallPredicate<HeimdallDeclaration> classImplementsTypeNameMatching(
+  RegExp pattern, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'implement type name matching ${pattern.displayPattern}',
-    (item, project) => item.implementsTypeNamedWhere(project, pattern.hasMatch),
+    relationshipDescription('implement type name matching ${pattern.displayPattern}', resolution, fromPackage),
+    (item, project) => item.implementsTypeNamedWhere(project, pattern.hasMatch, resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations applying the mixin [typeName].
-HeimdallPredicate<HeimdallDeclaration> classMixesIn(String typeName, {TypeResolution resolution = TypeResolution.direct}) {
+HeimdallPredicate<HeimdallDeclaration> classMixesIn(String typeName, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
   return HeimdallPredicate(
-    'mixin $typeName',
-    (item, project) => TypeAssignability.modelHasRelationship(item, typeName, project, relationship: 'mixins', resolution: resolution),
+    relationshipDescription('mixin $typeName', resolution, fromPackage),
+    (item, project) =>
+        TypeAssignability.modelHasRelationship(item, typeName, project, relationship: 'mixins', resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations applying a mixin whose name ends with [suffix].
 HeimdallPredicate<HeimdallDeclaration> classMixesInTypeNameEndingWith(
-  String suffix,
-) {
+  String suffix, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'mixin type name ending with $suffix',
-    (item, project) => item.mixesInTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
+    relationshipDescription('mixin type name ending with $suffix', resolution, fromPackage),
+    (item, project) => item.mixesInTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix), resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations that apply a mixin whose name matches [pattern].
-HeimdallPredicate<HeimdallDeclaration> classMixesInTypeNameMatching(RegExp pattern, {String? description}) {
+HeimdallPredicate<HeimdallDeclaration> classMixesInTypeNameMatching(
+  RegExp pattern, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+  String? description,
+}) {
   return HeimdallPredicate(
-    description ?? 'apply a mixin with type name matching ${pattern.displayPattern}',
-    (item, project) => item.mixesInTypeNamedWhere(project, pattern.hasMatch),
+    relationshipDescription(description ?? 'apply a mixin with type name matching ${pattern.displayPattern}', resolution, fromPackage),
+    (item, project) => item.mixesInTypeNamedWhere(project, pattern.hasMatch, resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations applying a mixin whose name starts with [prefix].
 HeimdallPredicate<HeimdallDeclaration> classMixesInTypeNameStartingWith(
-  String prefix,
-) {
+  String prefix, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'mixin type name starting with $prefix',
-    (item, project) => item.mixesInTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
+    relationshipDescription('mixin type name starting with $prefix', resolution, fromPackage),
+    (item, project) =>
+        item.mixesInTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix), resolution: resolution, fromPackage: fromPackage),
   );
 }

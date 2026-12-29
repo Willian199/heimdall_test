@@ -1,6 +1,7 @@
 import 'package:heimdall_test/src/core.dart';
 import 'package:heimdall_test/src/util/analysis/assignability_path.dart';
 import 'package:heimdall_test/src/util/analysis/type_relations.dart';
+import 'package:heimdall_test/src/util/analysis/written_type.dart';
 import 'package:heimdall_test/src/util/extension/static_types/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension_applicability.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
@@ -224,7 +225,7 @@ final class TypeAssignability {
     );
   }
 
-  /// Name patterns use the same resolved parents as exact relationships.
+  /// Name patterns use the same initial clauses as exact relationships.
   /// A specific relationship restricts only the subject's initial edge.
   @internal
   static bool hasTypeNameWhere(
@@ -232,6 +233,8 @@ final class TypeAssignability {
     HeimdallProject project,
     bool Function(String) test, {
     String? relationship,
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
   }) {
     final source = model.node;
     project.unitOf(source);
@@ -260,11 +263,15 @@ final class TypeAssignability {
       return test(text) || shortName != text && test(shortName);
     }
 
+    if (resolution == TypeResolution.textual) {
+      return _anyWrittenParent(model, relationship, fromPackage, (parent) => WrittenType.matchesPattern(parent, model.unit.file.content, test));
+    }
     return _anyParent(
       model,
       project,
       relationship: relationship,
-      resolution: TypeResolution.hierarchy,
+      resolution: resolution,
+      fromPackage: fromPackage,
       matches: (written, resolved) => matches(written) || !identical(written, resolved.type) && matches(resolved.type),
     );
   }
@@ -323,7 +330,15 @@ final class TypeAssignability {
     HeimdallProject project, {
     required String relationship,
     TypeResolution resolution = TypeResolution.direct,
-  }) => modelHasRelationship(project.declarationOf(source), expected, project, relationship: relationship, resolution: resolution);
+    String? fromPackage,
+  }) => modelHasRelationship(
+    project.declarationOf(source),
+    expected,
+    project,
+    relationship: relationship,
+    resolution: resolution,
+    fromPackage: fromPackage,
+  );
 
   /// Traverses the subject's own written parents without scanning its siblings.
   @internal
@@ -333,12 +348,16 @@ final class TypeAssignability {
     HeimdallProject project, {
     required String relationship,
     required TypeResolution resolution,
+    String? fromPackage,
   }) {
     final source = model.node;
     if (source is ExtensionDeclaration) {
       return false;
     }
 
+    if (resolution == TypeResolution.textual) {
+      return _anyWrittenParent(model, relationship, fromPackage, WrittenType(expected).matches);
+    }
     final target = TypeRelations.relationshipTarget(
       TypeUse.query(text: expected, source: source),
       project,
@@ -355,6 +374,7 @@ final class TypeAssignability {
       project,
       relationship: relationship,
       resolution: resolution,
+      fromPackage: fromPackage,
       matches: (_, resolved) {
         final expectedType = target.matchInherited ? TypeRelations.inheritedTarget(resolved.reference, resolvedTarget.type) : resolvedTarget;
         return expectedType != null &&
@@ -369,11 +389,29 @@ final class TypeAssignability {
     );
   }
 
+  static bool _anyWrittenParent(
+    HeimdallDeclaration model,
+    String? relationship,
+    String? fromPackage,
+    bool Function(NamedType) matches,
+  ) {
+    if (fromPackage != null) {
+      throw ArgumentError.value(fromPackage, 'fromPackage', 'Textual matching cannot determine a declaring package.');
+    }
+    final origin = ReferenceTypeDeclaration(declaration: model.node, model: model);
+    return TypeRelations.writtenParents(
+      origin,
+      includeConstraints: false,
+      relationship: relationship,
+    ).any(matches);
+  }
+
   static bool _anyParent(
     HeimdallDeclaration model,
     HeimdallProject project, {
     required String? relationship,
     required TypeResolution resolution,
+    required String? fromPackage,
     required bool Function(TypeUse written, ResolvedTypeUse resolved) matches,
   }) {
     final origin = ReferenceTypeDeclaration(declaration: model.node, model: model);
@@ -393,11 +431,13 @@ final class TypeAssignability {
       }
 
       try {
-        if (matches(type, resolved)) {
+        // A facade, alias or intermediate parent can belong to another package.
+        // Only the declaration that satisfies the query is constrained.
+        if ((fromPackage == null || reference.model?.unit.package.name == fromPackage) && matches(type, resolved)) {
           return true;
         }
 
-        if (resolution == TypeResolution.direct) {
+        if (resolution != TypeResolution.hierarchy) {
           return false;
         }
 

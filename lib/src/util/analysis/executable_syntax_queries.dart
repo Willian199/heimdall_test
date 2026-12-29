@@ -54,9 +54,41 @@ abstract final class ExecutableSyntaxProcessor {
     final genericStart = name.indexOf('<');
     final constructorTypeName = (genericStart < 0 ? name : name.substring(0, genericStart)).trim();
 
-    return (expression, project) {
-      ArgumentList? arguments;
+    bool matchesArguments(ArgumentList arguments) {
+      if (named.isEmpty && positional == null) {
+        return !exactArguments || arguments.arguments.isEmpty;
+      }
 
+      Map<String, Expression>? actualNamed;
+      var positionalCount = 0;
+
+      for (final argument in arguments.arguments) {
+        if (argument is NamedArgument) {
+          (actualNamed ??= {})[argument.name.lexeme] = argument.argumentExpression;
+        } else {
+          if (positional != null && (positionalCount >= positional.length || !positional[positionalCount].matches(argument.argumentExpression))) {
+            return false;
+          }
+          positionalCount++;
+        }
+      }
+
+      if (positional != null && positionalCount != positional.length) {
+        return false;
+      }
+
+      for (final entry in named.entries) {
+        final actual = actualNamed?[entry.key];
+
+        if (actual == null || !entry.value.matches(actual)) {
+          return false;
+        }
+      }
+
+      return !exactArguments || ((actualNamed?.length ?? 0) == named.length && positionalCount == (positional?.length ?? 0));
+    }
+
+    return (expression, project) {
       if (constructor) {
         if (expression is InstanceCreationExpression) {
           final call = expression.constructorName;
@@ -82,78 +114,35 @@ abstract final class ExecutableSyntaxProcessor {
               type.name.lexeme == constructorName &&
               '$prefix$typeArguments'.matchesTypeName(name, strictNullability: strictNullability);
 
-          if (!matches && !splitNamed) {
-            return false;
-          }
-
-          arguments = expression.argumentList;
-        } else if (expression is MethodInvocation) {
-          if (!ExecutableSyntaxProcessor._matchesConstructorReference(
-            expression,
-            constructorTypeName,
-            constructorName,
-            project,
-            expectedType: name,
-            strictNullability: strictNullability,
-          )) {
-            return false;
-          }
-
-          arguments = expression.argumentList;
-        }
-      } else if (expression is MethodInvocation && expression.methodName.name == name) {
-        if (receiver != null && (expression.realTarget?.toSource() ?? '') != receiver) {
-          return false;
+          return (matches || splitNamed) && matchesArguments(expression.argumentList);
         }
 
-        final owner = expression.thisOrAncestorMatching((node) => node is CompilationUnitMember && node.parent is CompilationUnit);
-        if (owner is CompilationUnitMember && project.declarationOf(owner).invokedConstructorType(expression, project) != null) {
-          return false;
-        }
-
-        arguments = expression.argumentList;
+        return expression is MethodInvocation &&
+            ExecutableSyntaxProcessor._matchesConstructorReference(
+              expression,
+              constructorTypeName,
+              constructorName,
+              project,
+              expectedType: name,
+              strictNullability: strictNullability,
+              matchesArguments: matchesArguments,
+            );
       }
 
-      if (arguments == null) {
+      if (expression is! MethodInvocation || expression.methodName.name != name) {
         return false;
       }
 
-      if (named.isEmpty && positional == null) {
-        return !exactArguments || arguments.arguments.isEmpty;
+      if (receiver != null && (expression.realTarget?.toSource() ?? '') != receiver) {
+        return false;
       }
 
-      final actualNamed = <String, Expression>{};
-      final actualPositional = <Expression>[];
-
-      for (final argument in arguments.arguments) {
-        if (argument is NamedArgument) {
-          actualNamed[argument.name.lexeme] = argument.argumentExpression;
-        } else {
-          actualPositional.add(argument.argumentExpression);
-        }
+      final owner = expression.thisOrAncestorMatching((node) => node is CompilationUnitMember && node.parent is CompilationUnit);
+      if (owner is CompilationUnitMember && project.declarationOf(owner).invokedConstructorType(expression, project) != null) {
+        return false;
       }
 
-      for (final entry in named.entries) {
-        final actual = actualNamed[entry.key];
-
-        if (actual == null || !entry.value.matches(actual)) {
-          return false;
-        }
-      }
-
-      if (positional != null) {
-        if (actualPositional.length != positional.length) {
-          return false;
-        }
-
-        for (var index = 0; index < positional.length; index++) {
-          if (!positional[index].matches(actualPositional[index])) {
-            return false;
-          }
-        }
-      }
-
-      return !exactArguments || (actualNamed.length == named.length && actualPositional.length == (positional?.length ?? 0));
+      return matchesArguments(expression.argumentList);
     };
   }
 
@@ -164,6 +153,7 @@ abstract final class ExecutableSyntaxProcessor {
     HeimdallProject project, {
     required String expectedType,
     required bool strictNullability,
+    required bool Function(ArgumentList) matchesArguments,
   }) {
     if (invocation.isCascaded) {
       return false;
@@ -207,7 +197,7 @@ abstract final class ExecutableSyntaxProcessor {
       return false;
     }
 
-    if (invocation.hasValueReceiver(effectiveType, project)) {
+    if (!matchesArguments(invocation.argumentList) || invocation.hasValueReceiver(effectiveType, project)) {
       return false;
     }
 

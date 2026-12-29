@@ -70,6 +70,27 @@ void main() {
     file.should().callMethodWithArguments('Box', receiver: 'receiver').check(project).assertNoFindings();
   });
 
+  test('mismatched constructor arguments skip package resolution in both scopes', () {
+    const uri = 'package:pub_semver/pub_semver.dart';
+    final snapshot = HeimdallFileImporter(
+      useCache: false,
+      referenceOptions: ReferenceImportOptions(packages: ['pub_semver']),
+    ).importPath('test/code_fixtures/call_classification');
+    final member = Heimdall.methods().that().haveName('viaPackage').should();
+    final file = Heimdall.files().that().resideInPath('constructors.dart').should();
+
+    member.notCallConstructorWithArguments('Version', constructorName: 'parse', exactArguments: true).check(snapshot).assertNoFindings();
+    file.notCallConstructorWithArguments('Version', constructorName: 'parse', positionalArguments: ["'2.0.0'"]).check(snapshot).assertNoFindings();
+    member
+        .notCallConstructorWithArguments('Version', constructorName: 'parse', namedArguments: {'value': "'1.2.3'"})
+        .check(snapshot)
+        .assertNoFindings();
+    expect(snapshot.referenceSources.isLoaded(uri), isFalse);
+
+    member.callConstructorWithArguments('Version', constructorName: 'parse', positionalArguments: ["'1.2.3'"]).check(snapshot).assertNoFindings();
+    expect(snapshot.referenceSources.isLoaded(uri), isTrue);
+  });
+
   group('permitted packages and aliases', () {
     late HeimdallProject allowed;
     setUpAll(() {

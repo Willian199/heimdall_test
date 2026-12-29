@@ -175,7 +175,8 @@ void main() {
   ];
   for (final family in families) {
     for (final (project, subject, target, direct, hierarchy) in cases) {
-      for (final resolution in TypeResolution.values) {
+      // These expectations compare resolved identities, including expanded aliases.
+      for (final resolution in [TypeResolution.direct, TypeResolution.hierarchy]) {
         test('${family.kind}: $subject -> $target ($resolution)', () {
           final matches = family.kind == (resolution == TypeResolution.direct ? direct : hierarchy);
           final declaration = project.typeDeclarations.singleWhere((item) => item.name == subject);

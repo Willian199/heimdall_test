@@ -25,11 +25,12 @@ final class ReferenceLibrary {
 
   @override
   bool operator ==(Object other) =>
+      identical(this, other) ||
       other is ReferenceLibrary &&
-      identical(registry, other.registry) &&
-      uri == other.uri &&
-      p.equals(packageRoot, other.packageRoot) &&
-      identical(options, other.options);
+          identical(registry, other.registry) &&
+          uri == other.uri &&
+          p.equals(packageRoot, other.packageRoot) &&
+          identical(options, other.options);
 
   @override
   int get hashCode => Object.hash(uri, p.hash(packageRoot), options, identityHashCode(registry));

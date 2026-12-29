@@ -3,14 +3,6 @@ import 'dart:convert';
 import 'package:heimdall_test/src/util/extension/uri_extension.dart';
 import 'package:path/path.dart' as p;
 
-/// Reuses the package-name syntax accepted by permission entries.
-///
-/// The compiled pattern is configuration-independent. Exact entries are
-/// validated at construction. Other library URIs are validated when queried.
-abstract final class _RegexPatterns {
-  static final packageName = RegExp(r'^[a-z_][a-z0-9_]*$');
-}
-
 const _defaultSdkLibraries = ['dart:core', 'dart:async', 'dart:collection', 'dart:typed_data'];
 
 /// Permissions and SDK selection for external library consultation.
@@ -73,7 +65,7 @@ final class ReferenceImportOptions {
     }
 
     for (final name in names) {
-      if (!_RegexPatterns.packageName.hasMatch(name)) {
+      if (!SourceUriSyntax.isValidPackageName(name)) {
         throw ArgumentError.value(name, 'packages', 'Expected a package name');
       }
     }
@@ -151,13 +143,25 @@ final class ReferenceImportOptions {
       return true;
     }
 
-    if (packages.isEmpty) {
+    const prefix = 'package:';
+    if (packages.isEmpty || !value.startsWith(prefix)) {
       return false;
     }
 
-    final uri = ReferenceImportOptions._validatedLibraryUri(value, 'package');
+    // Package names are canonical ASCII identifiers. Reject other packages
+    // before parsing the path, without allocating a substring for each lookup.
+    final nameEnd = value.indexOf('/', prefix.length);
+    if (nameEnd <= prefix.length) {
+      return false;
+    }
 
-    return uri != null && packages.contains(uri.pathSegments.first);
+    final nameLength = nameEnd - prefix.length;
+    for (final name in packages) {
+      if (name.length == nameLength && value.startsWith(name, prefix.length)) {
+        return ReferenceImportOptions._validatedLibraryUri(value, 'package') != null;
+      }
+    }
+    return false;
   }
 
   static Uri? _validatedLibraryUri(String value, String scheme) {
@@ -173,7 +177,7 @@ final class ReferenceImportOptions {
       return null;
     }
 
-    if (!_RegexPatterns.packageName.hasMatch(segments.first)) {
+    if (!SourceUriSyntax.isValidPackageName(segments.first)) {
       return null;
     }
 

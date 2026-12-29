@@ -77,7 +77,7 @@ abstract final class TypeRelations {
 
   // An 'on' constraint contributes to the mixin's interface, but is not
   // an explicit extends, implements or with relationship.
-  static Iterable<NamedType> _subtypeParents(ReferenceTypeDeclaration reference, {required bool includeConstraints, String? relationship}) sync* {
+  static Iterable<NamedType> writtenParents(ReferenceTypeDeclaration reference, {required bool includeConstraints, String? relationship}) sync* {
     for (final parent in reference.declaredParentTypes) {
       final kind = switch (parent.parent) {
         ExtendsClause() || ClassTypeAlias() => 'extends',
@@ -101,7 +101,7 @@ abstract final class TypeRelations {
     String? relationship,
     bool includeConstraints = true,
   }) sync* {
-    for (final parent in TypeRelations._subtypeParents(origin, relationship: relationship, includeConstraints: includeConstraints)) {
+    for (final parent in TypeRelations.writtenParents(origin, relationship: relationship, includeConstraints: includeConstraints)) {
       final type = parentType(parent, origin, project);
       if (type != null) {
         yield type;

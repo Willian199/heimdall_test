@@ -58,9 +58,22 @@ final class ReferenceSourceRegistry {
   }
 
   /// Returns the canonical handle without reading the library.
-  ReferenceLibrary? library(String uri) => project.referenceOptions.allows(uri)
-      ? _libraries.putIfAbsent(uri, () => ReferenceLibrary(uri, project.packageRootPath, project.referenceOptions, registry: this))
-      : null;
+  ReferenceLibrary? library(String uri) {
+    // Registered handles were already allowed by this project's immutable options.
+    final existing = _libraries[uri];
+    if (existing != null) {
+      return existing;
+    }
+
+    final options = project.referenceOptions;
+    if (!options.allows(uri)) {
+      return null;
+    }
+
+    final handle = ReferenceLibrary(uri, project.packageRootPath, options, registry: this);
+    _libraries[uri] = handle;
+    return handle;
+  }
 
   /// Includes unavailable libraries whose first load completed with no sources.
   bool isLoaded(String uri) => _sourcesByUri.containsKey(uri);

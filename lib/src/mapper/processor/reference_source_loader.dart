@@ -8,7 +8,7 @@ final class ReferenceSourceLoader {
   /// Loads each allowed URI once, including unavailable libraries.
   void loadAll(ReferenceSourceRegistry registry, Iterable<String> uris) {
     for (final uri in uris) {
-      if (!registry.project.referenceOptions.allows(uri) || registry.isLoaded(uri)) {
+      if (registry.isLoaded(uri) || !registry.project.referenceOptions.allows(uri)) {
         continue;
       }
       registry.registerSources(uri, _loadLibrary(registry, uri));

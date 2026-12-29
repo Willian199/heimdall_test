@@ -1,5 +1,10 @@
 /// Lexical validation shared by source policies and directive resolution.
 extension SourceUriSyntax on Uri {
+  static final _packageName = RegExp(r'^[a-z_][a-z0-9_]*$');
+
+  /// Package spelling shared by reference permissions and type origin filters.
+  static bool isValidPackageName(String name) => _packageName.hasMatch(name);
+
   /// Returns safely decoded path segments for a supported Dart source URI.
   /// Relative paths may traverse parents. Package names and paths cannot.
   List<String>? get sourcePathSegments {

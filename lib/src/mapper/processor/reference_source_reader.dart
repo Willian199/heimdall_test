@@ -54,7 +54,14 @@ final class ReferenceSourceReader {
   List<CompilationUnit> unitsFor(String uri) => List.unmodifiable(sourceFiles(uri).map((source) => source.unit));
 
   /// Returns the project's canonical handle without parsing the library.
-  ReferenceLibrary? library(String uri) => options.allows(uri) ? project.referenceSources.library(uri) : null;
+  ReferenceLibrary? library(String uri) {
+    // Check standalone requests before the project getter can trigger an import.
+    if (!identical(options, _project?.referenceOptions) && !options.allows(uri)) {
+      return null;
+    }
+
+    return project.referenceSources.library(uri);
+  }
 
   /// Reads a requested group once, using the same declared sources.
   Iterable<ReferenceLibrary> libraries(Iterable<String> uris) {

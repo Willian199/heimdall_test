@@ -20,5 +20,6 @@ extension CompilationUnitMemberAssignabilityExtension on CompilationUnitMember {
     HeimdallProject project, {
     required String relationship,
     TypeResolution resolution = TypeResolution.direct,
-  }) => TypeAssignability.hasRelationship(this, expected, project, relationship: relationship, resolution: resolution);
+    String? fromPackage,
+  }) => TypeAssignability.hasRelationship(this, expected, project, relationship: relationship, resolution: resolution, fromPackage: fromPackage);
 }

@@ -146,8 +146,14 @@ void main() {
 
     test('restricts file access to import, configuration and baseline storage', () {
       const importer = 'src/mapper/importer/heimdall_file_importer.dart';
-      const readers = {importer, 'src/core/freeze/freeze_baseline_store.dart', 'src/core/heimdall_configuration.dart'};
-      const ioFiles = {...readers, 'src/mapper/importer/source_file_discovery.dart', 'src/mapper/importer/dart_sdk_path.dart'};
+      const references = 'src/mapper/importer/reference_source_importer.dart';
+      const readers = {importer, references, 'src/core/freeze/freeze_baseline_store.dart', 'src/core/heimdall_configuration.dart'};
+      const ioFiles = {
+        ...readers,
+        'src/mapper/importer/dart_sdk_path.dart',
+        'src/mapper/importer/reference_root.dart',
+        'src/mapper/importer/source_file_discovery.dart',
+      };
       const reads = {'readAsString', 'readAsStringSync', 'readAsBytes', 'readAsBytesSync', 'readAsLines', 'readAsLinesSync', 'openRead'};
       for (final file in project.files) {
         if (!ioFiles.contains(file.relativePath)) {
@@ -157,8 +163,11 @@ void main() {
           if (reads.contains(call.methodName.name)) {
             expect(readers, contains(file.relativePath), reason: '${file.relativePath}:${call.offset}');
           }
-          if (const {'declareInputs', 'locate', 'resolveDartSdkPath'}.contains(call.methodName.name)) {
-            expect([importer, 'src/mapper/importer/dart_sdk_path.dart'], contains(file.relativePath), reason: call.toSource());
+          if (call.methodName.name == 'ReferenceSourceRegistry') {
+            expect(file.relativePath, references, reason: call.toSource());
+          }
+          if (const {'locate', 'resolveDartSdkPath'}.contains(call.methodName.name)) {
+            expect([references, 'src/mapper/importer/dart_sdk_path.dart'], contains(file.relativePath), reason: call.toSource());
           }
         }
       }

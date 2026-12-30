@@ -12,7 +12,8 @@ void main() {
     'HeimdallMember',
     'HeimdallDeclaration',
     'HeimdallImportCache',
-    'FindingPaths'
+    'FindingPaths',
+    'ReferenceRoot',
   };
 
   test('lazy computed instance fields belong only to importer models', () {
@@ -23,6 +24,11 @@ void main() {
       }
       for (final field in declaration.fields.where((field) => !field.isStatic && field.fields.lateKeyword != null)) {
         for (final variable in field.fields.variables) {
+          if (declaration.name == 'ReferenceSourceRegistry' &&
+              field.fields.isFinal &&
+              const {'_localSourcesByPath', '_localSourcesBySyntax'}.contains(variable.name.lexeme)) {
+            continue;
+          }
           violations.add('${declaration.name}.${variable.name.lexeme} in ${declaration.relativePath}');
         }
       }

@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/mapper/importer/reference_source_importer.dart';
 import 'package:heimdall_test/src/mapper/importer/source_file_parser.dart';
 import 'package:meta/meta.dart';
 
@@ -9,8 +10,8 @@ import 'package:meta/meta.dart';
 /// the owning project to its sources and packages before returning it.
 ///
 /// Declaration models, internal members, package file lists and local library
-/// associations remain lazy. Assembly performs no filesystem reads, external
-/// library consultation or project-cache writes.
+/// associations remain lazy. The importer supplies the reference registry
+/// and handles filesystem access and project-cache writes.
 abstract final class ProjectAssembler {
   /// Builds a project from the accepted [sources] and their package instances.
   ///
@@ -40,6 +41,7 @@ abstract final class ProjectAssembler {
       validationFiles: units.map((unit) => unit.file).toList(),
       packages: packages,
       referenceOptions: referenceOptions,
+      createReferenceSources: ReferenceSourceImporter.importFor,
       importOptions: importOptions,
     );
 

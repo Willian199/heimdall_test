@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:heimdall_test/heimdall_test.dart';
@@ -7,12 +6,7 @@ import 'package:heimdall_test/src/mapper/importer/package_metadata_processor.dar
 import 'package:heimdall_test/src/mapper/importer/project_assembly.dart';
 import 'package:heimdall_test/src/mapper/importer/source_file_discovery.dart';
 import 'package:heimdall_test/src/mapper/importer/source_file_parser.dart';
-import 'package:heimdall_test/src/mapper/processor/external_package_collector.dart';
-import 'package:heimdall_test/src/util/extension/uri_extension.dart';
-import 'package:package_config/package_config_types.dart';
 import 'package:path/path.dart' as p;
-
-typedef _ReferenceEntry = ({String uri, String name, String root, String path});
 
 /// Imports a Dart source tree into Heimdall's project model.
 ///
@@ -95,9 +89,9 @@ final class HeimdallFileImporter {
   /// project on a matching cache hit. Syntax errors appear in the diagnostics.
   /// Filesystem and package metadata errors propagate to the caller.
   ///
-  /// Rules reuse the parsed files selected by [importOptions]. Type queries
-  /// can read a reference library's parts on first use. Only paths registered
-  /// during this import are available to those queries.
+  /// Rules reuse the parsed files selected by [importOptions]. SDK and exact
+  /// package entries are bound during import. Whole-package selections bind
+  /// each library and its parts on first use within the imported package root.
   HeimdallProject importPath([String rootPath = 'lib', ReferenceImportOptions? references]) {
     final importer = references == null ? this : HeimdallFileImporter(importOptions: importOptions, useCache: useCache, referenceOptions: references);
     return importer._importPath(rootPath);
@@ -128,8 +122,6 @@ final class HeimdallFileImporter {
       importOptions: importOptions,
     );
 
-    _declareReferences(project);
-
     if (useCache) {
       HeimdallImportCache.write(
         rootPath: root,
@@ -158,161 +150,6 @@ final class HeimdallFileImporter {
 
   HeimdallPackage _readPackage(String root, File? manifest) =>
       const PackageMetadataProcessor().resolve(root, manifest?.readAsStringSync(), referenceOptions: referenceOptions);
-
-  void _declareReferences(HeimdallProject project) {
-    final options = project.referenceOptions;
-    final config = options.packages.isEmpty && options.packageLibraries.isEmpty ? null : _readPackages(project.packageRootPath);
-    final location = options.sdkLibraries.isEmpty ? null : _sdkLocation();
-    final sdk = location?.path;
-    final packages = const ExternalPackageCollector().collect(project, config, sdk);
-    final inputs = <String, List<ReferenceInput>>{};
-    final entries = <String, ParsedDartSource>{};
-
-    for (final (:uri, :name, :root, :path) in [
-      if (sdk != null) ..._sdkEntries(sdk),
-      if (config != null) ..._packageEntries(config, packages),
-    ]) {
-      if (!options.allows(uri) || inputs.containsKey(uri)) {
-        continue;
-      }
-      final package = packages[name]!;
-      final entry = _referenceFile(root, path);
-      if (entry == null) {
-        continue;
-      }
-      final parsed = entries.putIfAbsent(entry.path, () => _parse(package.rootPath, entry, package));
-      if (parsed.unit.directives.any((directive) => directive is PartOfDirective)) {
-        continue;
-      }
-      final files = _libraryFiles(Directory(root).resolveSymbolicLinksSync(), entry, parsed);
-      inputs[uri] = [
-        for (final file in files) (path: file.path, load: () => _loadReference(project, package, file, entries[file.path])),
-      ];
-    }
-    project.referenceSources.declareInputs(packages, inputs, sdkError: location?.error);
-  }
-
-  ({String? path, Error? error}) _sdkLocation() {
-    final manifest = referenceOptions.sdkLibrariesPath;
-    if (manifest != null) {
-      // The directory containing the selected manifest stands in for SDK/lib.
-      return (path: p.dirname(p.dirname(manifest)), error: null);
-    }
-    return DartSdkPathProcessor.locate(Platform.resolvedExecutable, sdkPath: referenceOptions.sdkPath);
-  }
-
-  // The SDK manifest is an import input only when SDK libraries were requested.
-  Iterable<_ReferenceEntry> _sdkEntries(String sdk) sync* {
-    final custom = referenceOptions.sdkLibrariesPath;
-    final manifest = File(custom ?? p.join(sdk, 'lib', 'libraries.json'));
-    final root = manifest.parent.path;
-    if (custom == null && !manifest.existsSync()) {
-      return;
-    }
-    final platforms = jsonDecode(manifest.readAsStringSync()) as Map<String, dynamic>;
-    for (final uri in referenceOptions.sdkLibraries) {
-      final name = Uri.parse(uri).path;
-      for (final platform in [platforms['vm'], platforms['vm_common'], ...platforms.values]) {
-        if (platform case {'libraries': final Map<String, dynamic> libraries}) {
-          if (libraries[name] case {'uri': final String path}) {
-            yield (uri: uri, name: uri, root: root, path: p.normalize(manifest.uri.resolve(path).toFilePath()));
-            break;
-          }
-        }
-      }
-    }
-  }
-
-  Iterable<_ReferenceEntry> _packageEntries(PackageConfig config, Map<String, HeimdallPackage> packages) sync* {
-    for (final dependency in config.packages) {
-      final name = dependency.name;
-      final package = packages[name];
-      if (package == null) {
-        continue;
-      }
-      final root = p.normalize(dependency.packageUriRoot.toFilePath());
-      if (!p.equals(root, package.rootPath) && !p.isWithin(package.rootPath, root)) {
-        continue;
-      }
-      if (!referenceOptions.packages.contains(name)) {
-        for (final uri in referenceOptions.packageLibraries) {
-          final parts = Uri.parse(uri).pathSegments;
-          if (parts.first == name) {
-            yield (uri: uri, name: name, root: root, path: p.joinAll([root, ...parts.skip(1)]));
-          }
-        }
-        continue;
-      }
-      final directory = Directory(root);
-      if (!directory.existsSync()) {
-        continue;
-      }
-      for (final file in directory.listSync(recursive: true, followLinks: false).whereType<File>()) {
-        if (file.path.endsWith('.dart')) {
-          final relative = p.split(p.relative(file.path, from: root));
-          yield (uri: Uri(scheme: 'package', pathSegments: [name, ...relative]).toString(), name: name, root: root, path: file.path);
-        }
-      }
-    }
-  }
-
-  // Capture the paths from the original directives. Queries cannot extend this set.
-  Iterable<File> _libraryFiles(String root, File entry, ParsedDartSource parsed) {
-    final files = <String, File>{entry.path: entry};
-    for (final directive in parsed.unit.directives.whereType<PartDirective>()) {
-      final part = Uri.tryParse(directive.uri.stringValue ?? '');
-      if (part == null || part.hasScheme || part.sourcePathSegments == null || !part.path.endsWith('.dart')) {
-        continue;
-      }
-      final file = _referenceFile(root, p.normalize(entry.uri.resolveUri(part).toFilePath()));
-      if (file != null) {
-        files[file.path] = file;
-      }
-    }
-    return files.values;
-  }
-
-  PackageConfig? _readPackages(String root) {
-    final custom = referenceOptions.packageConfigPath;
-    final config = custom == null ? _findPackageConfig(root) : File(custom);
-    return config == null ? null : PackageConfig.parseBytes(config.readAsBytesSync(), config.uri);
-  }
-
-  File? _findPackageConfig(String root) {
-    var directory = Directory(root);
-    while (true) {
-      final config = File(p.join(directory.path, '.dart_tool', 'package_config.json'));
-      if (config.existsSync()) {
-        return config;
-      }
-      if (directory.parent.path == directory.path) {
-        return null;
-      }
-      directory = directory.parent;
-    }
-  }
-
-  File? _referenceFile(String root, String path) {
-    if (!p.isWithin(root, path) || !path.endsWith('.dart')) {
-      return null;
-    }
-    final file = File(path);
-    if (!file.existsSync()) {
-      return null;
-    }
-    final resolved = file.resolveSymbolicLinksSync();
-    return p.isWithin(Directory(root).resolveSymbolicLinksSync(), resolved) ? File(resolved) : null;
-  }
-
-  HeimdallSourceFile _loadReference(HeimdallProject project, HeimdallPackage package, File file, ParsedDartSource? entry) {
-    if (entry == null && !p.equals(file.resolveSymbolicLinksSync(), file.path)) {
-      throw StateError('Reference path changed after import: ${file.path}');
-    }
-    final parsed = entry ?? _parse(package.rootPath, file, package);
-    final unit = ProjectAssembler.createUnit(parsed)..attachProject(project);
-    package.addReferenceFile(unit.file);
-    return unit;
-  }
 
   String _normalizeRoot(String rootPath) {
     final absolutePath = p.normalize(p.absolute(rootPath));

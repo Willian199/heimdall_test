@@ -81,7 +81,7 @@ To skip all SDK and dependency lookups for one import, use `importer.importPath(
 
 The second argument replaces the importer's `referenceOptions` for that call. To reuse a selection across imports, set `referenceOptions` on `HeimdallFileImporter`.
 
-**When files are read.** During import, Heimdall parses the selected library entry points and registers their `part` files. A later type query can read a registered part on first use. It cannot discover additional files. [Import again](#reusing-an-imported-project) to include new files.
+**When files are read.** During import, Heimdall parses SDK entries and exact `packageLibraries` entries and registers their `part` paths. For `packages`, it records the package root without scanning the directory. The first content query for each library reads its entry and registers its parts. File changes before that query can affect the result. The project reuses each result, including missing libraries. [Import again](#reusing-an-imported-project) to refresh it.
 
 **Custom paths.** Use `sdkPath` for an SDK installation or `sdkLibrariesPath` for a specific `libraries.json`. SDK source paths resolve from the manifest’s directory. Use `packageConfigPath` to replace the search for the nearest `.dart_tool/package_config.json`. Relative configuration paths start at the working directory. A missing explicit file fails the import only when the corresponding libraries are enabled.
 

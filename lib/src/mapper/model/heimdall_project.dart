@@ -23,8 +23,8 @@ final class HeimdallProject {
   ///
   /// Paths and package identity are supplied by the importer. The assembler must
   /// connect file/unit and source/project ownership before returning this model.
-  /// This constructor performs no I/O and does not evaluate child collections;
-  /// parsing diagnostics and ASTs already belong to the supplied files.
+  /// [createReferenceSources] receives the project with its local inputs in
+  /// place and must return its fully configured registry.
   @internal
   HeimdallProject.imported({
     required this.rootPath,
@@ -33,10 +33,13 @@ final class HeimdallProject {
     required List<HeimdallFile> validationFiles,
     required List<HeimdallPackage> packages,
     required this.referenceOptions,
+    required ReferenceSourceRegistry Function(HeimdallProject) createReferenceSources,
     required List<ImportOption> importOptions,
   }) : validationFiles = List.unmodifiable(validationFiles),
        packages = List.unmodifiable(packages),
-       importOptions = List.unmodifiable(importOptions);
+       importOptions = List.unmodifiable(importOptions) {
+    _referenceSources = createReferenceSources(this);
+  }
 
   /// Absolute directory scanned by the importer, also the relative-path base.
   ///
@@ -86,10 +89,11 @@ final class HeimdallProject {
   /// No external AST or analyzer session is stored in this field.
   final ReferenceImportOptions referenceOptions;
 
-  /// Canonical external-source state belonging to this project snapshot.
-  /// Package discovery and parsing are coordinated by the reference reader.
+  late final ReferenceSourceRegistry _referenceSources;
+
+  /// Canonical source registry bound to this project during construction.
   @internal
-  late final ReferenceSourceRegistry referenceSources = ReferenceSourceRegistry(this);
+  ReferenceSourceRegistry get referenceSources => _referenceSources;
 
   /// Source identities of language contracts in the configured SDK.
   @internal

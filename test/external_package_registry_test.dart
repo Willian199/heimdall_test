@@ -1,4 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/mapper/processor/reference_source_loader.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -21,14 +22,64 @@ void main() {
     expect(declared.clear, throwsUnsupportedError);
     expect(registry.inputsFor('package:c/part.dart'), isEmpty);
     expect(registry.inputsFor('package:c/other.dart'), isEmpty);
-    expect(() => registry.declareInputs({}, {}), throwsStateError);
     expect(project.referenceLibraries.sourceFiles(uri).map((source) => source.absolutePath), declared.map((input) => input.path));
   });
 
-  test('whole-package queries cannot add undeclared paths or read a part as a library', () {
+  test('the first lookup sees the original inputs even if the caller changes the supplied collections', () {
+    const uri = 'package:c/c.dart';
+    final project = load();
+    final packages = Map.of(project.externalPackages);
+    final files = project.referenceSources.inputsFor(uri).toList();
+    final inputs = {uri: files};
+    final registry = ReferenceSourceRegistry(
+      project,
+      packages: packages,
+      inputs: inputs,
+      resolvePackage: (_) => fail('An explicit entry must take precedence on the first lookup'),
+    );
+    packages.clear();
+    files.clear();
+    inputs.clear();
+    expect(registry.inputsFor(uri), hasLength(2));
+    expect(registry.packages['c'], same(project.externalPackages['c']));
+  });
+
+  test('a failed part read leaves no published files and permits a clean retry', () {
+    const uri = 'package:c/c.dart';
+    const loader = ReferenceSourceLoader();
+    final project = load();
+    final package = project.externalPackages['c']!;
+    final [entry, part] = project.referenceSources.inputsFor(uri);
+    var failRead = true;
+    final registry = ReferenceSourceRegistry(
+      project,
+      packages: project.externalPackages,
+      inputs: {
+        uri: [entry, (path: part.path, load: () => failRead ? throw StateError('Unavailable part') : part.load())],
+      },
+    );
+
+    expect(() => loader.loadAll(registry, [uri]), throwsStateError);
+    expect(registry.isLoaded(uri), isFalse);
+    expect(registry.sourceOf(entry.load().unit), isNull);
+    expect(package.files, isEmpty);
+    expect(package.libraries, isEmpty);
+
+    failRead = false;
+    loader.loadAll(registry, [uri]);
+    expect(package.files, hasLength(2));
+    expect(registry.sourceOf(entry.load().unit), same(registry.sources(uri).first));
+  });
+
+  test('whole-package queries bind each library once and reject missing files and parts', () {
     final project = load();
     final registry = project.referenceSources;
-    expect(registry.inputsFor('package:c/other.dart'), hasLength(1));
+    const other = 'package:c/other.dart';
+    final inputs = registry.inputsFor(other);
+    expect(inputs, hasLength(1));
+    expect(inputs.clear, throwsUnsupportedError);
+    expect(registry.inputsFor(other), same(inputs));
+    expect(registry.isLoaded(other), isFalse);
     for (final uri in ['package:c/missing.dart', 'package:c/part.dart']) {
       expect(project.referenceOptions.allows(uri), isTrue);
       expect(registry.inputsFor(uri), isEmpty);
@@ -37,11 +88,48 @@ void main() {
     expect(project.referenceLibraries.sourceFiles('package:c/c.dart'), hasLength(2));
   });
 
+  test('only a permitted content lookup invokes a package resolver, including for missing libraries', () {
+    final project = load();
+    final lookups = <String>[];
+    final registry = ReferenceSourceRegistry(
+      project,
+      packages: project.externalPackages,
+      inputs: {},
+      resolvePackage: (uri) {
+        lookups.add(uri);
+        return const [];
+      },
+    );
+    const uri = 'package:c/src/absent%20file.dart';
+    expect(registry.library(uri), isNotNull);
+    for (final denied in ['package:c/../x.dart', 'package:c/src%2Fx.dart', 'package:other/x.dart', 'dart:core']) {
+      expect(registry.inputsFor(denied), isEmpty);
+    }
+    expect(lookups, isEmpty);
+    expect(registry.inputsFor(uri), isEmpty);
+    expect(registry.inputsFor(uri), isEmpty);
+    expect(lookups, [uri]);
+  });
+
+  test('exact package entries and whole-package lookups share the same project', () {
+    const exact = 'package:c/c.dart';
+    final project = load(
+      configuration: ReferenceImportOptions(sdkLibraries: [], packageLibraries: [exact], packages: ['c']),
+    );
+    final reader = project.referenceLibraries;
+    final first = reader.sourceFiles(exact);
+    expect(first, hasLength(2));
+    expect(reader.sourceFiles('package:c/part.dart'), isEmpty);
+    expect(reader.sourceFiles('package:c/other.dart').single.package, same(first.first.package));
+    expect(reader.sourceFiles(exact), same(first));
+    expect(reader.sourceFiles('package:a/a.dart'), isEmpty);
+  });
+
   test('disabled references seal an empty registry', () {
     final project = load(configuration: const ReferenceImportOptions.none());
     expect(project.externalPackages, isEmpty);
     expect(project.referenceSources.inputsFor('dart:core'), isEmpty);
-    expect(() => project.referenceSources.declareInputs({}, {}), throwsStateError);
+    expect(project.referenceLibraries.library('dart:core'), isNull);
   });
 
   test('dependency metadata is registered once before sources are materialized', () {
@@ -51,6 +139,21 @@ void main() {
     expect(() => project.externalPackages.clear(), throwsUnsupportedError);
     expect(project.referenceLibraries.library('package:c/c.dart'), same(project.referenceLibraries.library('package:c/c.dart')));
     expect(project.externalPackages['c']!.files, isEmpty);
+  });
+
+  test('syntax ownership includes references loaded before and after the first lookup', () {
+    final project = load();
+    final local = project.validationFiles.single.compilationUnit;
+    final first = project.referenceLibraries.sourceFiles('package:c/c.dart');
+    expect(project.unitAtPath(local.absolutePath), same(local));
+    expect(project.unitAtPath(first.first.absolutePath), isNull);
+    expect(project.referenceSources.sourceOf(first.last.unit), same(first.last));
+
+    final other = project.referenceLibraries.sourceFiles('package:c/other.dart').single;
+    for (final source in [local, ...first, other]) {
+      expect(project.referenceSources.sourceOf(source.unit), same(source));
+    }
+    expect(project.unitAtPath(other.absolutePath), isNull);
   });
 
   test('configured SDK libraries have package metadata before any AST is loaded', () {

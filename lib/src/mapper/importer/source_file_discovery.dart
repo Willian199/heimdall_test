@@ -102,7 +102,7 @@ final class SourceFileDiscovery {
   }
 
   bool _includesFile(File file, HeimdallPackage package) {
-    final relativePath = PathMatcher.normalizePath(p.relative(file.path, from: package.rootPath));
+    late final relativePath = PathMatcher.normalizePath(p.relative(file.path, from: package.rootPath));
     return _options.every((option) {
       if (option is PackageRelativeImportOption) {
         return option.includesRelativePath(relativePath);

@@ -11,9 +11,9 @@ const _defaultSdkLibraries = ['dart:core', 'dart:async', 'dart:collection', 'dar
 /// select the SDK and dependency libraries used to resolve types in those
 /// files. Reference libraries stay outside the rule selection.
 ///
-/// During import, each selected entry point is parsed to register its parts.
-/// Queries can materialize these files once per project. Each imported or
-/// exported library requires its own permission and registered entry point.
+/// SDK and exact package entries are parsed during import to register parts.
+/// A whole-package selection fixes the package root during import and discovers
+/// each library on first use. Imports and exports require their own permissions.
 final class ReferenceImportOptions {
   /// Creates an immutable allowlist. Library entries must be `dart:` or
   /// `package:` URIs. Use package names for whole-package entries.
@@ -107,7 +107,8 @@ final class ReferenceImportOptions {
   /// Exact permitted `package:` URIs, including each library's `.dart` path.
   final List<String> packageLibraries;
 
-  /// Packages whose Dart libraries are enumerated during import.
+  /// Packages whose libraries are resolved individually on first use.
+  /// An entry also listed in [packageLibraries] is bound during import.
   final List<String> packages;
 
   /// Explicit Dart SDK root directory, overriding automatic Dart/Flutter detection.
@@ -136,8 +137,7 @@ final class ReferenceImportOptions {
   ///
   /// SDK URIs require an exact entry. Package URIs match either an exact library
   /// entry or a permitted package name. File URIs and malformed paths are denied.
-  /// This check performs no I/O: true grants permission, but does not guarantee
-  /// that the library was available at import time.
+  /// This check performs no I/O. A permitted library may still be unavailable.
   bool allows(String value) {
     if (sdkLibraries.contains(value) || packageLibraries.contains(value)) {
       return true;

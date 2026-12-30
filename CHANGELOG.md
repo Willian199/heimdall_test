@@ -1,19 +1,26 @@
-## 0.13.0
+## 0.14.0
 
 ### Breaking changes
 
 - Exact `extend`, `implement` and `applyMixin` rules now check direct relationships by default. Set `resolution: TypeResolution.hierarchy` to follow ancestors after the declaration's required initial clause. Use `areAssignableTo` or `beAssignableTo` for compatibility through any relationship.
 - DSL type queries use `?` to require a nullable type and `!` to require a non-nullable type at each position, including generic arguments. An unmarked query accepts either.
 - Custom rules now use `HeimdallDeclaration.unit` for the parsed source, `HeimdallMember.owner` for the owning declaration and `project.resolveDirective(directive)` for directive targets. `project.validationFiles` exposes physical `HeimdallFile` snapshots.
-- Missing freeze identities now default to `FreezeIdentityFallback.ignoreLocation`. Set `onMissingIdentity: FreezeIdentityFallback.exactLocation` to keep position-based matching. Regenerate existing baselines.
 
 ### Changes and fixes
 
 - Resolve type hierarchies across files, including ancestors hidden by import filters and mixin `on` constraints. Each project shares permitted SDK and package sources through `externalPackages`. See [#13](https://github.com/Willian199/heimdall_test/issues/13).
 - Add `receiveParameterAssignableTo` for classes and files, `haveReturnTypeAssignableTo` for members, and member rules for `late` fields.
 - Detect dependencies in typed `for-in` loops, type literals and explicit named constructor calls. Distinguish constructors from method calls when filtering by arguments, and distinguish reads from writes in layer dependency checks.
-- Keep frozen findings stable across line shifts and documentation edits according to `ignoreComments`. Add `FreezeUpdateMode.pruneMissingFiles` and warn when missing files block default pruning. See [#31](https://github.com/Willian199/heimdall_test/issues/31) and [#32](https://github.com/Willian199/heimdall_test/issues/32).
-- Respect inverted selectors in `noFiles().that()...shouldNotExist()`. Improve `or`/`anyOf` diagnostics and descriptions of negated member rules. See [#33](https://github.com/Willian199/heimdall_test/issues/33).
+- Respect inverted selectors in `noFiles().that()...shouldNotExist()`.
+
+## 0.13.0
+
+- Fix [#31](https://github.com/Willian199/heimdall_test/issues/31): keep frozen findings stable across line shifts and documentation edits, respecting `ignoreComments`.
+- **Breaking change:** Missing freeze identities now default to `ignoreLocation`. Set `onMissingIdentity: FreezeIdentityFallback.exactLocation` to retain position-based fallback. Regenerate existing baselines.
+- Improve `or`/`anyOf` summaries and alternative details, preserving relative paths, owner context and regex flags.
+
+- Add `FreezeUpdateMode.pruneMissingFiles` for [#32](https://github.com/Willian199/heimdall_test/issues/32): treat the importer as the complete scope, remove resolved entries despite missing files, and refresh the saved scope. The default pruning policy is unchanged and now warns when cleanup is blocked.
+- Fix [#33](https://github.com/Willian199/heimdall_test/issues/33): include `not` in descriptions of prohibited member conditions, including calls, annotations, names, declared types, parameters and declaring classes. Rule reports and assertion headers now describe the prohibition correctly while preserving detailed findings.
 
 ## 0.12.1
 

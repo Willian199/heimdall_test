@@ -10,141 +10,200 @@ import 'package:heimdall_test/src/util/extension/parameters/class_member_extensi
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for parameter type-name suffix rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberReceiveParameterTypeNameEndingWithPredicateRules on MemberPredicateBuilder {
   /// Selects executable members that receive a parameter type name ending with [suffix].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder receiveParameterTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
-    return satisfy(_memberParameterTypeNameEndsWith(suffix, strictNullability: strictNullability));
+  MemberPredicateBuilder receiveParameterTypeNameEndingWith(
+    String suffix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(_memberParameterTypeNameEndsWith(suffix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `receiveParameterTypeNameEndingWith`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder notReceiveParameterTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
-    return satisfy(negativeMemberPredicate(_memberParameterTypeNameEndsWith(suffix, strictNullability: strictNullability)));
+  MemberPredicateBuilder notReceiveParameterTypeNameEndingWith(
+    String suffix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      negativeMemberPredicate(
+        _memberParameterTypeNameEndsWith(suffix, resolution: resolution, fromPackage: fromPackage),
+      ),
+    );
   }
 
   /// Selects executable members that receive a parameter type name ending with any value in [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder receiveParameterTypeNameEndingWithAnyOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  MemberPredicateBuilder receiveParameterTypeNameEndingWithAnyOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.anyOf(
-        valueList.map((value) => _memberParameterTypeNameEndsWith(value, strictNullability: strictNullability)),
-        description: 'receive any parameter type name ending with ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberParameterTypeNameEndsWith(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'receive any parameter type name ending with ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects executable members that receive parameter type names ending with every value in [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder receiveParameterTypeNameEndingWithAllOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  MemberPredicateBuilder receiveParameterTypeNameEndingWithAllOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.allOf(
-        valueList.map((value) => _memberParameterTypeNameEndsWith(value, strictNullability: strictNullability)),
-        description: 'receive all parameter type names ending with ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberParameterTypeNameEndsWith(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'receive all parameter type names ending with ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects executable members that receive no parameter type name ending with values in [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder receiveParameterTypeNameEndingWithNoneOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  MemberPredicateBuilder receiveParameterTypeNameEndingWithNoneOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.noneOf(
-        valueList.map((value) => _memberParameterTypeNameEndsWith(value, strictNullability: strictNullability)),
-        description: 'receive no parameter type names ending with ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberParameterTypeNameEndsWith(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'receive no parameter type names ending with ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
 /// Condition-side DSL for parameter type-name suffix rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires executable members to receive a parameter type name ending with [suffix].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
-    return satisfy(_memberShouldReceiveParameterTypeNameEndingWith(suffix, strictNullability: strictNullability));
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWith(
+    String suffix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      _memberShouldReceiveParameterTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage),
+    );
   }
 
   /// Requires members not to satisfy `receiveParameterTypeNameEndingWith`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> notReceiveParameterTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
-    return satisfy(_memberShouldReceiveParameterTypeNameEndingWith(suffix, strictNullability: strictNullability, prohibited: true));
+  HeimdallRule<HeimdallMember> notReceiveParameterTypeNameEndingWith(
+    String suffix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      _memberShouldReceiveParameterTypeNameEndingWith(
+        suffix,
+        prohibited: true,
+        resolution: resolution,
+        fromPackage: fromPackage,
+      ),
+    );
   }
 
   /// Requires executable members to receive a parameter type name ending with any value in [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithAnyOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithAnyOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.anyOf(
-        valueList.map((value) => _memberShouldReceiveParameterTypeNameEndingWith(value, strictNullability: strictNullability)),
-        description: 'receive any parameter type name ending with ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberShouldReceiveParameterTypeNameEndingWith(
+            value,
+            resolution: resolution,
+            fromPackage: fromPackage,
+          ),
+        ),
+        description: 'receive any parameter type name ending with ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires executable members to receive parameter type names ending with every value in [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithAllOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithAllOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.allOf(
-        valueList.map((value) => _memberShouldReceiveParameterTypeNameEndingWith(value, strictNullability: strictNullability)),
-        description: 'receive all parameter type names ending with ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberShouldReceiveParameterTypeNameEndingWith(
+            value,
+            resolution: resolution,
+            fromPackage: fromPackage,
+          ),
+        ),
+        description: 'receive all parameter type names ending with ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires executable members to receive no parameter type name ending with values in [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithNoneOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithNoneOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.noneOf(
-        valueList.map((value) => _memberShouldReceiveParameterTypeNameEndingWith(value, strictNullability: strictNullability)),
-        description: 'receive no parameter type names ending with ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberShouldReceiveParameterTypeNameEndingWith(
+            value,
+            resolution: resolution,
+            fromPackage: fromPackage,
+          ),
+        ),
+        description: 'receive no parameter type names ending with ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallMember> _memberParameterTypeNameEndsWith(String suffix, {bool strictNullability = false}) {
-  final expected = suffix.forTypeNameComparison(strictNullability: strictNullability);
+HeimdallPredicate<HeimdallMember> _memberParameterTypeNameEndsWith(
+  String suffix, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
+  final expected = suffix;
   return HeimdallPredicate(
-    'receive parameter type name ending with $suffix',
+    'receive parameter type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
       project,
-      (typeName) => typeName.forTypeNameComparison(strictNullability: strictNullability).endsWith(expected),
+      (typeName) => typeName.endsWith(expected),
       model: item,
+      resolution: resolution,
+      fromPackage: fromPackage,
     ),
   );
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameEndingWith(
   String suffix, {
-  required bool strictNullability,
+  TypeResolution? resolution,
+  String? fromPackage,
   bool prohibited = false,
-}) => memberPredicateCondition(_memberParameterTypeNameEndsWith(suffix, strictNullability: strictNullability), prohibited: prohibited);
+}) => memberPredicateCondition(
+  _memberParameterTypeNameEndsWith(suffix, resolution: resolution, fromPackage: fromPackage),
+  prohibited: prohibited,
+);

@@ -9,182 +9,224 @@ import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for field declared type-name rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberHaveDeclaredTypeNamePredicateRules on MemberPredicateBuilder {
   /// Selects fields whose declared type name equals [typeName].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder haveDeclaredFieldTypeName(String typeName, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeName(
+    String typeName, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberDeclaredTypeNamePredicate(
-        'have declared type name $typeName',
-        (actual) => actual.matchesTypeName(typeName, strictNullability: strictNullability),
+        'have declared type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+        (actual) => actual.matchesTypeName(typeName),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Selects members that do not satisfy `haveDeclaredFieldTypeName`.
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder notHaveDeclaredFieldTypeName(String typeName, {bool strictNullability = false}) {
+  MemberPredicateBuilder notHaveDeclaredFieldTypeName(
+    String typeName, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberDoesNotHaveDeclaredTypeNamePredicate(
-        'have declared type name $typeName',
-        (actual) => actual.matchesTypeName(typeName, strictNullability: strictNullability),
+        'have declared type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+        (actual) => actual.matchesTypeName(typeName),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Selects fields whose declared type name equals at least one value in [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameEqualToAnyOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameEqualToAnyOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.anyOf(
         valueList.map(
           (typeName) => memberDeclaredTypeNamePredicate(
-            'have declared type name $typeName',
-            (actual) => actual.matchesTypeName(typeName, strictNullability: strictNullability),
+            'have declared type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+            (actual) => actual.matchesTypeName(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have any declared type name ${valueList.join(', ')}',
+        description: 'have any declared type name ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects fields whose declared type name equals every value in [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameEqualToAllOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameEqualToAllOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.allOf(
         valueList.map(
           (typeName) => memberDeclaredTypeNamePredicate(
-            'have declared type name $typeName',
-            (actual) => actual.matchesTypeName(typeName, strictNullability: strictNullability),
+            'have declared type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+            (actual) => actual.matchesTypeName(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have all declared type names ${valueList.join(', ')}',
+        description: 'have all declared type names ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects fields whose declared type name equals none of [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameEqualToNoneOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameEqualToNoneOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.noneOf(
         valueList.map(
           (typeName) => memberDeclaredTypeNamePredicate(
-            'have declared type name $typeName',
-            (actual) => actual.matchesTypeName(typeName, strictNullability: strictNullability),
+            'have declared type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+            (actual) => actual.matchesTypeName(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have no declared type names ${valueList.join(', ')}',
+        description: 'have no declared type names ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
 /// Condition-side DSL for field declared type-name rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name equal to [typeName].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeName(String typeName, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeName(
+    String typeName, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberDeclaredTypeNameCondition(
-        'have declared type name $typeName',
-        (actual) => actual.matchesTypeName(typeName, strictNullability: strictNullability),
+        'have declared type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+        (actual) => actual.matchesTypeName(typeName),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Requires members not to satisfy `haveDeclaredFieldTypeName`.
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeName(String typeName, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeName(
+    String typeName, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberMustNotHaveDeclaredTypeNameCondition(
-        'have declared type name $typeName',
-        (actual) => actual.matchesTypeName(typeName, strictNullability: strictNullability),
+        'have declared type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+        (actual) => actual.matchesTypeName(typeName),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Requires fields to have a declared type name equal to at least one value in [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToAnyOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToAnyOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(
           (typeName) => memberDeclaredTypeNameCondition(
-            'have declared type name $typeName',
-            (actual) => actual.matchesTypeName(typeName, strictNullability: strictNullability),
+            'have declared type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+            (actual) => actual.matchesTypeName(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have any declared type name ${valueList.join(', ')}',
+        description: 'have any declared type name ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires fields to have a declared type name equal to every value in [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToAllOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToAllOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(
           (typeName) => memberDeclaredTypeNameCondition(
-            'have declared type name $typeName',
-            (actual) => actual.matchesTypeName(typeName, strictNullability: strictNullability),
+            'have declared type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+            (actual) => actual.matchesTypeName(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have all declared type names ${valueList.join(', ')}',
+        description: 'have all declared type names ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires fields to have a declared type name equal to none of [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToNoneOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToNoneOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(
           (typeName) => memberDeclaredTypeNameCondition(
-            'have declared type name $typeName',
-            (actual) => actual.matchesTypeName(typeName, strictNullability: strictNullability),
+            'have declared type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+            (actual) => actual.matchesTypeName(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have no declared type names ${valueList.join(', ')}',
+        description: 'have no declared type names ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }

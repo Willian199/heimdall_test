@@ -24,6 +24,17 @@ final class SourceLibraryCollector {
     return List.unmodifiable(parts);
   }
 
+  /// Groups the canonical part associations once for all local libraries.
+  Map<HeimdallSourceFile, List<HeimdallSourceFile>> collectOwners(List<HeimdallSourceFile> files) {
+    final owners = <HeimdallSourceFile, List<HeimdallSourceFile>>{};
+    for (final owner in files) {
+      for (final part in owner.partUnits) {
+        (owners[part] ??= []).add(owner);
+      }
+    }
+    return Map.unmodifiable({for (final entry in owners.entries) entry.key: List<HeimdallSourceFile>.unmodifiable(entry.value)});
+  }
+
   /// Collects library units and written dependencies in one lazy operation.
   SourceLibraryMetadata collectLibrary(HeimdallSourceFile source, HeimdallProject project) {
     final units = <HeimdallSourceFile>{source};
@@ -31,11 +42,7 @@ final class SourceLibraryCollector {
     final isPart = source.partOfDirectives.isNotEmpty;
 
     if (isPart) {
-      for (final owner in project.files) {
-        if (!owner.partUnits.contains(source)) {
-          continue;
-        }
-
+      for (final owner in project.partOwners[source] ?? const <HeimdallSourceFile>[]) {
         units
           ..add(owner)
           ..addAll(owner.partUnits);

@@ -9,192 +9,204 @@ import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for field declared type-name suffix rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberHaveDeclaredTypeNameEndingWithPredicateRules on MemberPredicateBuilder {
   /// Selects fields whose declared type name ends with [suffix].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWith(
+    String suffix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberDeclaredTypeNamePredicate(
-        'have declared type name ending with $suffix',
-        (typeName) => typeName
-            .forTypeNameComparison(strictNullability: strictNullability)
-            .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+        'have declared type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+        (typeName) => typeName.endsWith(suffix),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Selects members that do not satisfy `haveDeclaredFieldTypeNameEndingWith`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder notHaveDeclaredFieldTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
+  MemberPredicateBuilder notHaveDeclaredFieldTypeNameEndingWith(
+    String suffix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberDoesNotHaveDeclaredTypeNamePredicate(
-        'have declared type name ending with $suffix',
-        (typeName) => typeName
-            .forTypeNameComparison(strictNullability: strictNullability)
-            .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+        'have declared type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+        (typeName) => typeName.endsWith(suffix),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Selects fields whose declared type name ends with any value in [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWithAnyOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWithAnyOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.anyOf(
         valueList.map(
           (suffix) => memberDeclaredTypeNamePredicate(
-            'have declared type name ending with $suffix',
-            (typeName) => typeName
-                .forTypeNameComparison(strictNullability: strictNullability)
-                .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => typeName.endsWith(suffix),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name ending with any of ${valueList.join(', ')}',
+        description: 'have declared type name ending with any of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects fields whose declared type name ends with every value in [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWithAllOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWithAllOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.allOf(
         valueList.map(
           (suffix) => memberDeclaredTypeNamePredicate(
-            'have declared type name ending with $suffix',
-            (typeName) => typeName
-                .forTypeNameComparison(strictNullability: strictNullability)
-                .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => typeName.endsWith(suffix),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name ending with all of ${valueList.join(', ')}',
+        description: 'have declared type name ending with all of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects fields whose declared type name ends with none of [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWithNoneOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWithNoneOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.noneOf(
         valueList.map(
           (suffix) => memberDeclaredTypeNamePredicate(
-            'have declared type name ending with $suffix',
-            (typeName) => typeName
-                .forTypeNameComparison(strictNullability: strictNullability)
-                .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => typeName.endsWith(suffix),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name ending with none of ${valueList.join(', ')}',
+        description: 'have declared type name ending with none of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
 /// Condition-side DSL for field declared type-name suffix rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name ending with [suffix].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWith(
+    String suffix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberDeclaredTypeNameCondition(
-        'have declared type name ending with $suffix',
-        (typeName) => typeName
-            .forTypeNameComparison(strictNullability: strictNullability)
-            .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+        'have declared type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+        (typeName) => typeName.endsWith(suffix),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Requires members not to satisfy `haveDeclaredFieldTypeNameEndingWith`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameEndingWith(String suffix, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameEndingWith(
+    String suffix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberMustNotHaveDeclaredTypeNameCondition(
-        'have declared type name ending with $suffix',
-        (typeName) => typeName
-            .forTypeNameComparison(strictNullability: strictNullability)
-            .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+        'have declared type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+        (typeName) => typeName.endsWith(suffix),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Requires fields to have a declared type name ending with any value in [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithAnyOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithAnyOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(
           (suffix) => memberDeclaredTypeNameCondition(
-            'have declared type name ending with $suffix',
-            (typeName) => typeName
-                .forTypeNameComparison(strictNullability: strictNullability)
-                .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => typeName.endsWith(suffix),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name ending with any of ${valueList.join(', ')}',
+        description: 'have declared type name ending with any of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires fields to have a declared type name ending with every value in [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithAllOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithAllOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(
           (suffix) => memberDeclaredTypeNameCondition(
-            'have declared type name ending with $suffix',
-            (typeName) => typeName
-                .forTypeNameComparison(strictNullability: strictNullability)
-                .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => typeName.endsWith(suffix),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name ending with all of ${valueList.join(', ')}',
+        description: 'have declared type name ending with all of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires fields to have a declared type name ending with none of [suffixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithNoneOf(Iterable<String> suffixes, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithNoneOf(
+    Iterable<String> suffixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(
           (suffix) => memberDeclaredTypeNameCondition(
-            'have declared type name ending with $suffix',
-            (typeName) => typeName
-                .forTypeNameComparison(strictNullability: strictNullability)
-                .endsWith(suffix.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => typeName.endsWith(suffix),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name ending with none of ${valueList.join(', ')}',
+        description: 'have declared type name ending with none of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }

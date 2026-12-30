@@ -24,11 +24,20 @@ class Left implements Root<String> {}
 
 class Right implements Root<int> {}
 
+class Intermediate<T> extends Root<T> {}
+
+class RouteA extends Intermediate<String> {}
+
+class RouteB extends Intermediate<int> {}
+
+class Divergent implements RouteA, RouteB {}
+
 class CyclicValues {
   Failed failure;
   Alias<int> alias;
   Alternative alternative;
   Diamond diamond;
+  Divergent divergent;
   RecursiveRecord<int> record;
 }
 

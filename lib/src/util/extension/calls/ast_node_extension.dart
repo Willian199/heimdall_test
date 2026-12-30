@@ -1,6 +1,9 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/analysis/type_name_query.dart';
+import 'package:heimdall_test/src/util/analysis/type_relations.dart';
 import 'package:heimdall_test/src/util/extension/expression_extension.dart';
 import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
+import 'package:heimdall_test/src/util/type_use.dart';
 
 /// Call queries for [AstNode] nodes.
 extension AstNodeCallsExtension on AstNode {
@@ -11,6 +14,8 @@ extension AstNodeCallsExtension on AstNode {
     HeimdallProject project,
     HeimdallDeclaration owner, {
     Set<String>? found,
+    TypeResolution? resolution,
+    String? fromPackage,
   }) {
     final node = this;
     final String name;
@@ -36,23 +41,38 @@ extension AstNodeCallsExtension on AstNode {
       default:
         return null;
     }
-    if (reference == null ||
-        reference != targetType && !reference.endsWith('.$targetType') ||
-        node.hasValueReceiver(reference, project, owner: owner)) {
+    if (reference == null) {
+      return null;
+    }
+    final written = reference == targetType || reference.endsWith('.$targetType');
+    if (resolution == TypeResolution.textual) {
+      return written ? name : null;
+    }
+    if (resolution == null && !written || node.hasValueReceiver(reference, project, owner: owner)) {
       return null;
     }
 
-    final result = owner.node.resolveCallType(project, reference);
-    if (result.ambiguous) {
-      return null;
-    }
-    final type = result.model;
-    if (type == null) {
-      return reference == targetType ? name : null;
+    final HeimdallDeclaration? type;
+    if (resolution != null) {
+      final receiver = TypeUse(name: reference, source: owner.node);
+      final resolved = TypeRelations.resolveRelationshipType(receiver, project);
+      type = resolved?.reference?.model;
+      final query = TypeNameQuery(project, resolution, fromPackage, includeTypeArguments: false);
+      if (type == null || !query.names(receiver, resolved: resolved).contains(targetType)) {
+        return null;
+      }
+    } else {
+      final result = owner.node.resolveCallType(project, reference);
+      type = result.model;
+      if (result.ambiguous || fromPackage != null && type?.unit.package.name != fromPackage) {
+        return null;
+      }
+      if (type == null) {
+        return reference == targetType ? name : null;
+      }
     }
 
-    if (node is MethodInvocation &&
-        !type.methods.any((method) => method.name.lexeme == name && method.isStatic && !method.isGetter && !method.isSetter)) {
+    if (!type.methods.any((method) => method.name.lexeme == name && method.isStatic && !method.isGetter && !method.isSetter)) {
       return null;
     }
     return type.writtenConstructorNames.contains(name) ? null : name;

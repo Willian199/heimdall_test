@@ -1,6 +1,7 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/analysis/function_type_syntax.dart';
 import 'package:heimdall_test/src/util/analysis/static_type_evaluation.dart';
+import 'package:heimdall_test/src/util/type_assignability.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
 
 /// Creates an independent evaluation for each static type query.
@@ -21,8 +22,8 @@ final class StaticTypeResolver {
   TypeUse? annotation(Annotation annotation, CompilationUnitMember source) => StaticTypeEvaluation(project).annotation(annotation, source);
 
   /// Formats a type name for the textual DSL without allocating an evaluation.
-  String? name(TypeUse? type) {
-    if (type == null) {
+  String? name(TypeUse? type, {String? fromPackage}) {
+    if (type == null || fromPackage != null && !TypeAssignability.isFromPackage(type, project, fromPackage)) {
       return null;
     }
 

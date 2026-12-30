@@ -189,10 +189,7 @@ Choose the entry point for the kind of item or dependency policy you want to che
 
 ## Type compatibility
 
-Use `beAssignableTo('BlocBase<int>')` to accept any compatible class through
-`extends`, `implements` or `with`. External declarations require permission
-through `ReferenceImportOptions(packages: ['bloc'])`. The importer follows each
-parent in its own library, including ancestors hidden from the consumer.
+Use `beAssignableTo('BlocBase<int>')` to accept any compatible class through `extends`, `implements` or `with`. External declarations require permission through `ReferenceImportOptions(packages: ['bloc'])`. The importer follows each parent in its own library, including ancestors hidden from the consumer.
 
 | Scope | Compatibility check |
 | --- | --- |
@@ -202,14 +199,51 @@ parent in its own library, including ancestors hidden from the consumer.
 | Fields | `haveDeclaredFieldTypeAssignableTo` |
 | Methods and getters | `haveReturnTypeAssignableTo` |
 
-For signature checks, set `allowDynamicDowncast: false` to require static
-compatibility. Use `receiveParameterTypeName`, `haveDeclaredFieldTypeName` and
-`haveReturnType` to match names.
+Use `fromPackage` to distinguish types with the same name. For example,
+this rule selects classes compatible with the `BlocBase` declared by `bloc`,
+including classes that inherit it through a local superclass.
 
-Use `extend('BlocBase', resolution: TypeResolution.hierarchy)` to require an
-explicit `extends` on the selected class. From its superclass onward, the
-path can include interfaces and mixins. The same initial-clause rule applies
-to `implement` and `applyMixin`. The default mode checks direct relationships.
+```dart
+final project = HeimdallFileImporter(
+  referenceOptions: ReferenceImportOptions(packages: ['bloc']),
+).importPath();
+
+Heimdall.classes()
+    .that()
+    .areAssignableTo('BlocBase', fromPackage: 'bloc')
+    .should()
+    .resideInPath('blocs/**')
+    .check(project)
+    .assertNoFindings();
+```
+
+The filter applies to the outer target type. For `BlocBase<int>`, only `BlocBase` must come from `bloc`. Aliases and reexports can come from other packages. The filter keeps the normal visibility and reference permissions. An unresolved type or an SDK type cannot satisfy a package filter.
+
+Both sides of the DSL accept the filter, including negative, grouped and name pattern variants. It also applies to type names in signatures, annotations, extension receivers, type references, dependencies by type name, constructors and static calls. With a package filter, a spelling alone is insufficient. `TypeResolution.textual` rejects `fromPackage`.
+
+Every rule that accepts `fromPackage` also accepts `resolution`.
+
+| Mode | What the rule checks |
+| --- | --- |
+| `TypeResolution.direct` | The resolved type, expanding aliases. Class and member-owner assignability also check immediate parents. |
+| `TypeResolution.hierarchy` | The resolved type and its ancestors, with generic arguments substituted along the way. |
+| `TypeResolution.textual` | Only names written in the source, without inference or lookup. A match can include an unresolved name. |
+
+Assignability defaults to `hierarchy`. If `CounterCubit` extends `Cubit<int>` and `Cubit` extends `BlocBase`, `areAssignableTo('BlocBase')` matches `CounterCubit`. Adding `resolution: TypeResolution.direct` excludes it. Name rules keep their existing spelling and inference behavior when you omit `resolution`.
+
+For signature checks, set `allowDynamicDowncast: false` to require static compatibility. Use `receiveParameterTypeName`, `haveDeclaredFieldTypeName` and `haveReturnType` to match names. Use `extend('BlocBase', resolution: TypeResolution.hierarchy)` to require an explicit `extends` on the selected class. From its superclass onward, the path can include interfaces and mixins. The same initial-clause rule applies to `implement` and `applyMixin`. The default mode checks direct relationships.
+
+### Nullability in type queries
+
+Exact type queries check each position independently. An unmarked name accepts either nullability, `?` requires a nullable type and `!` requires a non-nullable type.
+
+| Query | Matches |
+| --- | --- |
+| `haveReturnType('String')` | Both `String` and `String?` |
+| `haveReturnType('String!')` | Only `String` |
+| `haveReturnType('List<String!>?')` | A nullable list of non-nullable strings |
+
+Prefix, suffix and regular expression rules see the type name with its nullable suffixes intact. Use `haveReturnTypeNameEndingWith('Cubit?')` for a literal suffix or `haveReturnTypeNameMatching(RegExp(r'Cubit\??$'))` to accept both endings.
 
 ## Predicates
 

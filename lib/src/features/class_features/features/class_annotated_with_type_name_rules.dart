@@ -1,123 +1,201 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/extension/annotation_extension.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for exact class annotation rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassAnnotatedWithPredicateRules on ClassPredicateBuilder {
   /// Selects declarations annotated with [annotation].
-  ClassPredicateBuilder areAnnotatedWith(String annotation, {bool strictNullability = false}) {
-    return satisfy(_classAnnotatedWith(annotation, strictNullability: strictNullability));
+  ClassPredicateBuilder areAnnotatedWith(String annotation, {TypeResolution? resolution, String? fromPackage}) {
+    return satisfy(_classAnnotatedWith(annotation, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects declarations not annotated with [annotation].
-  ClassPredicateBuilder areNotAnnotatedWith(String annotation, {bool strictNullability = false}) {
+  ClassPredicateBuilder areNotAnnotatedWith(String annotation, {TypeResolution? resolution, String? fromPackage}) {
     return satisfy(
       HeimdallPredicate(
-        'are not annotated with $annotation',
+        'are not annotated with $annotation'.withPackageOrigin(fromPackage, resolution: resolution),
         (item, project) => !item.annotationNodes.any(
-          (node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.node),
+          (node) => node.hasTypeName(
+            annotation,
+            project: project,
+            source: item.node,
+            resolution: resolution,
+            fromPackage: fromPackage,
+          ),
         ),
       ),
     );
   }
 
   /// Selects declarations annotated with at least one annotation in [annotations].
-  ClassPredicateBuilder areAnnotatedWithAnyOf(Iterable<String> annotations, {bool strictNullability = false}) {
+  ClassPredicateBuilder areAnnotatedWithAnyOf(
+    Iterable<String> annotations, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallPredicate.anyOf(
-        annotationList.map((value) => _classAnnotatedWith(value, strictNullability: strictNullability)),
-        description: 'are annotated with any of ${annotationList.join(', ')}',
+        annotationList.map(
+          (value) => _classAnnotatedWith(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'are annotated with any of ${annotationList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects declarations annotated with every annotation in [annotations].
-  ClassPredicateBuilder areAnnotatedWithAllOf(Iterable<String> annotations, {bool strictNullability = false}) {
+  ClassPredicateBuilder areAnnotatedWithAllOf(
+    Iterable<String> annotations, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallPredicate.allOf(
-        annotationList.map((value) => _classAnnotatedWith(value, strictNullability: strictNullability)),
-        description: 'are annotated with all of ${annotationList.join(', ')}',
+        annotationList.map(
+          (value) => _classAnnotatedWith(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'are annotated with all of ${annotationList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects declarations annotated with none of [annotations].
-  ClassPredicateBuilder areAnnotatedWithNoneOf(Iterable<String> annotations, {bool strictNullability = false}) {
+  ClassPredicateBuilder areAnnotatedWithNoneOf(
+    Iterable<String> annotations, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallPredicate.noneOf(
-        annotationList.map((value) => _classAnnotatedWith(value, strictNullability: strictNullability)),
-        description: 'are annotated with none of ${annotationList.join(', ')}',
+        annotationList.map(
+          (value) => _classAnnotatedWith(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'are annotated with none of ${annotationList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
 /// Condition-side DSL for exact class annotation rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with [annotation].
-  HeimdallRule<HeimdallDeclaration> beAnnotatedWith(String annotation, {bool strictNullability = false}) {
-    return satisfy(_classShouldBeAnnotatedWith(annotation, strictNullability: strictNullability));
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWith(
+    String annotation, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(_classShouldBeAnnotatedWith(annotation, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires matching classes to not be annotated with [annotation].
-  HeimdallRule<HeimdallDeclaration> notBeAnnotatedWith(String annotation, {bool strictNullability = false}) {
-    return satisfy(_classShouldNotBeAnnotatedWith(annotation, strictNullability: strictNullability));
+  HeimdallRule<HeimdallDeclaration> notBeAnnotatedWith(
+    String annotation, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      _classShouldNotBeAnnotatedWith(annotation, resolution: resolution, fromPackage: fromPackage),
+    );
   }
 
   /// Requires matching classes to be annotated with at least one annotation in [annotations].
-  HeimdallRule<HeimdallDeclaration> beAnnotatedWithAnyOf(Iterable<String> annotations, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithAnyOf(
+    Iterable<String> annotations, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallCondition.anyOf(
-        annotationList.map((value) => _classShouldBeAnnotatedWith(value, strictNullability: strictNullability)),
-        description: 'be annotated with any of ${annotationList.join(', ')}',
+        annotationList.map(
+          (value) => _classShouldBeAnnotatedWith(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'be annotated with any of ${annotationList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires matching classes to be annotated with every annotation in [annotations].
-  HeimdallRule<HeimdallDeclaration> beAnnotatedWithAllOf(Iterable<String> annotations, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithAllOf(
+    Iterable<String> annotations, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallCondition.allOf(
-        annotationList.map((value) => _classShouldBeAnnotatedWith(value, strictNullability: strictNullability)),
-        description: 'be annotated with all of ${annotationList.join(', ')}',
+        annotationList.map(
+          (value) => _classShouldBeAnnotatedWith(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'be annotated with all of ${annotationList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires matching classes to be annotated with none of [annotations].
-  HeimdallRule<HeimdallDeclaration> beAnnotatedWithNoneOf(Iterable<String> annotations, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithNoneOf(
+    Iterable<String> annotations, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final annotationList = annotations.toNonEmptyList('annotations');
     return satisfy(
       HeimdallCondition.noneOf(
-        annotationList.map((value) => _classShouldBeAnnotatedWith(value, strictNullability: strictNullability)),
-        description: 'be annotated with none of ${annotationList.join(', ')}',
+        annotationList.map(
+          (value) => _classShouldBeAnnotatedWith(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'be annotated with none of ${annotationList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWith(String annotation, {bool strictNullability = false}) {
+HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWith(
+  String annotation, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'are annotated with $annotation',
-    (item, project) =>
-        item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.node)),
+    'are annotated with $annotation'.withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) => item.annotationNodes.any(
+      (node) => node.hasTypeName(
+        annotation,
+        project: project,
+        source: item.node,
+        resolution: resolution,
+        fromPackage: fromPackage,
+      ),
+    ),
   );
 }
 
-HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWith(String annotation, {bool strictNullability = false}) {
-  return HeimdallCondition('be annotated with $annotation', (item, project) {
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWith(
+  String annotation, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
+  return HeimdallCondition('be annotated with $annotation'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
     final findings =
-        item.annotationNodes.any((node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.node))
+        item.annotationNodes.any(
+          (node) => node.hasTypeName(
+            annotation,
+            project: project,
+            source: item.node,
+            resolution: resolution,
+            fromPackage: fromPackage,
+          ),
+        )
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.sourcePath,
               line: item.line,
-              message: '${item.name} is not annotated with $annotation',
+              message: '${item.name} is not annotated with $annotation'.withPackageOrigin(fromPackage, resolution: resolution),
             ),
           ];
 
@@ -129,10 +207,22 @@ HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWith(String annota
   });
 }
 
-HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWith(String annotation, {bool strictNullability = false}) {
-  return HeimdallCondition('not be annotated with $annotation', (item, project) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWith(
+  String annotation, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
+  return HeimdallCondition('not be annotated with $annotation'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
     final findings = item.annotationNodes
-        .where((node) => node.hasTypeName(annotation, strictNullability: strictNullability, project: project, source: item.node))
+        .where(
+          (node) => node.hasTypeName(
+            annotation,
+            project: project,
+            source: item.node,
+            resolution: resolution,
+            fromPackage: fromPackage,
+          ),
+        )
         .map(
           (match) {
             final location = item.sourceLocationAt(match.offset);
@@ -140,7 +230,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWith(String ann
               filePath: item.sourcePath,
               line: location.line,
               column: location.column,
-              message: '${item.name} is annotated with prohibited annotation $annotation',
+              message: '${item.name} is annotated with prohibited annotation $annotation'.withPackageOrigin(fromPackage, resolution: resolution),
             );
           },
         )

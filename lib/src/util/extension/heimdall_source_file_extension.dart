@@ -52,12 +52,10 @@ extension HeimdallSourceFileQueries on HeimdallSourceFile {
       return null;
     }
 
-    final types = [
-      for (final unit in libraryUnits)
-        for (final declaration in unit.members)
-          if ((declaration.isTypeDeclaration || declaration.node is TypeAlias) && declaration.name == name) declaration,
-    ];
-    return types.isEmpty ? null : List.unmodifiable(types);
+    if (libraryUnits.length == 1) {
+      return declaredTypesByName[name];
+    }
+    return List.unmodifiable([for (final unit in libraryUnits) ...?unit.declaredTypesByName[name]]);
   }
 
   /// Whether this local library declares a type or alias with this written name.

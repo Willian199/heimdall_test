@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/mapper/processor/project_directive_collector.dart';
+import 'package:heimdall_test/src/mapper/processor/source_library_collector.dart';
 import 'package:heimdall_test/src/util/analysis/language_types.dart';
 import 'package:meta/meta.dart';
 
@@ -70,6 +71,10 @@ final class HeimdallProject {
   /// Access creates the aggregate list, not a new parse. Each entry is the same
   /// model linked from its physical file's `compilationUnit`.
   late final List<HeimdallSourceFile> files = List.unmodifiable(validationFiles.map((file) => file.compilationUnit));
+
+  /// Reverse ownership of local parts in the original project order.
+  @internal
+  late final Map<HeimdallSourceFile, List<HeimdallSourceFile>> partOwners = const SourceLibraryCollector().collectOwners(files);
 
   /// Primary package followed by the distinct nested package instances discovered.
   ///

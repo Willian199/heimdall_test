@@ -20,7 +20,7 @@ abstract final class _RegexPatterns {
   static final toUpper = RegExp('toUpper');
   static final helper = RegExp('Helper');
   static final tracked = RegExp('Tracked');
-  static final endsWithCubit = RegExp(r'Cubit$');
+  static final endsWithCubit = RegExp(r'Cubit\??$');
   static final missingType = RegExp('Missing');
   static final child = RegExp('Child');
   static final parent = RegExp('Parent');
@@ -570,7 +570,7 @@ void main() {
           .and()
           .haveDeclaredFieldTypeNameEqualToAnyOf(['ChildCubit', 'ViewCubit'])
           .and()
-          .haveDeclaredFieldTypeNameEndingWith('Cubit')
+          .haveDeclaredFieldTypeNameEndingWithAnyOf(['Cubit', 'Cubit?'])
           .and()
           .haveDeclaredFieldTypeNameStartingWithAnyOf(['Child', 'View'])
           .and()

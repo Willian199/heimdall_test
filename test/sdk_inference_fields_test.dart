@@ -18,22 +18,22 @@ void main() {
     ('shadowed', 'Object?', _type<Object?>(), _typeOfShadow((f) => f.shadowed)),
     ('absentLeft', 'int?', _type<int?>(), _fieldType((f) => f.absentLeft)),
     ('absentRight', 'int?', _type<int?>(), _fieldType((f) => f.absentRight)),
-    ('throwing', 'int', _type<int>(), _fieldType((f) => f.throwing)),
-    ('normalMap', 'Map<String, int>', _type<Map<String, int>>(), _fieldType((f) => f.normalMap)),
-    ('conditionalMap', 'Map<String, int>', _type<Map<String, int>>(), _fieldType((f) => f.conditionalMap)),
-    ('loopMap', 'Map<String, int>', _type<Map<String, int>>(), _fieldType((f) => f.loopMap)),
-    ('spreadMap', 'Map<String, int>', _type<Map<String, int>>(), _fieldType((f) => f.spreadMap)),
-    ('mixedMap', 'Map<String, int>', _type<Map<String, int>>(), _fieldType((f) => f.mixedMap)),
+    ('throwing', 'int!', _type<int>(), _fieldType((f) => f.throwing)),
+    ('normalMap', 'Map<String!, int!>!', _type<Map<String, int>>(), _fieldType((f) => f.normalMap)),
+    ('conditionalMap', 'Map<String!, int!>!', _type<Map<String, int>>(), _fieldType((f) => f.conditionalMap)),
+    ('loopMap', 'Map<String!, int!>!', _type<Map<String, int>>(), _fieldType((f) => f.loopMap)),
+    ('spreadMap', 'Map<String!, int!>!', _type<Map<String, int>>(), _fieldType((f) => f.spreadMap)),
+    ('mixedMap', 'Map<String!, int!>!', _type<Map<String, int>>(), _fieldType((f) => f.mixedMap)),
     ('staticIndex', 'int?', _type<int?>(), _fieldType((f) => f.staticIndex)),
-    ('staticFirst', 'int', _type<int>(), _fieldType((f) => f.staticFirst)),
-    ('staticFuture', 'int', _type<int>(), _fieldType((f) => f.staticFuture)),
-    ('syncFor', 'int', _type<int>(), _fieldType((f) => f.syncFor)),
-    ('asyncFor', 'Future<String>', _type<Future<String>>(), _fieldType((f) => f.asyncFor)),
-    ('directFuture', 'int', _type<int>(), _fieldType((f) => f.directFuture)),
+    ('staticFirst', 'int!', _type<int>(), _fieldType((f) => f.staticFirst)),
+    ('staticFuture', 'int!', _type<int>(), _fieldType((f) => f.staticFuture)),
+    ('syncFor', 'int!', _type<int>(), _fieldType((f) => f.syncFor)),
+    ('asyncFor', 'Future<String!>!', _type<Future<String>>(), _fieldType((f) => f.asyncFor)),
+    ('directFuture', 'int!', _type<int>(), _fieldType((f) => f.directFuture)),
   ]) {
     test('$name retains $expected', () {
       expect(actual, expectedType);
-      final report = Heimdall.fields().that().haveName(name).should().haveDeclaredFieldTypeName(expected, strictNullability: true).check(project);
+      final report = Heimdall.fields().that().haveName(name).should().haveDeclaredFieldTypeName(expected).check(project);
       expect(report.checkedCount, 1);
       report.assertNoFindings();
     });

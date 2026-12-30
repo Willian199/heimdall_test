@@ -1,36 +1,78 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 typedef _ParameterQuery = Iterable<FormalParameter> Function(Iterable<HeimdallDeclaration>, HeimdallProject);
 
-_ParameterQuery _named(String typeName, bool strictNullability) =>
-    (declarations, project) =>
-        ParameterTypeProcessor.matchingDeclarationParameters(declarations, typeName, project, strictNullability: strictNullability);
+_ParameterQuery _named(String typeName, TypeResolution? resolution, String? fromPackage) =>
+    (declarations, project) => ParameterTypeProcessor.matchingDeclarationParameters(
+      declarations,
+      typeName,
+      project,
+      resolution: resolution,
+      fromPackage: fromPackage,
+    );
 
-_ParameterQuery _assignable(String typeName, bool allowDynamicDowncast) =>
-    (declarations, project) =>
-        ParameterTypeProcessor.matchingAssignableParameters(declarations, typeName, project, allowDynamicDowncast: allowDynamicDowncast);
+_ParameterQuery _assignable(String typeName, bool allowDynamicDowncast, TypeResolution resolution, String? fromPackage) =>
+    (declarations, project) => ParameterTypeProcessor.matchingAssignableParameters(
+      declarations,
+      typeName,
+      project,
+      resolution: resolution,
+      fromPackage: fromPackage,
+      allowDynamicDowncast: allowDynamicDowncast,
+    );
 
 /// Shared parameter name predicate for files and declarations.
-HeimdallPredicate<T> parameterTypeNamePredicate<T extends Object>(String typeName, {required bool strictNullability, bool prohibited = false}) =>
-    _predicate('type name $typeName', _named(typeName, strictNullability), prohibited);
+HeimdallPredicate<T> parameterTypeNamePredicate<T extends Object>(
+  String typeName, {
+  TypeResolution? resolution,
+  String? fromPackage,
+  bool prohibited = false,
+}) => _predicate(
+  'type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+  _named(typeName, resolution, fromPackage),
+  prohibited,
+);
 
 /// Shared parameter name condition for files and declarations.
-HeimdallCondition<T> parameterTypeNameCondition<T extends Object>(String typeName, {required bool strictNullability, bool prohibited = false}) =>
-    _condition('type name $typeName', 'type $typeName', _named(typeName, strictNullability), prohibited);
+HeimdallCondition<T> parameterTypeNameCondition<T extends Object>(
+  String typeName, {
+  TypeResolution? resolution,
+  String? fromPackage,
+  bool prohibited = false,
+}) => _condition(
+  'type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+  'type $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+  _named(typeName, resolution, fromPackage),
+  prohibited,
+);
 
 /// Tests parameter compatibility using the declaration's library scope.
 HeimdallPredicate<T> parameterAssignableToPredicate<T extends Object>(
   String typeName, {
   required bool allowDynamicDowncast,
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
   bool prohibited = false,
-}) => _predicate('assignable to $typeName', _assignable(typeName, allowDynamicDowncast), prohibited);
+}) => _predicate(
+  'assignable to $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+  _assignable(typeName, allowDynamicDowncast, resolution, fromPackage),
+  prohibited,
+);
 
 /// Reports compatible parameters at their original source locations.
 HeimdallCondition<T> parameterAssignableToCondition<T extends Object>(
   String typeName, {
   required bool allowDynamicDowncast,
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
   bool prohibited = false,
-}) => _condition('assignable to $typeName', 'assignable to $typeName', _assignable(typeName, allowDynamicDowncast), prohibited);
+}) => _condition(
+  'assignable to $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+  'assignable to $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+  _assignable(typeName, allowDynamicDowncast, resolution, fromPackage),
+  prohibited,
+);
 
 HeimdallPredicate<T> _predicate<T extends Object>(String description, _ParameterQuery query, bool prohibited) {
   return HeimdallPredicate('${prohibited ? 'not ' : ''}receive parameter $description', (subject, project) {

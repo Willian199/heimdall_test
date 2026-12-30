@@ -25,7 +25,7 @@ extension CompilationUnitMemberLookupExtension on CompilationUnitMember {
       final current = candidates.single;
       final target = _CompilationUnitMemberExtensionSyntax._typeAliasTargetName(current.declaration);
       if (target == null) {
-        return (model: current.declaration is TypeAlias ? null : current.model, ambiguous: false);
+        return (model: current.declaration is TypeAlias && current.declaration is! ClassTypeAlias ? null : current.model, ambiguous: false);
       }
       if (!visited.add(current)) {
         return (model: null, ambiguous: true);

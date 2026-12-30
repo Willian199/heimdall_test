@@ -3,11 +3,13 @@
 ### Breaking changes
 
 - Exact `extend`, `implement` and `applyMixin` rules now check direct relationships by default. Set `resolution: TypeResolution.hierarchy` to follow ancestors after the declaration's required initial clause. Use `areAssignableTo` or `beAssignableTo` for compatibility through any relationship.
-- DSL type queries use `?` to require a nullable type and `!` to require a non-nullable type at each position, including generic arguments. An unmarked query accepts either.
+- Exact type queries replace `strictNullability` with per-position markers, including in generic arguments. Use `?` for nullable, `!` for non-nullable or omit the marker to accept either. Prefix, suffix and regular expression rules now see the original nullable suffixes.
 - Custom rules now use `HeimdallDeclaration.unit` for the parsed source, `HeimdallMember.owner` for the owning declaration and `project.resolveDirective(directive)` for directive targets. `project.validationFiles` exposes physical `HeimdallFile` snapshots.
 
 ### Changes and fixes
 
+- Support `TypeResolution.direct`, `hierarchy` and `textual` on every rule that accepts `fromPackage`. Assignability still defaults to `hierarchy`. Textual matching rejects package filters.
+- Add `fromPackage` to assignability, type names, annotations, signatures, extension receivers, references, dependencies by type name, constructor calls and static calls. Package filters use the resolved declaration and respect reference permissions.
 - Resolve type hierarchies across files, including ancestors hidden by import filters and mixin `on` constraints. Each project shares permitted SDK and package sources through `externalPackages`. See [#13](https://github.com/Willian199/heimdall_test/issues/13).
 - Add `receiveParameterAssignableTo` for classes and files, `haveReturnTypeAssignableTo` for members, and member rules for `late` fields.
 - Detect dependencies in typed `for-in` loops, type literals and explicit named constructor calls. Distinguish constructors from method calls when filtering by arguments, and distinguish reads from writes in layer dependency checks.

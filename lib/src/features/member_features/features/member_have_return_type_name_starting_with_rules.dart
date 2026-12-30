@@ -3,149 +3,195 @@ import 'package:heimdall_test/src/features/member_features/helpers/member_querie
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for member method return type-name rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberHaveReturnTypeNameStartingWithPredicateRules on MemberPredicateBuilder {
   /// Selects members whose method return type name matches [prefix].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveReturnTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
-    return satisfy(_memberReturnTypeName(prefix, strictNullability: strictNullability));
+  MemberPredicateBuilder haveReturnTypeNameStartingWith(
+    String prefix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(_memberReturnTypeName(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `haveReturnTypeNameStartingWith`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder notHaveReturnTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
-    return satisfy(_memberDoesNotHaveReturnTypeNameStartingWith(prefix, strictNullability: strictNullability));
+  MemberPredicateBuilder notHaveReturnTypeNameStartingWith(
+    String prefix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      _memberDoesNotHaveReturnTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage),
+    );
   }
 
   /// Selects members whose method return type name matches any value in [prefixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveReturnTypeNameStartingWithAnyOf(Iterable<String> prefixes, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveReturnTypeNameStartingWithAnyOf(
+    Iterable<String> prefixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.anyOf(
-        valueList.map((value) => _memberReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name starting with any of ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name starting with any of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects members whose method return type name matches every value in [prefixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveReturnTypeNameStartingWithAllOf(Iterable<String> prefixes, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveReturnTypeNameStartingWithAllOf(
+    Iterable<String> prefixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.allOf(
-        valueList.map((value) => _memberReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name starting with all of ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name starting with all of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects members whose method return type name matches none of [prefixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveReturnTypeNameStartingWithNoneOf(Iterable<String> prefixes, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveReturnTypeNameStartingWithNoneOf(
+    Iterable<String> prefixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.noneOf(
-        valueList.map((value) => _memberReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name starting with none of ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name starting with none of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
 /// Condition-side DSL for member method return type-name rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching [prefix].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
-    return satisfy(_memberShouldHaveReturnTypeName(prefix, strictNullability: strictNullability));
+  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWith(
+    String prefix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(_memberShouldHaveReturnTypeName(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members not to satisfy `haveReturnTypeNameStartingWith`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> notHaveReturnTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
-    return satisfy(_memberShouldNotHaveReturnTypeNameStartingWith(prefix, strictNullability: strictNullability));
+  HeimdallRule<HeimdallMember> notHaveReturnTypeNameStartingWith(
+    String prefix, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      _memberShouldNotHaveReturnTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage),
+    );
   }
 
   /// Requires members to have a method return type name matching any value in [prefixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithAnyOf(Iterable<String> prefixes, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithAnyOf(
+    Iterable<String> prefixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
-        valueList.map((value) => _memberShouldHaveReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name starting with any of ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberShouldHaveReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name starting with any of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires members to have a method return type name matching every value in [prefixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithAllOf(Iterable<String> prefixes, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithAllOf(
+    Iterable<String> prefixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
-        valueList.map((value) => _memberShouldHaveReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name starting with all of ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberShouldHaveReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name starting with all of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires members to have a method return type name matching none of [prefixes].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithNoneOf(Iterable<String> prefixes, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithNoneOf(
+    Iterable<String> prefixes, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
-        valueList.map((value) => _memberShouldHaveReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name starting with none of ${valueList.join(', ')}',
+        valueList.map(
+          (value) => _memberShouldHaveReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name starting with none of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallMember> _memberReturnTypeName(String prefix, {bool strictNullability = false}) {
+HeimdallPredicate<HeimdallMember> _memberReturnTypeName(
+  String prefix, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'have return type name starting with $prefix',
-    (item, project) =>
-        item.resolvedReturnTypeName(project) != null &&
-        item
-            .resolvedReturnTypeName(project)!
-            .forTypeNameComparison(strictNullability: strictNullability)
-            .startsWith(prefix.forTypeNameComparison(strictNullability: strictNullability)),
+    'have return type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) => item.signatureTypeMatches(
+      project,
+      (actual) => actual.startsWith(prefix),
+      field: false,
+      resolution: resolution,
+      fromPackage: fromPackage,
+    ),
   );
 }
 
-HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(String prefix, {bool strictNullability = false}) {
-  return HeimdallCondition('have return type name starting with $prefix', (item, project) {
-    final type = item.resolvedReturnTypeName(project)?.forTypeNameComparison(strictNullability: strictNullability);
-    final findings = type != null && type.startsWith(prefix.forTypeNameComparison(strictNullability: strictNullability))
+HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(
+  String prefix, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
+  return HeimdallCondition('have return type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
+    final findings =
+        item.signatureTypeMatches(
+          project,
+          (actual) => actual.startsWith(prefix),
+          field: false,
+          resolution: resolution,
+          fromPackage: fromPackage,
+        )
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
               filePath: item.sourcePath,
               line: item.line,
-              message: '${item.ownerName}.${item.name} should have return type name starting with $prefix',
+              message: '${item.ownerName}.${item.name} should have return type name starting with $prefix'.withPackageOrigin(
+                fromPackage,
+                resolution: resolution,
+              ),
             ),
           ];
     return HeimdallFindings(
@@ -156,26 +202,36 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(String prefix,
   });
 }
 
-HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
+HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameStartingWith(
+  String prefix, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
   return prohibitedMemberCondition(
-    'have return type name starting with $prefix',
-    (item, project) =>
-        item.resolvedReturnTypeName(project) != null &&
-        item
-            .resolvedReturnTypeName(project)!
-            .forTypeNameComparison(strictNullability: strictNullability)
-            .startsWith(prefix.forTypeNameComparison(strictNullability: strictNullability)),
+    'have return type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) => item.signatureTypeMatches(
+      project,
+      (actual) => actual.startsWith(prefix),
+      field: false,
+      resolution: resolution,
+      fromPackage: fromPackage,
+    ),
   );
 }
 
-HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameStartingWith(String prefix, {bool strictNullability = false}) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameStartingWith(
+  String prefix, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'not have return type name starting with $prefix',
-    (item, project) =>
-        item.resolvedReturnTypeName(project) == null ||
-        !item
-            .resolvedReturnTypeName(project)!
-            .forTypeNameComparison(strictNullability: strictNullability)
-            .startsWith(prefix.forTypeNameComparison(strictNullability: strictNullability)),
+    'not have return type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) => !item.signatureTypeMatches(
+      project,
+      (actual) => actual.startsWith(prefix),
+      field: false,
+      resolution: resolution,
+      fromPackage: fromPackage,
+    ),
   );
 }

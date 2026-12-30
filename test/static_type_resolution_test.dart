@@ -35,26 +35,26 @@ void main() {
   });
 
   for (final (name, expected) in [
-    ('inferredCubit', 'ProductCubit'),
-    ('count', 'int'),
-    ('broad', 'Object'),
-    ('dynamicValue', 'dynamic'),
-    ('implicitDynamic', 'dynamic'),
-    ('fromCall', 'ProductCubit'),
-    ('fromGenericCall', 'ProductCubit'),
-    ('box', 'Box<ProductCubit>'),
-    ('list', 'List<ProductCubit>'),
-    ('map', 'Map<String, ProductCubit>'),
+    ('inferredCubit', 'ProductCubit!'),
+    ('count', 'int!'),
+    ('broad', 'Object!'),
+    ('dynamicValue', 'dynamic!'),
+    ('implicitDynamic', 'dynamic!'),
+    ('fromCall', 'ProductCubit!'),
+    ('fromGenericCall', 'ProductCubit!'),
+    ('box', 'Box<ProductCubit!>!'),
+    ('list', 'List<ProductCubit!>!'),
+    ('map', 'Map<String!, ProductCubit!>!'),
     ('nullable', 'ProductCubit?'),
-    ('record', '(ProductCubit, {String label})'),
-    ('callback', 'Function'),
-    ('callbackResult', 'ProductCubit'),
-    ('first', 'ProductCubit'),
-    ('future', 'Future<ProductCubit>'),
+    ('record', '(ProductCubit!, {String! label})!'),
+    ('callback', 'Function!'),
+    ('callbackResult', 'ProductCubit!'),
+    ('first', 'ProductCubit!'),
+    ('future', 'Future<ProductCubit!>!'),
   ]) {
     test('field $name has static type $expected in both DSL sides', () {
-      field(name).should().haveDeclaredFieldTypeName(expected, strictNullability: true).check(project).assertNoFindings();
-      final selected = field(name).and().haveDeclaredFieldTypeName(expected, strictNullability: true).should().haveName(name).check(project);
+      field(name).should().haveDeclaredFieldTypeName(expected).check(project).assertNoFindings();
+      final selected = field(name).and().haveDeclaredFieldTypeName(expected).should().haveName(name).check(project);
       expect(selected.checkedCount, 1);
       selected.assertNoFindings();
     });

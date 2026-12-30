@@ -38,12 +38,13 @@ abstract final class ExecutableSyntaxProcessor {
   static SyntaxMatch invocationMatcher(
     String name, {
     required bool constructor,
+    TypeResolution? resolution,
+    String? fromPackage,
     String? receiver,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) {
     if (name.trim().isEmpty) {
       throw ArgumentError.value(name, 'name', 'Must not be empty');
@@ -52,7 +53,8 @@ abstract final class ExecutableSyntaxProcessor {
     final named = namedArguments.map((name, source) => MapEntry(name, ExpressionFilter(source)));
     final positional = positionalArguments?.map(ExpressionFilter.new).toList();
     final genericStart = name.indexOf('<');
-    final constructorTypeName = (genericStart < 0 ? name : name.substring(0, genericStart)).trim();
+    final head = (genericStart < 0 ? name : name.substring(0, genericStart)).trim();
+    final constructorTypeName = constructor && (head.endsWith('!') || head.endsWith('?')) ? head.substring(0, head.length - 1).trimRight() : head;
 
     bool matchesArguments(ArgumentList arguments) {
       if (named.isEmpty && positional == null) {
@@ -90,6 +92,31 @@ abstract final class ExecutableSyntaxProcessor {
 
     return (expression, project) {
       if (constructor) {
+        // Stored constructors may be invoked under unrelated local names.
+        final storedOnly =
+            resolution == null && expression is MethodInvocation && expression.target == null && expression.methodName.name != constructorTypeName;
+        if (resolution != null || storedOnly) {
+          final arguments = switch (expression) {
+            InstanceCreationExpression(:final argumentList) || MethodInvocation(:final argumentList) => argumentList,
+            _ => null,
+          };
+          if (arguments == null || !matchesArguments(arguments)) {
+            return false;
+          }
+          final source = expression.thisOrAncestorMatching((node) => node is CompilationUnitMember && node.parent is CompilationUnit);
+          return source is CompilationUnitMember &&
+              project
+                  .declarationOf(source)
+                  .matchesConstructorCall(
+                    expression,
+                    project,
+                    (value) => value.matchesTypeName(name),
+                    resolution: resolution ?? TypeResolution.direct,
+                    storedOnly: storedOnly,
+                    fromPackage: fromPackage,
+                    constructorName: constructorName,
+                  );
+        }
         if (expression is InstanceCreationExpression) {
           final call = expression.constructorName;
           final type = call.type;
@@ -103,18 +130,23 @@ abstract final class ExecutableSyntaxProcessor {
           final unqualified = '${type.name.lexeme}$typeArguments';
           final typeName = prefix == null ? unqualified : '$prefix.$unqualified';
           final actualName = call.name?.name ?? '';
-          final matches =
-              (typeName.matchesTypeName(name, strictNullability: strictNullability) ||
-                  unqualified.matchesTypeName(name, strictNullability: strictNullability)) &&
-              actualName == constructorName;
+          final matches = (typeName.matchesTypeName(name) || unqualified.matchesTypeName(name)) && actualName == constructorName;
           // The parser can represent `new Type.named()` as a prefixed type.
           final splitNamed =
               actualName.isEmpty &&
               prefix == constructorTypeName &&
               type.name.lexeme == constructorName &&
-              '$prefix$typeArguments'.matchesTypeName(name, strictNullability: strictNullability);
+              '$prefix$typeArguments'.matchesTypeName(name);
 
-          return (matches || splitNamed) && matchesArguments(expression.argumentList);
+          if (!(matches || splitNamed) || !matchesArguments(expression.argumentList)) {
+            return false;
+          }
+          if (fromPackage == null) {
+            return true;
+          }
+          final owner = expression.thisOrAncestorOfType<CompilationUnitMember>();
+          final reference = splitNamed ? constructorTypeName : typeName;
+          return owner?.resolveCallType(project, reference).model?.unit.package.name == fromPackage;
         }
 
         return expression is MethodInvocation &&
@@ -123,8 +155,8 @@ abstract final class ExecutableSyntaxProcessor {
               constructorTypeName,
               constructorName,
               project,
+              fromPackage: fromPackage,
               expectedType: name,
-              strictNullability: strictNullability,
               matchesArguments: matchesArguments,
             );
       }
@@ -151,8 +183,8 @@ abstract final class ExecutableSyntaxProcessor {
     String typeName,
     String constructorName,
     HeimdallProject project, {
+    required String? fromPackage,
     required String expectedType,
-    required bool strictNullability,
     required bool Function(ArgumentList) matchesArguments,
   }) {
     if (invocation.isCascaded) {
@@ -192,8 +224,7 @@ abstract final class ExecutableSyntaxProcessor {
       return false;
     }
 
-    if (!'$effectiveType$typeArguments'.matchesTypeName(expectedType, strictNullability: strictNullability) &&
-        !'$typeName$typeArguments'.matchesTypeName(expectedType, strictNullability: strictNullability)) {
+    if (!'$effectiveType$typeArguments'.matchesTypeName(expectedType) && !'$typeName$typeArguments'.matchesTypeName(expectedType)) {
       return false;
     }
 
@@ -204,7 +235,7 @@ abstract final class ExecutableSyntaxProcessor {
     final node = invocation.thisOrAncestorMatching((ancestor) => ancestor is CompilationUnitMember && ancestor.parent is CompilationUnit);
 
     if (node is! CompilationUnitMember) {
-      return true;
+      return fromPackage == null;
     }
 
     final result = node.resolveCallType(project, effectiveType);
@@ -213,8 +244,14 @@ abstract final class ExecutableSyntaxProcessor {
     }
     final declaration = result.model;
 
+    if (fromPackage != null && declaration?.unit.package.name != fromPackage) {
+      return false;
+    }
     if (declaration == null) {
       return true;
+    }
+    if (declaration.node is ClassTypeAlias) {
+      return project.declarationOf(node).invokedConstructorType(invocation, project) != null;
     }
 
     final names = declaration.writtenConstructorNames;

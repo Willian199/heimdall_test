@@ -9,172 +9,222 @@ import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for field declared type-name pattern rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBuilder {
   /// Selects fields whose declared type name matches [pattern].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberDeclaredTypeNamePredicate(
-        'have declared type name matching ${pattern.displayPattern}',
-        (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+        'have declared type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+        (typeName) => pattern.hasMatch(typeName),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Selects members that do not satisfy `haveDeclaredFieldTypeNameMatching`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder notHaveDeclaredFieldTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
+  MemberPredicateBuilder notHaveDeclaredFieldTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberDoesNotHaveDeclaredTypeNamePredicate(
-        'have declared type name matching ${pattern.displayPattern}',
-        (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+        'have declared type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+        (typeName) => pattern.hasMatch(typeName),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Selects fields whose declared type name matches any value in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameMatchingAnyOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameMatchingAnyOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.anyOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNamePredicate(
-            'have declared type name matching ${pattern.displayPattern}',
-            (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => pattern.hasMatch(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        description: 'have declared type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Selects fields whose declared type name matches every value in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameMatchingAllOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameMatchingAllOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.allOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNamePredicate(
-            'have declared type name matching ${pattern.displayPattern}',
-            (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => pattern.hasMatch(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        description: 'have declared type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Selects fields whose declared type name matches none of [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveDeclaredFieldTypeNameMatchingNoneOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveDeclaredFieldTypeNameMatchingNoneOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.noneOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNamePredicate(
-            'have declared type name matching ${pattern.displayPattern}',
-            (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => pattern.hasMatch(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        description: 'have declared type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 }
 
 /// Condition-side DSL for field declared type-name pattern rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name matching [pattern].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberDeclaredTypeNameCondition(
-        'have declared type name matching ${pattern.displayPattern}',
-        (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+        'have declared type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+        (typeName) => pattern.hasMatch(typeName),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Requires members not to satisfy `haveDeclaredFieldTypeNameMatching`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberMustNotHaveDeclaredTypeNameCondition(
-        'have declared type name matching ${pattern.displayPattern}',
-        (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+        'have declared type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+        (typeName) => pattern.hasMatch(typeName),
+        resolution: resolution,
+        fromPackage: fromPackage,
       ),
     );
   }
 
   /// Requires fields to have a declared type name matching any value in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingAnyOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingAnyOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNameCondition(
-            'have declared type name matching ${pattern.displayPattern}',
-            (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => pattern.hasMatch(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        description: 'have declared type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Requires fields to have a declared type name matching every value in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingAllOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingAllOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNameCondition(
-            'have declared type name matching ${pattern.displayPattern}',
-            (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => pattern.hasMatch(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        description: 'have declared type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Requires fields to have a declared type name matching none of [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingNoneOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingNoneOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
         valueList.map(
           (pattern) => memberDeclaredTypeNameCondition(
-            'have declared type name matching ${pattern.displayPattern}',
-            (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+            'have declared type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+            (typeName) => pattern.hasMatch(typeName),
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
-        description: 'have declared type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        description: 'have declared type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }

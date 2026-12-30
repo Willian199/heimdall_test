@@ -1,16 +1,24 @@
-/// Controls how rules match an explicitly written extends, implements or with
-/// clause. Exact rules default to [direct], name patterns to [hierarchy].
+/// Controls how rules match types. Assignability defaults to [hierarchy].
+/// Name rules retain their existing spelling and inference behavior when omitted.
 /// For either resolved mode, `fromPackage` limits the matched declaration's
 /// origin without granting access to any additional sources.
 enum TypeResolution {
-  /// Match only the type named in the required clause (expanding aliases).
+  /// Resolve the type and expand aliases. For class compatibility, include
+  /// the subject and its immediate parents.
   direct,
 
-  /// Also follow the initial type's superclass, interfaces and mixins.
-  /// The subject must still declare the required initial relationship.
+  /// Also follow superclasses, interfaces and mixins. Relationship rules
+  /// still require their specified initial clause.
   hierarchy,
 
-  /// Compare only the spelling on the initial clause, without lookup, alias
+  /// Compare the written spelling without lookup, alias
   /// expansion, mixin inference or traversal. Cannot be used with `fromPackage`.
-  textual,
+  textual;
+
+  /// Rejects constraints that require looking up a declaration in textual mode.
+  void checkPackage(String? fromPackage) {
+    if (this == textual && fromPackage != null) {
+      throw ArgumentError.value(fromPackage, 'fromPackage', 'Textual matching cannot determine a declaring package.');
+    }
+  }
 }

@@ -4,8 +4,20 @@ import 'package:heimdall_test/src/util/type_assignability.dart';
 /// Relationship queries starting at a canonical declaration.
 extension HeimdallDeclarationRelationshipsExtension on HeimdallDeclaration {
   /// Returns `true` when this node is assignable to a type whose name matches [test].
-  bool isAssignableToTypeNamedWhere(HeimdallProject project, bool Function(String typeName) test) =>
-      TypeAssignability.hasTypeNameWhere(this, project, test);
+  bool isAssignableToTypeNamedWhere(
+    HeimdallProject project,
+    bool Function(String typeName) test, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) => TypeAssignability.hasTypeNameWhere(this, project, test, resolution: resolution, fromPackage: fromPackage);
+
+  /// Name selectors look at the declaration itself unless ancestors are requested.
+  bool matchesTypeNameWhere(HeimdallProject project, bool Function(String) test, {TypeResolution? resolution, String? fromPackage}) {
+    if (resolution == TypeResolution.hierarchy && !isExtension) {
+      return isAssignableToTypeNamedWhere(project, test, fromPackage: fromPackage);
+    }
+    return (fromPackage == null || unit.package.name == fromPackage) && test(name);
+  }
 
   /// Returns `true` when this node extends a type whose name matches [test].
   bool extendsTypeNamedWhere(

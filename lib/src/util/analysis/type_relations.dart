@@ -1,5 +1,6 @@
 import 'package:heimdall_test/src/core.dart';
 import 'package:heimdall_test/src/util/analysis/assignability_path.dart';
+import 'package:heimdall_test/src/util/analysis/hierarchy_traversal.dart';
 import 'package:heimdall_test/src/util/analysis/structural_type.dart';
 import 'package:heimdall_test/src/util/enum/type_query_nullability.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
@@ -72,8 +73,12 @@ abstract final class TypeRelations {
 
   // Bind only the outer query to the declaration already resolved at this
   // step. Its arguments retain the namespace and markers of the original query.
-  static ResolvedTypeUse? inheritedTarget(ReferenceTypeDeclaration? actual, TypeUse target) =>
-      actual != null && actual.declaration.name == target.name ? (type: target, reference: actual) : null;
+  static ResolvedTypeUse? inheritedTarget(ReferenceTypeDeclaration? actual, TypeUse target, {String? fromPackage}) {
+    if (actual == null || actual.declaration.name != target.name || fromPackage != null && actual.model?.unit.package.name != fromPackage) {
+      return null;
+    }
+    return (type: target, reference: actual);
+  }
 
   // An 'on' constraint contributes to the mixin's interface, but is not
   // an explicit extends, implements or with relationship.
@@ -334,11 +339,11 @@ abstract final class TypeRelations {
     }
 
     if (unconstrainedArguments.contains(TypeRelations._parameter(right, project))) {
-      return TypeRelations._hasResolvedNames(actual, project);
+      return TypeRelations.hasResolvedNames(actual, project);
     }
 
     if (unconstrainedArguments.contains(TypeRelations._parameter(left, project))) {
-      return TypeRelations._hasResolvedNames(expected, project);
+      return TypeRelations.hasResolvedNames(expected, project);
     }
 
     if (left.isStructural || right.isStructural) {
@@ -406,10 +411,10 @@ abstract final class TypeRelations {
       return true;
     }
     final resolved = resolveRelationshipType(type, project);
-    return resolved != null && _hasResolvedNames(resolved, project, local);
+    return resolved != null && hasResolvedNames(resolved, project, local);
   }
 
-  static bool _hasResolvedNames(ResolvedTypeUse use, HeimdallProject project, [Set<String> local = const {}]) {
+  static bool hasResolvedNames(ResolvedTypeUse use, HeimdallProject project, [Set<String> local = const {}]) {
     final expanded = use.type;
     bool resolved(TypeUse type, [Set<String>? scope]) => _isResolvedType(type, project, scope ?? local);
 
@@ -563,9 +568,14 @@ abstract final class TypeRelations {
 
   static Map<String, TypeUse> bindings(TypeUse type, ReferenceTypeDeclaration reference) {
     final formals = reference.declaredTypeParameters;
+    // Inherited methods add their own type parameters, even on a class
+    // without parameters. Always give callers a fresh, mutable map.
+    if (type.arguments.length >= formals.length) {
+      return {for (var i = 0; i < formals.length; i++) formals[i].name.lexeme: type.arguments[i]};
+    }
     return TypeRelations.instantiateParameters(
       formals,
-      {for (var i = 0; i < formals.length && i < type.arguments.length; i++) formals[i].name.lexeme: type.arguments[i]},
+      {for (var i = 0; i < type.arguments.length; i++) formals[i].name.lexeme: type.arguments[i]},
       reference.declaration,
       library: reference.library,
     );
@@ -632,6 +642,9 @@ abstract final class TypeRelations {
     bool allowDynamicDowncast = true,
     ({ReferenceTypeDeclaration? reference})? expectedLookup,
     bool matchInherited = false,
+    String? fromPackage,
+    int? remainingParents,
+    HierarchyTraversal? traversal,
   }) {
     final expandedActual = TypeRelations.resolveRelationshipType(actualType, project);
     final expandedExpected = TypeRelations.resolveRelationshipType(expectedType, project, initialLookup: expectedLookup);
@@ -660,9 +673,14 @@ abstract final class TypeRelations {
     }
 
     final reference = expandedActual.reference;
-    final target = matchInherited ? TypeRelations.inheritedTarget(reference, expected) : expandedExpected;
+    // A visible target binds once. An unbound public name can still match a
+    // later ancestor, so a package mismatch must not prune that traversal.
+    if (!matchInherited && fromPackage != null && expandedExpected.reference?.model?.unit.package.name != fromPackage) {
+      return false;
+    }
+    final target = matchInherited ? TypeRelations.inheritedTarget(reference, expected, fromPackage: fromPackage) : expandedExpected;
     if (visiting.requireResolvedNames &&
-        (!TypeRelations._hasResolvedNames(expandedActual, project) || target != null && !TypeRelations._hasResolvedNames(target, project))) {
+        (!TypeRelations.hasResolvedNames(expandedActual, project) || target != null && !TypeRelations.hasResolvedNames(target, project))) {
       return false;
     }
 
@@ -704,6 +722,16 @@ abstract final class TypeRelations {
         return true;
       }
 
+      // Distributing a union does not reset the permitted hierarchy depth.
+      bool branchMatches(TypeUse left, TypeUse right, {bool? downcast}) => assignable(
+        left,
+        right,
+        project,
+        visiting,
+        allowDynamicDowncast: downcast ?? allowDynamicDowncast,
+        remainingParents: remainingParents,
+      );
+
       // A source union is compatible only when both its value and Future
       // branches are compatible. FutureOr<Never> therefore reduces to Future.
       if (TypeRelations.isFutureOr(reference)) {
@@ -711,7 +739,7 @@ abstract final class TypeRelations {
         // Compare the original arguments before distributing outer nullability
         // over the branches. Only FutureOr<T?> marks the argument nullable.
         if (TypeRelations.isFutureOr(expectedReference) && (actual.isQuery || expected.isQuery)) {
-          return TypeRelations.assignable(argument, expected.arguments.single, project, visiting, allowDynamicDowncast: allowDynamicDowncast);
+          return branchMatches(argument, expected.arguments.single);
         }
         final value = TypeRelations.expandRelationshipAlias(argument, project);
 
@@ -722,13 +750,7 @@ abstract final class TypeRelations {
         // Narrow only the value branch. Future<T?> can still complete with null.
         final valueBranch = actual.excludesNull ? value.withoutNull() : value.withNullability(nullable: value.nullable || actual.nullable);
         if (value.name == 'dynamic' || value.name == 'void') {
-          return TypeRelations.assignable(
-            valueBranch,
-            expected,
-            project,
-            visiting,
-            allowDynamicDowncast: allowDynamicDowncast,
-          );
+          return branchMatches(valueBranch, expected);
         }
 
         final futureBranch = project.languageTypes.future?.instantiate([argument]).withNullability(nullable: actual.nullable);
@@ -736,8 +758,7 @@ abstract final class TypeRelations {
           return false;
         }
 
-        return TypeRelations.assignable(valueBranch, expected, project, visiting, allowDynamicDowncast: allowDynamicDowncast) &&
-            TypeRelations.assignable(futureBranch, expected, project, visiting, allowDynamicDowncast: allowDynamicDowncast);
+        return branchMatches(valueBranch, expected) && branchMatches(futureBranch, expected);
       }
 
       if (TypeRelations.isFutureOr(expectedReference) && expected.arguments.length == 1) {
@@ -750,7 +771,7 @@ abstract final class TypeRelations {
 
         final valueTarget = value.withNullability(nullable: value.nullable || expected.nullable);
 
-        if (TypeRelations.assignable(actual, valueTarget, project, visiting, allowDynamicDowncast: allowDynamicDowncast)) {
+        if (branchMatches(actual, valueTarget)) {
           return true;
         }
 
@@ -758,13 +779,7 @@ abstract final class TypeRelations {
         if (futureBranch == null) {
           return false;
         }
-        return TypeRelations.assignable(
-          actual,
-          futureBranch,
-          project,
-          visiting,
-          allowDynamicDowncast: false,
-        );
+        return branchMatches(actual, futureBranch, downcast: false);
       }
 
       final acceptsNull = expected.nullable || expectedSdkName == 'Null';
@@ -813,11 +828,19 @@ abstract final class TypeRelations {
         final arguments = actual.arguments.isEmpty
             ? (declaration != null ? TypeRelations.bindings(actual, reference!).values.toList() : <TypeUse>[])
             : actual.arguments;
-        return arguments.length == expected.arguments.length &&
-            List.generate(
-              arguments.length,
-              (i) => TypeRelations.assignable(arguments[i], expected.arguments[i], project, visiting, allowDynamicDowncast: false),
-            ).every((matches) => matches);
+        if (arguments.length != expected.arguments.length) {
+          return false;
+        }
+        for (var i = 0; i < arguments.length; i++) {
+          if (!TypeRelations.assignable(arguments[i], expected.arguments[i], project, visiting, allowDynamicDowncast: false)) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      if (remainingParents == 0) {
+        return false;
       }
 
       if (declaration == null) {
@@ -836,6 +859,8 @@ abstract final class TypeRelations {
             visiting,
             expectedLookup: (reference: expectedReference),
             matchInherited: matchInherited,
+            fromPackage: fromPackage,
+            remainingParents: remainingParents == null ? null : remainingParents - 1,
             allowDynamicDowncast: allowDynamicDowncast,
           );
         }
@@ -843,34 +868,41 @@ abstract final class TypeRelations {
         return false;
       }
 
-      final bindings = TypeRelations.bindings(actual, reference!);
       // Declaration identity stops even malformed expanding generic cycles.
       // Remove on return so siblings can revisit with different substitutions.
-      final parentFrame = (reference, expected.comparisonKey);
+      final parentFrame = (reference!, comparison.$2);
 
       if (!visiting.parents.add(parentFrame)) {
         return false;
       }
 
       try {
+        final search = traversal ?? HierarchyTraversal();
+        final implicitEnum = declaration is EnumDeclaration && (project.languageTypes.enumBase?.matches(expectedReference) ?? false);
+        if (!search.expand(reference, actual)) {
+          return implicitEnum;
+        }
+        final bindings = TypeRelations.bindings(actual, reference);
         for (final parent in TypeRelations.parentTypes(reference, project)) {
           if (TypeRelations.assignable(
             parent.substitute(substitutions: bindings),
             expected,
             project,
             visiting,
+            traversal: search,
             expectedLookup: (reference: expectedReference),
             matchInherited: matchInherited,
+            fromPackage: fromPackage,
+            remainingParents: remainingParents == null ? null : remainingParents - 1,
             allowDynamicDowncast: allowDynamicDowncast,
           )) {
             return true;
           }
         }
+        return implicitEnum;
       } finally {
         visiting.parents.remove(parentFrame);
       }
-
-      return declaration is EnumDeclaration && (project.languageTypes.enumBase?.matches(expectedReference) ?? false);
     } finally {
       visiting.comparisons.remove(comparison);
     }

@@ -7,12 +7,55 @@ typedef _ResolvedReferences = ({Set<Element> elements, bool hasUnresolvedIdentif
 
 /// Finds referenced declarations through the subject's local library directives.
 abstract final class DeclarationDependencyProcessor {
-  /// Returns local type dependencies that [item] references.
+  /// Returns local type dependencies. A package filter also consults permitted
+  /// external types without adding them to the project's validation subjects.
   /// Results are immutable and computed afresh for each operation.
   static List<DeclarationDependency> declarationDependenciesFrom(
     HeimdallDeclaration item,
-    HeimdallProject project,
-  ) => _collectDependencies(item, project, includeValues: false);
+    HeimdallProject project, {
+    String? fromPackage,
+    bool includeExternal = false,
+  }) {
+    if (fromPackage == null && !includeExternal) {
+      return _collectDependencies(item, project, includeValues: false);
+    }
+    final local = _collectDependencies(
+      item,
+      project,
+      includeValues: false,
+      whereTarget: fromPackage == null ? null : (target) => target.unit.package.name == fromPackage,
+    );
+    final options = project.referenceOptions;
+    if (options.packages.isEmpty && options.packageLibraries.isEmpty && options.sdkLibraries.isEmpty) {
+      return local;
+    }
+    final scope = item.unit;
+    final lookup = project.referenceTypes;
+    final external = <DeclarationDependency>{};
+    final names = {
+      for (final use in item.declarationReferences)
+        if (!use.shadowed) (use.prefix, use.name),
+    };
+    final references = _resolvedReferences(item);
+    for (final (prefix, name) in names) {
+      for (final target in lookup.dependencyCandidates(scope, name, prefix: prefix)) {
+        final model = target.model;
+        if (target.library == null || model == null || fromPackage != null && model.unit.package.name != fromPackage) {
+          continue;
+        }
+        for (final directive in scope.libraryDependencies.whereType<ImportDirective>()) {
+          if (directive.prefix?.name != prefix ||
+              !_declarationReferencesTarget(item, model.node, directive, references, scope.libraryTypeNames, scope.libraryValueNames, project)) {
+            continue;
+          }
+          for (final uri in lookup.importsOf(directive, target)) {
+            external.add((directive: directive, target: model, targetUri: uri));
+          }
+        }
+      }
+    }
+    return List.unmodifiable([...local, ...external]);
+  }
 
   /// Returns referenced types and top-level values for architecture rules.
   ///

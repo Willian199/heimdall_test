@@ -18,17 +18,17 @@ void main() {
   });
 
   for (final (name, expected) in [
-    ('aliasMember', 'int'),
-    ('shadowedGeneric', 'String'),
-    ('dynamicCall', 'dynamic'),
-    ('callbackParameter', 'int'),
-    ('decimal', 'double'),
-    ('conditionalCollection', 'List<int>'),
-    ('siblings', 'Root'),
-    ('forwardBounds', 'ForwardBounds<num, num>'),
+    ('aliasMember', 'int!'),
+    ('shadowedGeneric', 'String!'),
+    ('dynamicCall', 'dynamic!'),
+    ('callbackParameter', 'int!'),
+    ('decimal', 'double!'),
+    ('conditionalCollection', 'List<int!>!'),
+    ('siblings', 'Root!'),
+    ('forwardBounds', 'ForwardBounds<num!, num!>!'),
   ]) {
     test('$name retains its static type $expected', () {
-      field(name).should().haveDeclaredFieldTypeName(expected, strictNullability: true).check(project).assertNoFindings();
+      field(name).should().haveDeclaredFieldTypeName(expected).check(project).assertNoFindings();
     });
   }
 

@@ -1,55 +1,63 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/extension/relationships/heimdall_declaration_extension.dart';
-import 'package:heimdall_test/src/util/extension/uri_extension.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
 import 'package:heimdall_test/src/util/type_assignability.dart';
 
 /// Matches declarations assignable to [typeName], including inherited types.
-HeimdallPredicate<HeimdallDeclaration> classAssignableTo(String typeName) {
+HeimdallPredicate<HeimdallDeclaration> classAssignableTo(
+  String typeName, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'are assignable to $typeName',
-    (item, project) => TypeAssignability.isModelAssignableTo(item, typeName, project),
+    'are assignable to $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) => TypeAssignability.isModelAssignableTo(item, typeName, project, resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations assignable to a type whose name ends with [suffix].
 HeimdallPredicate<HeimdallDeclaration> classAssignableToTypeNameEndingWith(
-  String suffix,
-) {
+  String suffix, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'are assignable to type name ending with $suffix',
-    (item, project) => item.isAssignableToTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix)),
+    'are assignable to type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) =>
+        item.isAssignableToTypeNamedWhere(project, (typeName) => typeName.endsWith(suffix), resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations that are assignable to a type whose name starts with [prefix].
-HeimdallPredicate<HeimdallDeclaration> classAssignableToTypeNameStartingWith(String prefix, {String? description}) {
+HeimdallPredicate<HeimdallDeclaration> classAssignableToTypeNameStartingWith(
+  String prefix, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+  String? description,
+}) {
   return HeimdallPredicate(
-    description ?? 'are assignable to type name starting with $prefix',
-    (item, project) => item.isAssignableToTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
+    (description ?? 'are assignable to type name starting with $prefix').withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) =>
+        item.isAssignableToTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix), resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Matches declarations that are assignable to a type whose name matches [pattern].
-HeimdallPredicate<HeimdallDeclaration> classAssignableToTypeNameMatching(RegExp pattern, {String? description}) {
+HeimdallPredicate<HeimdallDeclaration> classAssignableToTypeNameMatching(
+  RegExp pattern, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+  String? description,
+}) {
   return HeimdallPredicate(
-    description ?? 'are assignable to type name matching ${pattern.displayPattern}',
-    (item, project) => item.isAssignableToTypeNamedWhere(project, pattern.hasMatch),
+    (description ?? 'are assignable to type name matching ${pattern.displayPattern}').withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) => item.isAssignableToTypeNamedWhere(project, pattern.hasMatch, resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 /// Keeps the origin constraint visible in individual and composite reports.
-String relationshipDescription(String label, TypeResolution resolution, String? fromPackage) {
-  if (fromPackage == null) {
-    return resolution == TypeResolution.textual ? '$label (as written)' : label;
-  }
-  if (resolution == TypeResolution.textual) {
-    throw ArgumentError.value(fromPackage, 'fromPackage', 'Textual matching cannot determine a declaring package.');
-  }
-  if (!SourceUriSyntax.isValidPackageName(fromPackage)) {
-    throw ArgumentError.value(fromPackage, 'fromPackage', 'Expected a Dart package name.');
-  }
-  return '$label from package $fromPackage';
-}
+String relationshipDescription(String label, TypeResolution resolution, String? fromPackage) =>
+    label.withPackageOrigin(fromPackage, resolution: resolution);
 
 /// Matches declarations extending [typeName].
 HeimdallPredicate<HeimdallDeclaration> classExtends(String typeName, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {

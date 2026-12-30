@@ -1,5 +1,6 @@
 import 'package:heimdall_test/src/core.dart';
 import 'package:heimdall_test/src/util/analysis/assignability_path.dart';
+import 'package:heimdall_test/src/util/analysis/hierarchy_traversal.dart';
 import 'package:heimdall_test/src/util/analysis/type_relations.dart';
 import 'package:heimdall_test/src/util/analysis/written_type.dart';
 import 'package:heimdall_test/src/util/extension/static_types/compilation_unit_member_extension.dart';
@@ -24,6 +25,11 @@ final class TypeAssignability {
   /// Shared scoped lookup, excluding lexical type parameters from type names.
   @internal
   static ReferenceTypeDeclaration? referenceFor(TypeUse type, HeimdallProject project) => TypeRelations.reference(type, project);
+
+  /// Checks the outer declaration after expanding aliases in their own scopes.
+  @internal
+  static bool isFromPackage(TypeUse? type, HeimdallProject project, String fromPackage) =>
+      type != null && TypeRelations.resolveRelationshipType(type, project)?.reference?.model?.unit.package.name == fromPackage;
 
   /// Binds explicit arguments or recursively evaluated default bounds.
   @internal
@@ -166,18 +172,42 @@ final class TypeAssignability {
     TypeUse expected,
     HeimdallProject project, {
     bool allowDynamicDowncast = true,
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
   }) {
-    if (!expected.isQuery) {
-      return TypeRelations.assignable(actual, expected, project, AssignabilityPath(), allowDynamicDowncast: allowDynamicDowncast);
+    if (resolution == TypeResolution.textual) {
+      return WrittenType.matchesUse(actual, expected, fromPackage: fromPackage);
     }
-    return queryMatcher(expected, project, allowDynamicDowncast: allowDynamicDowncast)(actual);
+    if (!expected.isQuery) {
+      return TypeRelations.assignable(
+        actual,
+        expected,
+        project,
+        AssignabilityPath(),
+        allowDynamicDowncast: allowDynamicDowncast,
+        remainingParents: resolution == TypeResolution.direct ? 0 : null,
+        fromPackage: fromPackage,
+      );
+    }
+    return queryMatcher(expected, project, allowDynamicDowncast: allowDynamicDowncast, resolution: resolution, fromPackage: fromPackage)(actual);
   }
 
   /// Bind the query once in the declaration's scope, even when several
   /// parameters are tested. Each comparison has its own recursion guard.
   @internal
-  static bool Function(TypeUse) queryMatcher(TypeUse expected, HeimdallProject project, {required bool allowDynamicDowncast}) {
-    final target = TypeRelations.relationshipTarget(expected, project, resolution: TypeResolution.hierarchy);
+  static bool Function(TypeUse) queryMatcher(
+    TypeUse expected,
+    HeimdallProject project, {
+    required bool allowDynamicDowncast,
+    bool declaration = false,
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
+    if (resolution == TypeResolution.textual) {
+      return (actual) => WrittenType.matchesUse(actual, expected, fromPackage: fromPackage);
+    }
+    final target = TypeRelations.relationshipTarget(expected, project, resolution: resolution);
+    final directDepth = declaration ? 1 : 0;
     return (actual) => TypeRelations.assignable(
       actual,
       target.type,
@@ -185,6 +215,8 @@ final class TypeAssignability {
       AssignabilityPath(requireResolvedNames: true, unconstrainedArguments: target.unconstrainedArguments),
       expectedLookup: target.lookup,
       matchInherited: target.matchInherited,
+      remainingParents: resolution == TypeResolution.direct ? directDepth : null,
+      fromPackage: fromPackage,
       allowDynamicDowncast: allowDynamicDowncast,
     );
   }
@@ -196,33 +228,55 @@ final class TypeAssignability {
     String expected,
     HeimdallProject project, {
     CompilationUnitMember? actualSource,
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
   }) {
     return TypeAssignability.isAssignableTypeUse(
       TypeUse.parse(text: actual, source: actualSource ?? source),
       TypeUse.query(text: expected, source: source),
       project,
+      resolution: resolution,
+      fromPackage: fromPackage,
     );
   }
 
   /// Checks a runtime declaration against a scoped target or an ancestor
   /// reached through permitted sources.
-  static bool isDeclarationAssignableTo(CompilationUnitMember source, String expected, HeimdallProject project) =>
-      isModelAssignableTo(project.declarationOf(source), expected, project);
+  static bool isDeclarationAssignableTo(
+    CompilationUnitMember source,
+    String expected,
+    HeimdallProject project, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) => isModelAssignableTo(project.declarationOf(source), expected, project, resolution: resolution, fromPackage: fromPackage);
 
   /// Rule subjects already carry their canonical declaration and binders.
   @internal
-  static bool isModelAssignableTo(HeimdallDeclaration model, String expected, HeimdallProject project) {
+  static bool isModelAssignableTo(
+    HeimdallDeclaration model,
+    String expected,
+    HeimdallProject project, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
     final source = model.node;
     if (source is ExtensionDeclaration) {
       return false;
     }
 
-    return TypeAssignability.isAssignableTypeUse(
-      source.selfType(project, owner: model),
+    if (resolution == TypeResolution.textual) {
+      final written = WrittenType(expected, fromPackage: fromPackage);
+      return expected == model.name || expected == '${model.name}!' || _anyWrittenParent(model, null, fromPackage, written.matchesAnnotation);
+    }
+    final matches = queryMatcher(
       TypeUse.query(text: expected, source: source),
       project,
+      declaration: true,
+      resolution: resolution,
+      fromPackage: fromPackage,
       allowDynamicDowncast: false,
     );
+    return matches(source.selfType(project, owner: model));
   }
 
   /// Name patterns use the same initial clauses as exact relationships.
@@ -242,10 +296,10 @@ final class TypeAssignability {
       return false;
     }
 
-    if (relationship == null && test(model.name)) {
+    if (relationship == null && (fromPackage == null || model.unit.package.name == fromPackage) && test(model.name)) {
       return true;
     }
-    if (relationship == null && project.referenceOptions.allows('dart:core')) {
+    if (relationship == null && resolution != TypeResolution.textual && fromPackage == null && project.referenceOptions.allows('dart:core')) {
       if ((source is ClassDeclaration || source is MixinDeclaration || source is EnumDeclaration || source is ClassTypeAlias) && test('Object')) {
         return true;
       }
@@ -356,7 +410,7 @@ final class TypeAssignability {
     }
 
     if (resolution == TypeResolution.textual) {
-      return _anyWrittenParent(model, relationship, fromPackage, WrittenType(expected).matches);
+      return _anyWrittenParent(model, relationship, fromPackage, WrittenType(expected).matchesAnnotation);
     }
     final target = TypeRelations.relationshipTarget(
       TypeUse.query(text: expected, source: source),
@@ -395,13 +449,11 @@ final class TypeAssignability {
     String? fromPackage,
     bool Function(NamedType) matches,
   ) {
-    if (fromPackage != null) {
-      throw ArgumentError.value(fromPackage, 'fromPackage', 'Textual matching cannot determine a declaring package.');
-    }
+    TypeResolution.textual.checkPackage(fromPackage);
     final origin = ReferenceTypeDeclaration(declaration: model.node, model: model);
     return TypeRelations.writtenParents(
       origin,
-      includeConstraints: false,
+      includeConstraints: relationship == null,
       relationship: relationship,
     ).any(matches);
   }
@@ -416,6 +468,7 @@ final class TypeAssignability {
   }) {
     final origin = ReferenceTypeDeclaration(declaration: model.node, model: model);
     final visiting = <ReferenceTypeDeclaration>{origin};
+    final traversal = HierarchyTraversal();
     bool visit(TypeUse type) {
       final resolved = TypeRelations.resolveRelationshipType(type, project);
 
@@ -437,7 +490,7 @@ final class TypeAssignability {
           return true;
         }
 
-        if (resolution != TypeResolution.hierarchy) {
+        if (resolution != TypeResolution.hierarchy || !traversal.expand(reference, resolved.type)) {
           return false;
         }
 

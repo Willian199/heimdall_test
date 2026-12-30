@@ -113,7 +113,7 @@ void main() {
     }
 
     expect(
-      ParameterTypeProcessor.hasParameterOfType(parameters(), 'int', snapshot, strictNullability: false),
+      ParameterTypeProcessor.hasParameterOfType(parameters(), 'int', snapshot),
       isTrue,
     );
   });

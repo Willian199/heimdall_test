@@ -90,6 +90,33 @@ final class ReferenceTypeLookup {
     return _visibleInScope(_project.unitOf(origin), name, prefix);
   }
 
+  /// Multiple targets are valid only as alternatives of one conditional
+  /// import. Each branch must still expose an unambiguous declaration.
+  List<ReferenceTypeDeclaration> dependencyCandidates(HeimdallSourceFile scope, String name, {String? prefix}) {
+    final candidates = _visibleInScope(scope, name, prefix);
+    if (candidates.length < 2) {
+      return candidates;
+    }
+    ImportDirective? provider;
+    for (final directive in scope.libraryDependencies.whereType<ImportDirective>()) {
+      if (directive.prefix?.name != prefix || !_ReferenceNamespaceSyntax._allows(directive.combinators, name)) {
+        continue;
+      }
+      final resolution = _project.resolveDirective(directive);
+      for (final uri in directive.targetUris) {
+        final branch = _branchTypes(resolution, uri, name, {}).toSet();
+        if (branch.isEmpty) {
+          continue;
+        }
+        if (branch.length > 1 || !candidates.contains(branch.single) || provider != null && provider != directive) {
+          return const [];
+        }
+        provider = directive;
+      }
+    }
+    return provider == null ? const [] : candidates;
+  }
+
   /// Extensions visible at the call site, including named reexports of SDK libraries.
   Iterable<ReferenceTypeDeclaration> extensionsFor(CompilationUnitMember caller, String member) sync* {
     final scope = _project.unitOf(caller);
@@ -444,8 +471,8 @@ final class ReferenceTypeLookup {
 
     return List.unmodifiable([
       for (final source in sources)
-        for (final declaration in source.members)
-          if (declaration.name == name && _isVisibleType(declaration))
+        for (final declaration in source.declaredTypesByName[name] ?? const <HeimdallDeclaration>[])
+          if (!declaration.isExtension)
             ReferenceTypeDeclaration(
               declaration: declaration.node,
               library: library,
@@ -453,14 +480,6 @@ final class ReferenceTypeLookup {
               model: declaration,
             ),
     ]);
-  }
-
-  bool _isVisibleType(HeimdallDeclaration declaration) {
-    if (declaration.node is TypeAlias) {
-      return true;
-    }
-
-    return declaration.isTypeDeclaration && !declaration.isExtension;
   }
 
   // A local setter shadows imports, but its exported setter entry does not
@@ -495,18 +514,34 @@ final class ReferenceTypeLookup {
     final resolution = _project.resolveDirective(directive);
 
     for (final uri in directive.targetUris) {
-      final files = _targetsOf(resolution, uri);
+      yield* _branchTypes(resolution, uri, name, visiting);
+    }
+  }
 
-      if (files.isNotEmpty) {
-        for (final file in files) {
-          yield* _collect(file, name, visiting);
-        }
-      } else {
-        final library = _project.referenceLibrariesFor(resolution.file).library(uri);
+  /// Retains the import branch for diagnostics on external type dependencies.
+  Iterable<String> importsOf(ImportDirective directive, ReferenceTypeDeclaration target) sync* {
+    final name = target.declaration.name;
+    if (!_ReferenceNamespaceSyntax._allows(directive.combinators, name)) {
+      return;
+    }
+    final resolution = _project.resolveDirective(directive);
+    for (final uri in directive.targetUris) {
+      if (_branchTypes(resolution, uri, name, {}).contains(target)) {
+        yield uri;
+      }
+    }
+  }
 
-        if (library != null) {
-          yield* _collect(library, name, visiting);
-        }
+  Iterable<ReferenceTypeDeclaration> _branchTypes(DirectiveResolution resolution, String uri, String name, Set<Object> visiting) sync* {
+    final files = _targetsOf(resolution, uri);
+    if (files.isNotEmpty) {
+      for (final file in files) {
+        yield* _collect(file, name, visiting);
+      }
+    } else {
+      final library = _project.referenceLibrariesFor(resolution.file).library(uri);
+      if (library != null) {
+        yield* _collect(library, name, visiting);
       }
     }
   }

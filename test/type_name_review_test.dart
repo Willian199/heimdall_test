@@ -7,24 +7,24 @@ void main() {
       <
         ({
           String kind,
-          HeimdallRule<HeimdallMember> Function(MemberShouldBuilder, String, bool) require,
-          MemberPredicateBuilder Function(MemberPredicateBuilder, String, bool) select,
+          HeimdallRule<HeimdallMember> Function(MemberShouldBuilder, String) require,
+          MemberPredicateBuilder Function(MemberPredicateBuilder, String) select,
         })
       >[
         (
           kind: 'Field',
-          require: (b, query, strict) => b.haveDeclaredFieldTypeName(query, strictNullability: strict),
-          select: (b, query, strict) => b.haveDeclaredFieldTypeName(query, strictNullability: strict),
+          require: (b, query) => b.haveDeclaredFieldTypeName(query),
+          select: (b, query) => b.haveDeclaredFieldTypeName(query),
         ),
         (
           kind: 'Return',
-          require: (b, query, strict) => b.haveReturnType(query, strictNullability: strict),
-          select: (b, query, strict) => b.haveReturnType(query, strictNullability: strict),
+          require: (b, query) => b.haveReturnType(query),
+          select: (b, query) => b.haveReturnType(query),
         ),
         (
           kind: 'Parameter',
-          require: (b, query, strict) => b.receiveParameterTypeName(query, strictNullability: strict),
-          select: (b, query, strict) => b.receiveParameterTypeName(query, strictNullability: strict),
+          require: (b, query) => b.receiveParameterTypeName(query),
+          select: (b, query) => b.receiveParameterTypeName(query),
         ),
       ];
 
@@ -33,31 +33,26 @@ void main() {
   });
 
   for (final family in families) {
-    for (final (prefix, query, strict, matches) in [
-      ('spaced', ' State < Map < String , Tipo > > ', false, true),
-      ('spaced', 'State< Map<String,Tipo?> >?', true, true),
-      ('spaced', 'State<Map<String,Tipo>>?', true, false),
-      ('spaced', 'State<Map<String,Outro>>', false, false),
-      ('callback', 'State<void Function(Tipo)>', false, true),
-      ('callback', 'State<void Function(Tipo?)>?', true, true),
-      ('callback', 'State<void Function(Tipo)>?', true, false),
-      ('callback', 'State<void Function(Outro)>', false, false),
-      ('wrapped', 'State<(void Function(Tipo),)>', false, true),
-      ('wrapped', 'State<(void Function(Tipo?),)>?', true, true),
-      ('wrapped', 'State<(void Function(Tipo),)>?', true, false),
-      ('wrapped', 'State<(void Function(Outro),)>', false, false),
+    for (final (prefix, query, matches) in [
+      ('spaced', ' State < Map < String , Tipo > > ', true),
+      ('spaced', 'State< Map<String,Tipo?> >?', true),
+      ('spaced', 'State<Map<String,Tipo!>>?', false),
+      ('spaced', 'State<Map<String,Outro>>', false),
+      ('callback', 'State<void Function(Tipo)>', true),
+      ('callback', 'State<void Function(Tipo?)>?', true),
+      ('callback', 'State<void Function(Tipo!)>?', false),
+      ('callback', 'State<void Function(Outro)>', false),
+      ('wrapped', 'State<(void Function(Tipo),)>', true),
+      ('wrapped', 'State<(void Function(Tipo?),)>?', true),
+      ('wrapped', 'State<(void Function(Tipo!),)>?', false),
+      ('wrapped', 'State<(void Function(Outro),)>', false),
     ]) {
-      test('${family.kind}: $query with strictNullability=$strict', () {
+      test('${family.kind}: $query', () {
         final name = '$prefix${family.kind}';
-        final checked = family.require(Heimdall.members().that().haveName(name).should(), query, strict).check(project);
+        final checked = family.require(Heimdall.members().that().haveName(name).should(), query).check(project);
         expect(checked.checkedCount, 1);
         expect(checked.hasFindings, !matches);
-        final selected = family
-            .select(Heimdall.members().that().haveName(name).and(), query, strict)
-            .should()
-            .haveName(name)
-            .allowEmpty()
-            .check(project);
+        final selected = family.select(Heimdall.members().that().haveName(name).and(), query).should().haveName(name).allowEmpty().check(project);
         expect(selected.checkedCount, matches ? 1 : 0);
         selected.assertNoFindings();
       });
@@ -67,6 +62,9 @@ void main() {
   test('whitespace normalization preserves record field names and token boundaries', () {
     final field = Heimdall.fields().that().haveName('recordField');
     field.should().haveDeclaredFieldTypeName('State<({ int value })>').check(project).assertNoFindings();
+    field.should().haveDeclaredFieldTypeName('State<({ int! value })>!').check(project).assertNoFindings();
+    field.should().notHaveDeclaredFieldTypeName('State<({ int? value })>').check(project).assertNoFindings();
+    field.should().notHaveDeclaredFieldTypeName('  ').check(project).assertNoFindings();
     field.should().notHaveDeclaredFieldTypeName('State<({intvalue})>').check(project).assertNoFindings();
   });
 

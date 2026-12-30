@@ -164,7 +164,7 @@ void main() {
     Heimdall.methods().that().haveName('values').should().haveReturnType('List<String>?').check(project).assertNoFindings();
     Heimdall.methods().that().haveName('values').should().haveReturnType('List').check(project).assertNoFindings();
     expect(Heimdall.methods().that().haveName('values').should().haveReturnType('List<int>').check(project).hasFindings, isTrue);
-    expect(Heimdall.methods().that().haveName('values').should().haveReturnType('List', strictNullability: true).check(project).hasFindings, isTrue);
-    Heimdall.methods().that().haveName('values').should().haveReturnType('List?', strictNullability: true).check(project).assertNoFindings();
+    expect(Heimdall.methods().that().haveName('values').should().haveReturnType('List!').check(project).hasFindings, isTrue);
+    Heimdall.methods().that().haveName('values').should().haveReturnType('List?').check(project).assertNoFindings();
   });
 }

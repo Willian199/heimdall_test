@@ -54,7 +54,7 @@ void main() {
   test('null-aware indexing preserves nullable types on both DSL sides', () {
     for (final name in ['nullableIndex', 'nullableElement']) {
       field(name).should().beNullable().check(project).assertNoFindings();
-      field(name).should().haveDeclaredFieldTypeName('int?', strictNullability: true).check(project).assertNoFindings();
+      field(name).should().haveDeclaredFieldTypeName('int?').check(project).assertNoFindings();
       expect(field(name).should().notBeNullable().check(project).findings, hasLength(1));
       field(name).and().areNullable().should().haveName(name).check(project).assertNoFindings();
     }

@@ -1,4 +1,6 @@
 import 'package:heimdall_test/src/util/enum/source_uri_kind.dart';
+import 'package:heimdall_test/src/util/enum/type_resolution.dart';
+import 'package:heimdall_test/src/util/extension/uri_extension.dart';
 import 'package:meta/meta.dart';
 
 abstract final class _RegexPatterns {
@@ -8,6 +10,22 @@ abstract final class _RegexPatterns {
 
 /// Shared queries for [String] nodes.
 extension StringExtension on String {
+  /// Includes the declaring package in a rule description and validates its name.
+  @internal
+  String withPackageOrigin(String? fromPackage, {TypeResolution? resolution}) {
+    resolution?.checkPackage(fromPackage);
+    if (resolution == TypeResolution.textual) {
+      return '$this (as written)';
+    }
+    if (fromPackage == null) {
+      return this;
+    }
+    if (!SourceUriSyntax.isValidPackageName(fromPackage)) {
+      throw ArgumentError.value(fromPackage, 'fromPackage', 'Expected a Dart package name.');
+    }
+    return '$this from package $fromPackage';
+  }
+
   /// Negates a requirement, cancelling only an existing leading `not`.
   /// Names, quoted source and compound grouping retain their original text.
   @internal
@@ -24,31 +42,57 @@ extension StringExtension on String {
   /// Normalizes type formatting without joining distinct identifier tokens.
   String get normalizedTypeName => _StringExtensionSyntax._normalizeTypeWhitespace(this);
 
-  /// Omits nullable suffixes at every level of a textual type name when requested.
-  ///
-  /// The named type `Null` is retained; only `?` suffixes are removed.
-  String forTypeNameComparison({required bool strictNullability}) => strictNullability ? this : replaceAll('?', '');
-
-  /// Matches a type name, checking generic arguments only when [expected]
-  /// includes them. A bare name such as `State` also matches `State<Value>`.
-  ///
-  /// [strictNullability] controls nullable suffixes at every nesting level.
-  bool matchesTypeName(String expected, {required bool strictNullability}) {
-    final actualName = forTypeNameComparison(strictNullability: strictNullability).normalizedTypeName;
-    final expectedName = expected.forTypeNameComparison(strictNullability: strictNullability).normalizedTypeName;
-
-    if (actualName == expectedName) {
+  /// Matches type names with optional outer arguments and per-type markers.
+  /// An unmarked position accepts either spelling, `?` requires a nullable
+  /// spelling and `!` requires a non-nullable one.
+  bool matchesTypeName(String expected) {
+    if (this == expected) {
       return true;
     }
-
-    if (actualName.endsWith('?') != expectedName.endsWith('?')) {
+    // Most candidates differ in their first identifier. Reject those before
+    // normalizing whitespace or inspecting the rest of a generic signature.
+    final left = trimLeft();
+    final right = expected.trimLeft();
+    if (left.isEmpty || right.isEmpty || left.codeUnitAt(0) != right.codeUnitAt(0)) {
       return false;
     }
-
-    final actualBase = actualName.forTypeNameComparison(strictNullability: false);
-    final expectedBase = expectedName.forTypeNameComparison(strictNullability: false);
-    final typeArguments = actualBase.indexOf('<');
-    return typeArguments > 0 && actualBase.endsWith('>') && actualBase.substring(0, typeArguments) == expectedBase;
+    final actual = left.normalizedTypeName;
+    final query = right.normalizedTypeName;
+    if (actual == query) {
+      return true;
+    }
+    // A bare outer name skips the entire argument list, including any
+    // nullable arguments. The marker after the list belongs to the outer type.
+    final start = actual.indexOf('<');
+    if (start > 0 && !query.contains('<') && (actual.endsWith('>') || actual.endsWith('>?'))) {
+      final nullable = actual.endsWith('?');
+      final marked = query.endsWith('?') || query.endsWith('!');
+      return query.length == start + (marked ? 1 : 0) &&
+          actual.startsWith(marked ? query.substring(0, start) : query) &&
+          (!marked || nullable == query.endsWith('?'));
+    }
+    if (!actual.contains('?') && !query.contains('!')) {
+      return false;
+    }
+    var index = 0;
+    for (var i = 0; i < query.length; i++) {
+      final token = query[i];
+      final nullable = index < actual.length && actual[index] == '?';
+      if (token == '!') {
+        if (nullable || i == 0 || '?!<,([{ '.contains(query[i - 1]) || i + 1 < query.length && !',>)]} '.contains(query[i + 1])) {
+          return false;
+        }
+        continue;
+      }
+      if (nullable && token != '?') {
+        index++;
+      }
+      if (index == actual.length || actual[index] != token) {
+        return false;
+      }
+      index++;
+    }
+    return index == actual.length || index == actual.length - 1 && actual.endsWith('?');
   }
 
   /// Converts camelCase and PascalCase names to snake_case, retaining acronyms.
@@ -109,7 +153,7 @@ abstract final class _StringExtensionSyntax {
       }
 
       buffer.write(character);
-      previousIdentifier = identifier;
+      previousIdentifier = identifier || character == '?' || character == '!';
       pendingSpace = false;
     }
 

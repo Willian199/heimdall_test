@@ -3,140 +3,206 @@ import 'package:heimdall_test/src/features/member_features/helpers/member_querie
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for member method return type-name rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuilder {
   /// Selects members whose method return type name matches [pattern].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveReturnTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-    return satisfy(_memberReturnTypeName(pattern, strictNullability: strictNullability));
+  MemberPredicateBuilder haveReturnTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(_memberReturnTypeName(pattern, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `haveReturnTypeNameMatching`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder notHaveReturnTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-    return satisfy(_memberDoesNotHaveReturnTypeNameMatching(pattern, strictNullability: strictNullability));
+  MemberPredicateBuilder notHaveReturnTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      _memberDoesNotHaveReturnTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage),
+    );
   }
 
   /// Selects members whose method return type name matches any value in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveReturnTypeNameMatchingAnyOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveReturnTypeNameMatchingAnyOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.anyOf(
-        valueList.map((value) => _memberReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Selects members whose method return type name matches every value in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveReturnTypeNameMatchingAllOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveReturnTypeNameMatchingAllOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.allOf(
-        valueList.map((value) => _memberReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Selects members whose method return type name matches none of [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder haveReturnTypeNameMatchingNoneOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  MemberPredicateBuilder haveReturnTypeNameMatchingNoneOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.noneOf(
-        valueList.map((value) => _memberReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 }
 
 /// Condition-side DSL for member method return type-name rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching [pattern].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveReturnTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-    return satisfy(_memberShouldHaveReturnTypeName(pattern, strictNullability: strictNullability));
+  HeimdallRule<HeimdallMember> haveReturnTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(_memberShouldHaveReturnTypeName(pattern, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members not to satisfy `haveReturnTypeNameMatching`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> notHaveReturnTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-    return satisfy(_memberShouldNotHaveReturnTypeNameMatching(pattern, strictNullability: strictNullability));
+  HeimdallRule<HeimdallMember> notHaveReturnTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      _memberShouldNotHaveReturnTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage),
+    );
   }
 
   /// Requires members to have a method return type name matching any value in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingAnyOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingAnyOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
-        valueList.map((value) => _memberShouldHaveReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberShouldHaveReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name matching any of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Requires members to have a method return type name matching every value in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingAllOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingAllOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
-        valueList.map((value) => _memberShouldHaveReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberShouldHaveReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name matching all of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Requires members to have a method return type name matching none of [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingNoneOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingNoneOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
-        valueList.map((value) => _memberShouldHaveReturnTypeName(value, strictNullability: strictNullability)),
-        description: 'have return type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberShouldHaveReturnTypeName(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'have return type name matching none of ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallMember> _memberReturnTypeName(RegExp pattern, {bool strictNullability = false}) {
+HeimdallPredicate<HeimdallMember> _memberReturnTypeName(
+  RegExp pattern, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'have return type name matching ${pattern.displayPattern}',
-    (item, project) =>
-        item.resolvedReturnTypeName(project) != null &&
-        pattern.hasMatch(item.resolvedReturnTypeName(project)!.forTypeNameComparison(strictNullability: strictNullability)),
+    'have return type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) => item.signatureTypeMatches(
+      project,
+      (actual) => pattern.hasMatch(actual),
+      field: false,
+      resolution: resolution,
+      fromPackage: fromPackage,
+    ),
   );
 }
 
-HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(RegExp pattern, {bool strictNullability = false}) {
-  return HeimdallCondition('have return type name matching ${pattern.displayPattern}', (item, project) {
-    final type = item.resolvedReturnTypeName(project)?.forTypeNameComparison(strictNullability: strictNullability);
-    final matches = type != null && pattern.hasMatch(type);
+HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(
+  RegExp pattern, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
+  return HeimdallCondition('have return type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution), (
+    item,
+    project,
+  ) {
+    final matches = item.signatureTypeMatches(
+      project,
+      (actual) => pattern.hasMatch(actual),
+      field: false,
+      resolution: resolution,
+      fromPackage: fromPackage,
+    );
     final location = item.location;
     final findings = [
       if (matches)
@@ -144,13 +210,19 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(RegExp pattern
           filePath: item.sourcePath,
           line: item.line,
           column: location.columnNumber,
-          message: '${item.ownerName}.${item.name} has return type name matching ${pattern.displayPattern}',
+          message: '${item.ownerName}.${item.name} has return type name matching ${pattern.displayPattern}'.withPackageOrigin(
+            fromPackage,
+            resolution: resolution,
+          ),
         )
       else
         HeimdallValidationInfo(
           filePath: item.sourcePath,
           line: item.line,
-          message: '${item.ownerName}.${item.name} should have return type name matching ${pattern.displayPattern}',
+          message: '${item.ownerName}.${item.name} should have return type name matching ${pattern.displayPattern}'.withPackageOrigin(
+            fromPackage,
+            resolution: resolution,
+          ),
         ),
     ];
 
@@ -162,20 +234,36 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(RegExp pattern
   });
 }
 
-HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
+HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameMatching(
+  RegExp pattern, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
   return prohibitedMemberCondition(
-    'have return type name matching ${pattern.displayPattern}',
-    (item, project) =>
-        item.resolvedReturnTypeName(project) != null &&
-        pattern.hasMatch(item.resolvedReturnTypeName(project)!.forTypeNameComparison(strictNullability: strictNullability)),
+    'have return type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) => item.signatureTypeMatches(
+      project,
+      (actual) => pattern.hasMatch(actual),
+      field: false,
+      resolution: resolution,
+      fromPackage: fromPackage,
+    ),
   );
 }
 
-HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
+HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameMatching(
+  RegExp pattern, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'not have return type name matching ${pattern.displayPattern}',
-    (item, project) =>
-        item.resolvedReturnTypeName(project) == null ||
-        !pattern.hasMatch(item.resolvedReturnTypeName(project)!.forTypeNameComparison(strictNullability: strictNullability)),
+    'not have return type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) => !item.signatureTypeMatches(
+      project,
+      (actual) => pattern.hasMatch(actual),
+      field: false,
+      resolution: resolution,
+      fromPackage: fromPackage,
+    ),
   );
 }

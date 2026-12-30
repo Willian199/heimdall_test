@@ -39,8 +39,8 @@ void main() {
 
   test('constructor queries retain singleton records in explicit generic arguments', () {
     method('unnamed').should().callConstructorWithArguments('TupleBox<(int,)>').check(project).assertNoFindings();
-    method('unnamed').should().callConstructorWithArguments('TupleBox<(int?,)>').check(project).assertNoFindings();
-    method('unnamed').should().notCallConstructorWithArguments('TupleBox<(int?,)>', strictNullability: true).check(project).assertNoFindings();
+    method('unnamed').should().callConstructorWithArguments('TupleBox<(int!,)>').check(project).assertNoFindings();
+    method('unnamed').should().notCallConstructorWithArguments('TupleBox<(int?,)>').check(project).assertNoFindings();
     method('unnamed').should().notCallConstructorWithArguments('TupleBox<(String,)>').check(project).assertNoFindings();
     method('named').should().callConstructorWithArguments('TupleBox<(int,)>', constructorName: 'named').check(project).assertNoFindings();
     Heimdall.files().that().haveName('shapes.dart').should().callConstructorWithArguments('TupleBox<(int,)>').check(project).assertNoFindings();
@@ -53,7 +53,7 @@ void main() {
   test('nested callback signatures retain singleton records in all type-name families', () {
     const name = 'TupleBox<(int,) Function((int,))>';
     Heimdall.fields().that().haveName('field').should().haveDeclaredFieldTypeName(name).check(project).assertNoFindings();
-    method('result').should().haveReturnType('$name?', strictNullability: true).check(project).assertNoFindings();
+    method('result').should().haveReturnType('$name?').check(project).assertNoFindings();
     method('parameter').should().receiveParameterTypeName(name).check(project).assertNoFindings();
     Heimdall.classes().that().haveTypeName('Shapes').should().receiveParameterTypeName(name).check(project).assertNoFindings();
     Heimdall.files().that().haveName('shapes.dart').should().receiveParameterTypeName(name).check(project).assertNoFindings();

@@ -10,140 +10,217 @@ import 'package:heimdall_test/src/util/extension/parameters/class_member_extensi
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for parameter type-name pattern rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicateBuilder {
   /// Selects executable members that receive a parameter type name matching [pattern].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder receiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-    return satisfy(_memberParameterTypeNameMatches(pattern, strictNullability: strictNullability));
+  MemberPredicateBuilder receiveParameterTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(_memberParameterTypeNameMatches(pattern, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `receiveParameterTypeNameMatching`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder notReceiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-    return satisfy(negativeMemberPredicate(_memberParameterTypeNameMatches(pattern, strictNullability: strictNullability)));
+  MemberPredicateBuilder notReceiveParameterTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      negativeMemberPredicate(
+        _memberParameterTypeNameMatches(pattern, resolution: resolution, fromPackage: fromPackage),
+      ),
+    );
   }
 
   /// Selects executable members that receive a parameter type name matching any pattern in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder receiveParameterTypeNameMatchingAnyOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  MemberPredicateBuilder receiveParameterTypeNameMatchingAnyOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.anyOf(
-        valueList.map((value) => _memberParameterTypeNameMatches(value, strictNullability: strictNullability)),
-        description: 'receive any parameter type name matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberParameterTypeNameMatches(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'receive any parameter type name matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Selects executable members that receive parameter type names matching every pattern in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder receiveParameterTypeNameMatchingAllOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  MemberPredicateBuilder receiveParameterTypeNameMatchingAllOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.allOf(
-        valueList.map((value) => _memberParameterTypeNameMatches(value, strictNullability: strictNullability)),
-        description: 'receive all parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberParameterTypeNameMatches(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'receive all parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Selects executable members that receive no parameter type name matching [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  MemberPredicateBuilder receiveParameterTypeNameMatchingNoneOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  MemberPredicateBuilder receiveParameterTypeNameMatchingNoneOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.noneOf(
-        valueList.map((value) => _memberParameterTypeNameMatches(value, strictNullability: strictNullability)),
-        description: 'receive no parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberParameterTypeNameMatches(value, resolution: resolution, fromPackage: fromPackage),
+        ),
+        description: 'receive no parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 }
 
 /// Condition-side DSL for parameter type-name pattern rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires executable members to receive a parameter type name matching [pattern].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-    return satisfy(_memberShouldReceiveParameterTypeNameMatching(pattern, strictNullability: strictNullability));
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      _memberShouldReceiveParameterTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage),
+    );
   }
 
   /// Requires members not to satisfy `receiveParameterTypeNameMatching`.
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> notReceiveParameterTypeNameMatching(RegExp pattern, {bool strictNullability = false}) {
-    return satisfy(_memberShouldReceiveParameterTypeNameMatching(pattern, strictNullability: strictNullability, prohibited: true));
+  HeimdallRule<HeimdallMember> notReceiveParameterTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      _memberShouldReceiveParameterTypeNameMatching(
+        pattern,
+        prohibited: true,
+        resolution: resolution,
+        fromPackage: fromPackage,
+      ),
+    );
   }
 
   /// Requires executable members to receive a parameter type name matching any pattern in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingAnyOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingAnyOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
-        valueList.map((value) => _memberShouldReceiveParameterTypeNameMatching(value, strictNullability: strictNullability)),
-        description: 'receive any parameter type name matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberShouldReceiveParameterTypeNameMatching(
+            value,
+            resolution: resolution,
+            fromPackage: fromPackage,
+          ),
+        ),
+        description: 'receive any parameter type name matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Requires executable members to receive parameter type names matching every pattern in [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingAllOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingAllOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
-        valueList.map((value) => _memberShouldReceiveParameterTypeNameMatching(value, strictNullability: strictNullability)),
-        description: 'receive all parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberShouldReceiveParameterTypeNameMatching(
+            value,
+            resolution: resolution,
+            fromPackage: fromPackage,
+          ),
+        ),
+        description: 'receive all parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Requires executable members to receive no parameter type name matching [patterns].
-  ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingNoneOf(Iterable<RegExp> patterns, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingNoneOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
-        valueList.map((value) => _memberShouldReceiveParameterTypeNameMatching(value, strictNullability: strictNullability)),
-        description: 'receive no parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}',
+        valueList.map(
+          (value) => _memberShouldReceiveParameterTypeNameMatching(
+            value,
+            resolution: resolution,
+            fromPackage: fromPackage,
+          ),
+        ),
+        description: 'receive no parameter type names matching ${valueList.map((pattern) => pattern.displayPattern).join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallMember> _memberParameterTypeNameMatches(RegExp pattern, {bool strictNullability = false}) {
+HeimdallPredicate<HeimdallMember> _memberParameterTypeNameMatches(
+  RegExp pattern, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
-    'receive parameter type name matching ${pattern.displayPattern}',
+    'receive parameter type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
       project,
-      (typeName) => pattern.hasMatch(typeName.forTypeNameComparison(strictNullability: strictNullability)),
+      (typeName) => pattern.hasMatch(typeName),
       model: item,
+      resolution: resolution,
+      fromPackage: fromPackage,
     ),
   );
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameMatching(
   RegExp pattern, {
-  required bool strictNullability,
+  TypeResolution? resolution,
+  String? fromPackage,
   bool prohibited = false,
-}) => memberPredicateCondition(_memberParameterTypeNameMatches(pattern, strictNullability: strictNullability), prohibited: prohibited);
+}) => memberPredicateCondition(
+  _memberParameterTypeNameMatches(pattern, resolution: resolution, fromPackage: fromPackage),
+  prohibited: prohibited,
+);

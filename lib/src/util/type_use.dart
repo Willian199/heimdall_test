@@ -227,21 +227,27 @@ final class TypeUse {
   /// Removes null from the outer result without rewriting its declaration.
   TypeUse withoutNull() => _withNullability(nullable: false, excluded: true);
 
-  TypeUse _withNullability({required bool nullable, required bool excluded}) => TypeUse(
-    name: name,
-    arguments: arguments,
-    nullable: nullable,
-    source: source,
-    excludesNull: excluded,
-    annotation: annotation,
-    bindings: bindings,
-    parameter: parameter,
-    library: library,
-    function: function,
-    isQuery: isQuery,
-    nullabilityConstraint: nullabilityConstraint,
-    recordShape: recordShape,
-  );
+  TypeUse _withNullability({required bool nullable, required bool excluded}) {
+    // Forwarding a generic argument unchanged preserves its scope identity.
+    if (nullable == this.nullable && excluded == excludesNull) {
+      return this;
+    }
+    return TypeUse(
+      name: name,
+      arguments: arguments,
+      nullable: nullable,
+      source: source,
+      excludesNull: excluded,
+      annotation: annotation,
+      bindings: bindings,
+      parameter: parameter,
+      library: library,
+      function: function,
+      isQuery: isQuery,
+      nullabilityConstraint: nullabilityConstraint,
+      recordShape: recordShape,
+    );
+  }
 
   /// Changes only the outer query constraint, retaining nested query nodes.
   TypeUse withQueryConstraint({required TypeQueryNullability? constraint}) => TypeUse(

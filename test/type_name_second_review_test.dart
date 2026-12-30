@@ -24,29 +24,27 @@ void main() {
 
   test('own positional parameters do not shift super parameter inference', () {
     constructor('PositionalChild').should().receiveParameterTypeName('Cubit').check(project).assertNoFindings();
-    constructor('PositionalChild').should().receiveParameterTypeName('Cubit<int>?', strictNullability: true).check(project).assertNoFindings();
+    constructor('PositionalChild').should().receiveParameterTypeName('Cubit<int>?').check(project).assertNoFindings();
   });
 
   test('field-formal parameters use the inferred field type', () {
-    constructor('InferredField').should().receiveParameterTypeName('Cubit<int>', strictNullability: true).check(project).assertNoFindings();
+    constructor('InferredField').should().receiveParameterTypeName('Cubit<int!>!').check(project).assertNoFindings();
   });
 
   test('generic substitution preserves named record field labels', () {
     constructor(
       'RecordChild',
-    ).should().receiveParameterTypeName('({int T, Cubit<int>? value})', strictNullability: true).check(project).assertNoFindings();
+    ).should().receiveParameterTypeName('({int T, Cubit<int>? value})').check(project).assertNoFindings();
   });
 
   test('generic function parameters shadow class parameters during substitution', () {
-    constructor('CallbackChild')
-        .should()
-        .receiveParameterTypeName('Box<({Cubit<int>? outer, T Function<T>(T) callback})>', strictNullability: true)
-        .check(project)
-        .assertNoFindings();
+    constructor(
+      'CallbackChild',
+    ).should().receiveParameterTypeName('Box<({Cubit<int>? outer, T Function<T>(T) callback})>').check(project).assertNoFindings();
   });
 
   test('casts can provide the inferred field-formal parameter type', () {
-    constructor('CastField').should().receiveParameterTypeName('Cubit<int>?', strictNullability: true).check(project).assertNoFindings();
+    constructor('CastField').should().receiveParameterTypeName('Cubit<int>?').check(project).assertNoFindings();
   });
 
   test('a method shadowing a constructor is not inferred as that type', () {
@@ -54,11 +52,11 @@ void main() {
   });
 
   test('bindings compose through multiple super-parameter declarations', () {
-    constructor('DeepChild').should().receiveParameterTypeName('List<Cubit<int>?>', strictNullability: true).check(project).assertNoFindings();
+    constructor('DeepChild').should().receiveParameterTypeName('List<Cubit<int>?>').check(project).assertNoFindings();
   });
 
   test('inferred field types use the inherited class bindings', () {
-    constructor('InferredChild').should().receiveParameterTypeName('Box<Cubit<int>?>', strictNullability: true).check(project).assertNoFindings();
+    constructor('InferredChild').should().receiveParameterTypeName('Box<Cubit<int>?>').check(project).assertNoFindings();
   });
 
   test('files and classes reuse the corrected parameter inference', () {

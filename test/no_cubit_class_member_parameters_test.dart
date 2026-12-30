@@ -69,17 +69,17 @@ void main() {
   test('class e member respeitam a opcao de nullability em todos os niveis', () {
     final classes = Heimdall.classes().that().haveTypeName('NullableGeneric');
     classes.should().receiveParameterTypeName('Cubit<List<int>>').check(project).assertNoFindings();
-    classes.should().notReceiveParameterTypeName('Cubit<List<int>>', strictNullability: true).check(project).assertNoFindings();
-    classes.should().receiveParameterTypeName('Cubit<List<int?>?>?', strictNullability: true).check(project).assertNoFindings();
+    classes.should().notReceiveParameterTypeName('Cubit<List<int!>!>!').check(project).assertNoFindings();
+    classes.should().receiveParameterTypeName('Cubit<List<int?>?>?').check(project).assertNoFindings();
     member('NullableGeneric', 'accept').should().receiveParameterTypeName('Cubit<List<int>>').check(project).assertNoFindings();
     member(
       'NullableGeneric',
       'accept',
-    ).should().notReceiveParameterTypeName('Cubit<List<int>>', strictNullability: true).check(project).assertNoFindings();
+    ).should().notReceiveParameterTypeName('Cubit<List<int!>!>!').check(project).assertNoFindings();
     member(
       'NullableGeneric',
       'accept',
-    ).should().receiveParameterTypeName('Cubit<List<int?>?>?', strictNullability: true).check(project).assertNoFindings();
+    ).should().receiveParameterTypeName('Cubit<List<int?>?>?').check(project).assertNoFindings();
   });
 
   test('Null literal continua distinto dos demais argumentos genericos', () {

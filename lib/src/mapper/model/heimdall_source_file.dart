@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart' show groupBy;
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/mapper/processor/export.dart';
 import 'package:meta/meta.dart';
@@ -71,6 +72,15 @@ final class HeimdallSourceFile {
   /// variable statements. It does not merge declarations from parts or initialize
   /// internal members. Repeated access returns the same wrappers and list.
   late final List<HeimdallDeclaration> members = const SourceMemberCollector().collectDeclarations(this);
+
+  /// Written types in this physical unit, preserving duplicate declarations.
+  @internal
+  late final Map<String, List<HeimdallDeclaration>> declaredTypesByName = Map.unmodifiable(
+    groupBy(
+      members.where((model) => model.isTypeDeclaration || model.node is TypeAlias),
+      (model) => model.name,
+    ).map((name, models) => MapEntry(name, List<HeimdallDeclaration>.unmodifiable(models))),
+  );
 
   /// Source URI of the local owning library, or this unit if no owner was imported.
   late final Uri libraryUri = libraryUnits.firstWhere((unit) => unit.partOfDirectives.isEmpty, orElse: () => this).uri;

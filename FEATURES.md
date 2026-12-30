@@ -451,6 +451,20 @@ Exact relationship rules such as `extend`, `implement` and `applyMixin` use
 ancestors after the required initial relationship. The same modes apply to
 member-owner rules.
 
+The optional `fromPackage` argument restricts the target type to its declaring
+package. It applies to class and member-owner relationships, assignability,
+class names, dependencies by type name, annotations, type references, field
+and return types, parameters, extension receivers, constructor calls and
+static calls. All these rules also accept `resolution`. Assignability defaults
+to `TypeResolution.hierarchy`. Name rules preserve their inference behavior
+when the mode is omitted. `TypeResolution.textual` cannot verify a package
+and rejects `fromPackage`.
+
+Exact type queries accept `?` and `!` at each position. For example,
+`List<String!>?` requires a nullable list of non-nullable strings.
+Prefix, suffix and regular expression rules match the type name including
+any nullable suffixes.
+
 ## Files
 
 - `containExpression`

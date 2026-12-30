@@ -4,7 +4,12 @@ import 'package:heimdall_test/src/util/type_assignability.dart';
 /// Assignability queries for [CompilationUnitMember] nodes.
 extension CompilationUnitMemberAssignabilityExtension on CompilationUnitMember {
   /// Checks a runtime declaration against a scoped type or a resolved ancestor.
-  bool declarationIsAssignableTo(String expected, HeimdallProject project) => TypeAssignability.isDeclarationAssignableTo(this, expected, project);
+  bool declarationIsAssignableTo(
+    String expected,
+    HeimdallProject project, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) => TypeAssignability.isDeclarationAssignableTo(this, expected, project, resolution: resolution, fromPackage: fromPackage);
 
   /// Checks instantiated types while carrying substitutions over hierarchy edges.
   bool instantiatedTypeIsAssignableTo(
@@ -12,7 +17,10 @@ extension CompilationUnitMemberAssignabilityExtension on CompilationUnitMember {
     String expected,
     HeimdallProject project, {
     CompilationUnitMember? actualSource,
-  }) => TypeAssignability.isAssignableTo(this, actual, expected, project, actualSource: actualSource);
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) =>
+      TypeAssignability.isAssignableTo(this, actual, expected, project, actualSource: actualSource, resolution: resolution, fromPackage: fromPackage);
 
   /// Follows a declared relationship while preserving type arguments and scopes.
   bool instantiatedTypeHasRelationship(

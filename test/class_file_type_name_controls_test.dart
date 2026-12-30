@@ -4,12 +4,12 @@ import 'package:test/test.dart';
 void main() {
   final project = const HeimdallFileImporter(useCache: false).importPath('test/code_fixtures/class_file_type_names');
 
-  test('prefixed named annotations preserve generic arguments and the nullability option', () {
+  test('prefixed named annotations preserve generic arguments and nullability markers', () {
     final subject = Heimdall.classes().that().haveTypeName('PrefixedAnnotatedSubject');
     subject.should().beAnnotatedWith('model.Mark').check(project).assertNoFindings();
     subject.should().beAnnotatedWith('model.Mark<List<model.Tipo>>').check(project).assertNoFindings();
-    subject.should().beAnnotatedWith('model.Mark<List<model.Tipo?>>', strictNullability: true).check(project).assertNoFindings();
-    subject.should().notBeAnnotatedWith('model.Mark<List<model.Tipo>>', strictNullability: true).check(project).assertNoFindings();
+    subject.should().beAnnotatedWith('model.Mark<List<model.Tipo?>>').check(project).assertNoFindings();
+    subject.should().notBeAnnotatedWith('model.Mark<List<model.Tipo!>>').check(project).assertNoFindings();
     subject.should().notBeAnnotatedWith('model.Mark<List<model.Outro>>').check(project).assertNoFindings();
   });
 
@@ -22,7 +22,23 @@ void main() {
   test('constructor queries preserve names, arguments and value shadowing', () {
     final file = Heimdall.files().that().haveName('calls.dart');
     file.should().callConstructorWithArguments('model.State').check(project).assertNoFindings();
-    file.should().callConstructorWithArguments('State<List<model.Tipo?>>', strictNullability: true).check(project).assertNoFindings();
+    file.should().callConstructorWithArguments('model.State!').check(project).assertNoFindings();
+    file.should().notCallConstructorWithArguments('model.State?').check(project).assertNoFindings();
+    file.should().callConstructorWithArguments('State<List<model.Tipo?>>').check(project).assertNoFindings();
+    for (final mode in TypeResolution.values) {
+      final report = Heimdall.methods()
+          .that()
+          .haveName('make')
+          .should()
+          .callConstructor('State', resolution: mode)
+          .and()
+          .callConstructorWithArguments('State<List<model.Tipo?>>', resolution: mode)
+          .and()
+          .notCallConstructorWithArguments('State<List<model.Tipo!>>', resolution: mode)
+          .check(project);
+      expect(report.checkedCount, 1);
+      report.assertNoFindings();
+    }
     file.should().notCallConstructorWithArguments('State<List<model.Outro>>').check(project).assertNoFindings();
     file
         .should()

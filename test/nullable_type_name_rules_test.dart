@@ -1,8 +1,8 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:test/test.dart';
 
-typedef _PredicateRule<T> = MemberPredicateBuilder Function(T value, {bool strictNullability});
-typedef _ConditionRule<T> = HeimdallRule<HeimdallMember> Function(T value, {bool strictNullability});
+typedef _PredicateRule<T> = MemberPredicateBuilder Function(T value);
+typedef _ConditionRule<T> = HeimdallRule<HeimdallMember> Function(T value);
 
 void main() {
   final project = const HeimdallFileImporter(useCache: false).importPath('test/code_fixtures/nullable_type_names');
@@ -18,9 +18,8 @@ void main() {
     'String',
     (builder) => builder.haveDeclaredFieldTypeName,
     (builder) => builder.haveDeclaredFieldTypeName,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: true,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -30,9 +29,8 @@ void main() {
     'String',
     (builder) => builder.notHaveDeclaredFieldTypeName,
     (builder) => builder.notHaveDeclaredFieldTypeName,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: false,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -42,9 +40,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.haveDeclaredFieldTypeNameEqualToAnyOf,
     (builder) => builder.haveDeclaredFieldTypeNameEqualToAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: true,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -54,9 +51,8 @@ void main() {
     ['String', 'String?'],
     (builder) => builder.haveDeclaredFieldTypeNameEqualToAllOf,
     (builder) => builder.haveDeclaredFieldTypeNameEqualToAllOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -66,9 +62,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.haveDeclaredFieldTypeNameEqualToNoneOf,
     (builder) => builder.haveDeclaredFieldTypeNameEqualToNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: false,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -78,9 +73,8 @@ void main() {
     'String?',
     (builder) => builder.haveDeclaredFieldTypeNameStartingWith,
     (builder) => builder.haveDeclaredFieldTypeNameStartingWith,
-    defaultMatches: true,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -90,9 +84,8 @@ void main() {
     'String?',
     (builder) => builder.notHaveDeclaredFieldTypeNameStartingWith,
     (builder) => builder.notHaveDeclaredFieldTypeNameStartingWith,
-    defaultMatches: false,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -102,9 +95,8 @@ void main() {
     ['Missing', 'String?'],
     (builder) => builder.haveDeclaredFieldTypeNameStartingWithAnyOf,
     (builder) => builder.haveDeclaredFieldTypeNameStartingWithAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -114,9 +106,8 @@ void main() {
     ['Str', 'String?'],
     (builder) => builder.haveDeclaredFieldTypeNameStartingWithAllOf,
     (builder) => builder.haveDeclaredFieldTypeNameStartingWithAllOf,
-    defaultMatches: true,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -126,9 +117,8 @@ void main() {
     ['Missing', 'String?'],
     (builder) => builder.haveDeclaredFieldTypeNameStartingWithNoneOf,
     (builder) => builder.haveDeclaredFieldTypeNameStartingWithNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -138,9 +128,8 @@ void main() {
     'String',
     (builder) => builder.haveDeclaredFieldTypeNameEndingWith,
     (builder) => builder.haveDeclaredFieldTypeNameEndingWith,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -150,9 +139,8 @@ void main() {
     'String',
     (builder) => builder.notHaveDeclaredFieldTypeNameEndingWith,
     (builder) => builder.notHaveDeclaredFieldTypeNameEndingWith,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -162,9 +150,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.haveDeclaredFieldTypeNameEndingWithAnyOf,
     (builder) => builder.haveDeclaredFieldTypeNameEndingWithAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -174,9 +161,8 @@ void main() {
     ['ing', 'String'],
     (builder) => builder.haveDeclaredFieldTypeNameEndingWithAllOf,
     (builder) => builder.haveDeclaredFieldTypeNameEndingWithAllOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -186,9 +172,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.haveDeclaredFieldTypeNameEndingWithNoneOf,
     (builder) => builder.haveDeclaredFieldTypeNameEndingWithNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -198,9 +183,8 @@ void main() {
     RegExp(r'^String$'),
     (builder) => builder.haveDeclaredFieldTypeNameMatching,
     (builder) => builder.haveDeclaredFieldTypeNameMatching,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -210,9 +194,8 @@ void main() {
     RegExp(r'^String$'),
     (builder) => builder.notHaveDeclaredFieldTypeNameMatching,
     (builder) => builder.notHaveDeclaredFieldTypeNameMatching,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -222,9 +205,8 @@ void main() {
     [RegExp(r'^Missing$'), RegExp(r'^String$')],
     (builder) => builder.haveDeclaredFieldTypeNameMatchingAnyOf,
     (builder) => builder.haveDeclaredFieldTypeNameMatchingAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -234,9 +216,8 @@ void main() {
     [RegExp('^Str'), RegExp(r'^String$')],
     (builder) => builder.haveDeclaredFieldTypeNameMatchingAllOf,
     (builder) => builder.haveDeclaredFieldTypeNameMatchingAllOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -246,9 +227,8 @@ void main() {
     [RegExp(r'^Missing$'), RegExp(r'^String$')],
     (builder) => builder.haveDeclaredFieldTypeNameMatchingNoneOf,
     (builder) => builder.haveDeclaredFieldTypeNameMatchingNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -258,9 +238,8 @@ void main() {
     'String',
     (builder) => builder.haveReturnType,
     (builder) => builder.haveReturnType,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: true,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -270,9 +249,8 @@ void main() {
     'String',
     (builder) => builder.notHaveReturnType,
     (builder) => builder.notHaveReturnType,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: false,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -282,9 +260,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.haveReturnTypeEqualToAnyOf,
     (builder) => builder.haveReturnTypeEqualToAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: true,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -294,9 +271,8 @@ void main() {
     ['String', 'String?'],
     (builder) => builder.haveReturnTypeEqualToAllOf,
     (builder) => builder.haveReturnTypeEqualToAllOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -306,9 +282,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.haveReturnTypeEqualToNoneOf,
     (builder) => builder.haveReturnTypeEqualToNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: false,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -318,9 +293,8 @@ void main() {
     'String?',
     (builder) => builder.haveReturnTypeNameStartingWith,
     (builder) => builder.haveReturnTypeNameStartingWith,
-    defaultMatches: true,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -330,9 +304,8 @@ void main() {
     'String?',
     (builder) => builder.notHaveReturnTypeNameStartingWith,
     (builder) => builder.notHaveReturnTypeNameStartingWith,
-    defaultMatches: false,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -342,9 +315,8 @@ void main() {
     ['Missing', 'String?'],
     (builder) => builder.haveReturnTypeNameStartingWithAnyOf,
     (builder) => builder.haveReturnTypeNameStartingWithAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -354,9 +326,8 @@ void main() {
     ['Str', 'String?'],
     (builder) => builder.haveReturnTypeNameStartingWithAllOf,
     (builder) => builder.haveReturnTypeNameStartingWithAllOf,
-    defaultMatches: true,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -366,9 +337,8 @@ void main() {
     ['Missing', 'String?'],
     (builder) => builder.haveReturnTypeNameStartingWithNoneOf,
     (builder) => builder.haveReturnTypeNameStartingWithNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -378,9 +348,8 @@ void main() {
     'String',
     (builder) => builder.haveReturnTypeNameEndingWith,
     (builder) => builder.haveReturnTypeNameEndingWith,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -390,9 +359,8 @@ void main() {
     'String',
     (builder) => builder.notHaveReturnTypeNameEndingWith,
     (builder) => builder.notHaveReturnTypeNameEndingWith,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -402,9 +370,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.haveReturnTypeNameEndingWithAnyOf,
     (builder) => builder.haveReturnTypeNameEndingWithAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -414,9 +381,8 @@ void main() {
     ['ing', 'String'],
     (builder) => builder.haveReturnTypeNameEndingWithAllOf,
     (builder) => builder.haveReturnTypeNameEndingWithAllOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -426,9 +392,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.haveReturnTypeNameEndingWithNoneOf,
     (builder) => builder.haveReturnTypeNameEndingWithNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -438,9 +403,8 @@ void main() {
     RegExp(r'^String$'),
     (builder) => builder.haveReturnTypeNameMatching,
     (builder) => builder.haveReturnTypeNameMatching,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -450,9 +414,8 @@ void main() {
     RegExp(r'^String$'),
     (builder) => builder.notHaveReturnTypeNameMatching,
     (builder) => builder.notHaveReturnTypeNameMatching,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -462,9 +425,8 @@ void main() {
     [RegExp(r'^Missing$'), RegExp(r'^String$')],
     (builder) => builder.haveReturnTypeNameMatchingAnyOf,
     (builder) => builder.haveReturnTypeNameMatchingAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -474,9 +436,8 @@ void main() {
     [RegExp('^Str'), RegExp(r'^String$')],
     (builder) => builder.haveReturnTypeNameMatchingAllOf,
     (builder) => builder.haveReturnTypeNameMatchingAllOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -486,9 +447,8 @@ void main() {
     [RegExp(r'^Missing$'), RegExp(r'^String$')],
     (builder) => builder.haveReturnTypeNameMatchingNoneOf,
     (builder) => builder.haveReturnTypeNameMatchingNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -498,9 +458,8 @@ void main() {
     'String',
     (builder) => builder.receiveParameterTypeName,
     (builder) => builder.receiveParameterTypeName,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: true,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -510,9 +469,8 @@ void main() {
     'String',
     (builder) => builder.notReceiveParameterTypeName,
     (builder) => builder.notReceiveParameterTypeName,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: false,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -522,9 +480,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.receiveParameterTypeNameAnyOf,
     (builder) => builder.receiveParameterTypeNameAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: true,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -534,9 +491,8 @@ void main() {
     ['String', 'String?'],
     (builder) => builder.receiveParameterTypeNameAllOf,
     (builder) => builder.receiveParameterTypeNameAllOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -546,9 +502,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.receiveParameterTypeNameNoneOf,
     (builder) => builder.receiveParameterTypeNameNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: false,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -558,9 +513,8 @@ void main() {
     'String?',
     (builder) => builder.receiveParameterTypeNameStartingWith,
     (builder) => builder.receiveParameterTypeNameStartingWith,
-    defaultMatches: true,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -570,9 +524,8 @@ void main() {
     'String?',
     (builder) => builder.notReceiveParameterTypeNameStartingWith,
     (builder) => builder.notReceiveParameterTypeNameStartingWith,
-    defaultMatches: false,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -582,9 +535,8 @@ void main() {
     ['Missing', 'String?'],
     (builder) => builder.receiveParameterTypeNameStartingWithAnyOf,
     (builder) => builder.receiveParameterTypeNameStartingWithAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -594,9 +546,8 @@ void main() {
     ['Str', 'String?'],
     (builder) => builder.receiveParameterTypeNameStartingWithAllOf,
     (builder) => builder.receiveParameterTypeNameStartingWithAllOf,
-    defaultMatches: true,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -606,9 +557,8 @@ void main() {
     ['Missing', 'String?'],
     (builder) => builder.receiveParameterTypeNameStartingWithNoneOf,
     (builder) => builder.receiveParameterTypeNameStartingWithNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -618,9 +568,8 @@ void main() {
     'String',
     (builder) => builder.receiveParameterTypeNameEndingWith,
     (builder) => builder.receiveParameterTypeNameEndingWith,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -630,9 +579,8 @@ void main() {
     'String',
     (builder) => builder.notReceiveParameterTypeNameEndingWith,
     (builder) => builder.notReceiveParameterTypeNameEndingWith,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -642,9 +590,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.receiveParameterTypeNameEndingWithAnyOf,
     (builder) => builder.receiveParameterTypeNameEndingWithAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -654,9 +601,8 @@ void main() {
     ['ing', 'String'],
     (builder) => builder.receiveParameterTypeNameEndingWithAllOf,
     (builder) => builder.receiveParameterTypeNameEndingWithAllOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -666,9 +612,8 @@ void main() {
     ['Missing', 'String'],
     (builder) => builder.receiveParameterTypeNameEndingWithNoneOf,
     (builder) => builder.receiveParameterTypeNameEndingWithNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -678,9 +623,8 @@ void main() {
     RegExp(r'^String$'),
     (builder) => builder.receiveParameterTypeNameMatching,
     (builder) => builder.receiveParameterTypeNameMatching,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -690,9 +634,8 @@ void main() {
     RegExp(r'^String$'),
     (builder) => builder.notReceiveParameterTypeNameMatching,
     (builder) => builder.notReceiveParameterTypeNameMatching,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
   _checkRule(
     project,
@@ -702,9 +645,8 @@ void main() {
     [RegExp(r'^Missing$'), RegExp(r'^String$')],
     (builder) => builder.receiveParameterTypeNameMatchingAnyOf,
     (builder) => builder.receiveParameterTypeNameMatchingAnyOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -714,9 +656,8 @@ void main() {
     [RegExp('^Str'), RegExp(r'^String$')],
     (builder) => builder.receiveParameterTypeNameMatchingAllOf,
     (builder) => builder.receiveParameterTypeNameMatchingAllOf,
-    defaultMatches: true,
-    strictNullableMatches: false,
-    strictRequiredMatches: true,
+    nullableMatches: false,
+    requiredMatches: true,
   );
   _checkRule(
     project,
@@ -726,9 +667,8 @@ void main() {
     [RegExp(r'^Missing$'), RegExp(r'^String$')],
     (builder) => builder.receiveParameterTypeNameMatchingNoneOf,
     (builder) => builder.receiveParameterTypeNameMatchingNoneOf,
-    defaultMatches: false,
-    strictNullableMatches: true,
-    strictRequiredMatches: false,
+    nullableMatches: true,
+    requiredMatches: false,
   );
 }
 
@@ -740,26 +680,22 @@ void _checkRule<T>(
   T argument,
   _PredicateRule<T> Function(MemberPredicateBuilder) select,
   _ConditionRule<T> Function(MemberShouldBuilder) require, {
-  required bool defaultMatches,
-  required bool strictNullableMatches,
-  required bool strictRequiredMatches,
+  required bool nullableMatches,
+  required bool requiredMatches,
 }) {
-  for (final (member, strictMatches) in [(nullableMember, strictNullableMatches), (requiredMember, strictRequiredMatches)]) {
-    for (final strict in <bool?>[null, true, false]) {
-      test('$method: $member, strictNullability=$strict', () {
-        final matches = strict == true ? strictMatches : defaultMatches;
-        final predicate = select(Heimdall.members().that().haveName(member).and());
-        final selected = strict == null ? predicate(argument) : predicate(argument, strictNullability: strict);
-        final selectedReport = selected.should().haveName(member).allowEmpty().check(project);
-        expect(selectedReport.checkedCount, matches ? 1 : 0);
-        selectedReport.assertNoFindings();
+  for (final (member, matches) in [(nullableMember, nullableMatches), (requiredMember, requiredMatches)]) {
+    test('$method: $member', () {
+      final predicate = select(Heimdall.members().that().haveName(member).and());
+      final selected = predicate(argument);
+      final selectedReport = selected.should().haveName(member).allowEmpty().check(project);
+      expect(selectedReport.checkedCount, matches ? 1 : 0);
+      selectedReport.assertNoFindings();
 
-        final condition = require(Heimdall.members().that().haveName(member).should());
-        final rule = strict == null ? condition(argument) : condition(argument, strictNullability: strict);
-        final report = rule.check(project);
-        expect(report.checkedCount, 1);
-        expect(report.hasFindings, !matches);
-      });
-    }
+      final condition = require(Heimdall.members().that().haveName(member).should());
+      final rule = condition(argument);
+      final report = rule.check(project);
+      expect(report.checkedCount, 1);
+      expect(report.hasFindings, !matches);
+    });
   }
 }

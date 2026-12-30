@@ -7,147 +7,185 @@ import 'package:heimdall_test/src/features/member_features/helpers/member_querie
 import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/class_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for executable parameter type-name rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder {
   /// Selects executable members that receive parameter type name [typeName].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder receiveParameterTypeName(String typeName, {bool strictNullability = false}) {
-    return satisfy(_receivesType(typeName, strictNullability: strictNullability));
+  MemberPredicateBuilder receiveParameterTypeName(
+    String typeName, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(_receivesType(typeName, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `receiveParameterTypeName`.
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder notReceiveParameterTypeName(String typeName, {bool strictNullability = false}) {
-    return satisfy(negativeMemberPredicate(_receivesType(typeName, strictNullability: strictNullability)));
+  MemberPredicateBuilder notReceiveParameterTypeName(
+    String typeName, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      negativeMemberPredicate(_receivesType(typeName, resolution: resolution, fromPackage: fromPackage)),
+    );
   }
 
   /// Selects executable members that receive parameter type name every value in [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder receiveParameterTypeNameAllOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  MemberPredicateBuilder receiveParameterTypeNameAllOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.allOf(
-        valueList.map((name) => _receivesType(name, strictNullability: strictNullability)),
-        description: 'receive all parameter type names ${valueList.join(', ')}',
+        valueList.map((name) => _receivesType(name, resolution: resolution, fromPackage: fromPackage)),
+        description: 'receive all parameter type names ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects executable members that receive parameter type name at least one value in [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder receiveParameterTypeNameAnyOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  MemberPredicateBuilder receiveParameterTypeNameAnyOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.anyOf(
-        valueList.map((name) => _receivesType(name, strictNullability: strictNullability)),
-        description: 'receive any parameter type name ${valueList.join(', ')}',
+        valueList.map((name) => _receivesType(name, resolution: resolution, fromPackage: fromPackage)),
+        description: 'receive any parameter type name ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects executable members that receive none of the parameter type names in [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder receiveParameterTypeNameNoneOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  MemberPredicateBuilder receiveParameterTypeNameNoneOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.noneOf(
-        valueList.map((name) => _receivesType(name, strictNullability: strictNullability)),
-        description: 'receive no parameter type names ${valueList.join(', ')}',
+        valueList.map((name) => _receivesType(name, resolution: resolution, fromPackage: fromPackage)),
+        description: 'receive no parameter type names ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
 /// Condition-side DSL for executable parameter type-name rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   /// Requires executable members to receive parameter type name [typeName].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> receiveParameterTypeName(String typeName, {bool strictNullability = false}) {
-    return satisfy(_requiresType(typeName, strictNullability: strictNullability));
+  HeimdallRule<HeimdallMember> receiveParameterTypeName(
+    String typeName, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(_requiresType(typeName, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members not to satisfy `receiveParameterTypeName`.
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> notReceiveParameterTypeName(String typeName, {bool strictNullability = false}) {
-    return satisfy(_requiresType(typeName, strictNullability: strictNullability, prohibited: true));
+  HeimdallRule<HeimdallMember> notReceiveParameterTypeName(
+    String typeName, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
+    return satisfy(_requiresType(typeName, prohibited: true, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires executable members to receive parameter type name every value in [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameAllOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameAllOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
-        valueList.map((name) => _requiresType(name, strictNullability: strictNullability)),
-        description: 'receive all parameter type names ${valueList.join(', ')}',
+        valueList.map((name) => _requiresType(name, resolution: resolution, fromPackage: fromPackage)),
+        description: 'receive all parameter type names ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires executable members to receive parameter type name at least one value in [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameAnyOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameAnyOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
-        valueList.map((name) => _requiresType(name, strictNullability: strictNullability)),
-        description: 'receive any parameter type name ${valueList.join(', ')}',
+        valueList.map((name) => _requiresType(name, resolution: resolution, fromPackage: fromPackage)),
+        description: 'receive any parameter type name ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Requires executable members to receive none of the parameter type names in [typeNames].
   ///
-  /// Ignores nullable suffixes at every nesting level by default. Set [strictNullability] to
-  /// true to include nullability throughout the type in the comparison.
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> receiveParameterTypeNameNoneOf(Iterable<String> typeNames, {bool strictNullability = false}) {
+  HeimdallRule<HeimdallMember> receiveParameterTypeNameNoneOf(
+    Iterable<String> typeNames, {
+    TypeResolution? resolution,
+    String? fromPackage,
+  }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(
-        valueList.map((name) => _requiresType(name, strictNullability: strictNullability)),
-        description: 'receive no parameter type names ${valueList.join(', ')}',
+        valueList.map((name) => _requiresType(name, resolution: resolution, fromPackage: fromPackage)),
+        description: 'receive no parameter type names ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallMember> _receivesType(String typeName, {required bool strictNullability}) => HeimdallPredicate(
-  'receive parameter type name $typeName',
+HeimdallPredicate<HeimdallMember> _receivesType(
+  String typeName, {
+  TypeResolution? resolution,
+  String? fromPackage,
+}) => HeimdallPredicate(
+  'receive parameter type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
   (item, project) => item.node.receivesResolvedParameterTypeNameWhere(
     project,
-    (actual) => ParameterTypeProcessor.parameterTypeNameMatches(actual, typeName, strictNullability: strictNullability),
+    (actual) => ParameterTypeProcessor.parameterTypeNameMatches(actual, typeName),
     model: item,
+    resolution: resolution,
+    fromPackage: fromPackage,
   ),
 );
 
-HeimdallCondition<HeimdallMember> _requiresType(String typeName, {required bool strictNullability, bool prohibited = false}) =>
-    memberPredicateCondition(_receivesType(typeName, strictNullability: strictNullability), prohibited: prohibited);
+HeimdallCondition<HeimdallMember> _requiresType(
+  String typeName, {
+  TypeResolution? resolution,
+  String? fromPackage,
+  bool prohibited = false,
+}) => memberPredicateCondition(
+  _receivesType(typeName, resolution: resolution, fromPackage: fromPackage),
+  prohibited: prohibited,
+);

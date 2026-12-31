@@ -57,15 +57,14 @@ final class StaticTypeEvaluation with StaticArgumentInference, StaticCallResolve
     return hierarchy.acceptsNull(type);
   }
 
-  /// Resolves the type denoted by a constructor or constant annotation.
+  /// Returns the constructor or constant type before alias expansion.
   TypeUse? annotation(Annotation annotation, CompilationUnitMember source) {
     if (annotation.arguments != null) {
       final arguments = annotation.typeArguments.scopedTypes(source);
-      return TypeUse(name: annotation.name.name, arguments: arguments, source: source).expandedIn(project);
+      return TypeUse(name: annotation.name.name, arguments: arguments, source: source);
     }
 
-    final type = expression(annotation.name, source);
-    return type?.expandedIn(project);
+    return expression(annotation.name, source);
   }
 
   /// The method's static return type, including inherited implicit signatures.

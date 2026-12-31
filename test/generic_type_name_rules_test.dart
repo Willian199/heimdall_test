@@ -107,7 +107,7 @@ void main() {
       ('multiple', 'Pair<Tipo>', false),
       ('prefixed', 'model.State', true),
       ('prefixed', 'model.State<Tipo>', true),
-      ('prefixed', 'State', family.kind == 'Parameter'),
+      ('prefixed', 'State', true),
       ('prefixed', 'model.State<Outro>', false),
       ('callback', 'State', false),
       ('callback', 'Function', true),

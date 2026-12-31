@@ -8,7 +8,7 @@ extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuild
   /// Selects members whose method return type name matches [pattern].
   MemberPredicateBuilder haveReturnTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberReturnTypeName(pattern, resolution: resolution, fromPackage: fromPackage));
@@ -17,7 +17,7 @@ extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuild
   /// Selects members that do not satisfy `haveReturnTypeNameMatching`.
   MemberPredicateBuilder notHaveReturnTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -28,7 +28,7 @@ extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuild
   /// Selects members whose method return type name matches any value in [patterns].
   MemberPredicateBuilder haveReturnTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -48,7 +48,7 @@ extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuild
   /// Selects members whose method return type name matches every value in [patterns].
   MemberPredicateBuilder haveReturnTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -68,7 +68,7 @@ extension MemberHaveReturnTypeNameMatchingPredicateRules on MemberPredicateBuild
   /// Selects members whose method return type name matches none of [patterns].
   MemberPredicateBuilder haveReturnTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -92,7 +92,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching [pattern].
   HeimdallRule<HeimdallMember> haveReturnTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberShouldHaveReturnTypeName(pattern, resolution: resolution, fromPackage: fromPackage));
@@ -101,7 +101,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires members not to satisfy `haveReturnTypeNameMatching`.
   HeimdallRule<HeimdallMember> notHaveReturnTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -112,7 +112,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching any value in [patterns].
   HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -132,7 +132,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching every value in [patterns].
   HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -152,7 +152,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching none of [patterns].
   HeimdallRule<HeimdallMember> haveReturnTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -172,7 +172,7 @@ extension MemberHaveReturnTypeNameMatchingShouldRules on MemberShouldBuilder {
 
 HeimdallPredicate<HeimdallMember> _memberReturnTypeName(
   RegExp pattern, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -189,7 +189,7 @@ HeimdallPredicate<HeimdallMember> _memberReturnTypeName(
 
 HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(
   RegExp pattern, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallCondition('have return type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution), (
@@ -236,7 +236,7 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(
 
 HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameMatching(
   RegExp pattern, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return prohibitedMemberCondition(
@@ -253,7 +253,7 @@ HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameMatching(
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameMatching(
   RegExp pattern, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(

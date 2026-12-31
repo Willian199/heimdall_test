@@ -13,12 +13,16 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberCallConstructorTypeNameEndingWithPredicateRules on MemberPredicateBuilder {
   /// Selects members that call constructor type name ending with [suffix].
-  MemberPredicateBuilder callConstructorTypeNameEndingWith(String suffix, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callConstructorTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(_callConstructorTypeNameEndingWithPredicate(suffix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `callConstructorTypeNameEndingWith`.
-  MemberPredicateBuilder notCallConstructorTypeNameEndingWith(String suffix, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder notCallConstructorTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(
       HeimdallPredicate(
         'not call constructor type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -28,7 +32,11 @@ extension MemberCallConstructorTypeNameEndingWithPredicateRules on MemberPredica
   }
 
   /// Selects members that call constructor type name ending with every value in [suffixes].
-  MemberPredicateBuilder callConstructorTypeNameEndingWithAllOf(Iterable<String> suffixes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callConstructorTypeNameEndingWithAllOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -39,7 +47,11 @@ extension MemberCallConstructorTypeNameEndingWithPredicateRules on MemberPredica
   }
 
   /// Selects members that call constructor type name ending with at least one value in [suffixes].
-  MemberPredicateBuilder callConstructorTypeNameEndingWithAnyOf(Iterable<String> suffixes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callConstructorTypeNameEndingWithAnyOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -50,7 +62,11 @@ extension MemberCallConstructorTypeNameEndingWithPredicateRules on MemberPredica
   }
 
   /// Selects members that call constructor type name ending with none of [suffixes].
-  MemberPredicateBuilder callConstructorTypeNameEndingWithNoneOf(Iterable<String> suffixes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callConstructorTypeNameEndingWithNoneOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -65,12 +81,20 @@ extension MemberCallConstructorTypeNameEndingWithPredicateRules on MemberPredica
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberCallConstructorTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members to call constructor type name ending with [suffix].
-  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWith(String suffix, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_callConstructorTypeNameEndingWithCondition(suffix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members not to satisfy `callConstructorTypeNameEndingWith`.
-  HeimdallRule<HeimdallMember> notCallConstructorTypeNameEndingWith(String suffix, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> notCallConstructorTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(
       prohibitedMemberCondition(
         'call constructor type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -80,7 +104,11 @@ extension MemberCallConstructorTypeNameEndingWithShouldRules on MemberShouldBuil
   }
 
   /// Requires members to call constructor type name ending with every value in [suffixes].
-  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWithAllOf(Iterable<String> suffixes, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWithAllOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -91,7 +119,11 @@ extension MemberCallConstructorTypeNameEndingWithShouldRules on MemberShouldBuil
   }
 
   /// Requires members to call constructor type name ending with at least one value in [suffixes].
-  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWithAnyOf(Iterable<String> suffixes, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWithAnyOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -102,7 +134,11 @@ extension MemberCallConstructorTypeNameEndingWithShouldRules on MemberShouldBuil
   }
 
   /// Requires members to call constructor type name ending with none of [suffixes].
-  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWithNoneOf(Iterable<String> suffixes, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameEndingWithNoneOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -113,18 +149,32 @@ extension MemberCallConstructorTypeNameEndingWithShouldRules on MemberShouldBuil
   }
 }
 
-HeimdallCondition<HeimdallMember> _callConstructorTypeNameEndingWithCondition(String suffix, {TypeResolution? resolution, String? fromPackage}) {
+HeimdallCondition<HeimdallMember> _callConstructorTypeNameEndingWithCondition(
+  String suffix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return memberCondition(
     'call constructor type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => _memberCallsConstructorTypeName(item, suffix, project, resolution: resolution, fromPackage: fromPackage),
   );
 }
 
-bool _memberCallsConstructorTypeName(HeimdallMember item, String suffix, HeimdallProject project, {TypeResolution? resolution, String? fromPackage}) {
+bool _memberCallsConstructorTypeName(
+  HeimdallMember item,
+  String suffix,
+  HeimdallProject project, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return item.constructorCallWhere(project, (typeName) => typeName.endsWith(suffix), resolution: resolution, fromPackage: fromPackage) != null;
 }
 
-HeimdallPredicate<HeimdallMember> _callConstructorTypeNameEndingWithPredicate(String suffix, {TypeResolution? resolution, String? fromPackage}) {
+HeimdallPredicate<HeimdallMember> _callConstructorTypeNameEndingWithPredicate(
+  String suffix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
     'call constructor type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => _memberCallsConstructorTypeName(item, suffix, project, resolution: resolution, fromPackage: fromPackage),

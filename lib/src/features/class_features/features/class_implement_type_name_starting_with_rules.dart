@@ -7,12 +7,12 @@ import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.d
 /// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that implement a type whose name starts with [prefix].
-  ClassPredicateBuilder implementTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.hierarchy, String? fromPackage}) {
+  ClassPredicateBuilder implementTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(classImplementsTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects classes that do not implement a type whose name starts with [prefix].
-  ClassPredicateBuilder notImplementTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.hierarchy, String? fromPackage}) {
+  ClassPredicateBuilder notImplementTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(
       negativeTypePredicate(
         relationshipDescription('not implement type name starting with $prefix', resolution, fromPackage),
@@ -24,7 +24,7 @@ extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that implement a type name starting with at least one prefix in [prefixes].
   ClassPredicateBuilder implementTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -39,7 +39,7 @@ extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that implement type names starting with every prefix in [prefixes].
   ClassPredicateBuilder implementTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -54,7 +54,7 @@ extension ClassImplementStartingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that implement no type name starting with [prefixes].
   ClassPredicateBuilder implementTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -74,7 +74,7 @@ extension ClassImplementStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement a type whose name starts with [prefix].
   HeimdallRule<HeimdallDeclaration> implementTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_classShouldImplementStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -83,7 +83,7 @@ extension ClassImplementStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to not implement a type whose name starts with [prefix].
   HeimdallRule<HeimdallDeclaration> notImplementTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_classShouldImplementStartingWith(prefix, resolution: resolution, fromPackage: fromPackage, negated: true));
@@ -92,7 +92,7 @@ extension ClassImplementStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement a type name starting with at least one prefix in [prefixes].
   HeimdallRule<HeimdallDeclaration> implementTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -107,7 +107,7 @@ extension ClassImplementStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement type names starting with every prefix in [prefixes].
   HeimdallRule<HeimdallDeclaration> implementTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -122,7 +122,7 @@ extension ClassImplementStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement no type name starting with [prefixes].
   HeimdallRule<HeimdallDeclaration> implementTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');

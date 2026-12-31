@@ -17,7 +17,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder receiveParameterTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(_receivesType(typeName, resolution: resolution, fromPackage: fromPackage));
@@ -28,7 +28,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder notReceiveParameterTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(
@@ -41,7 +41,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder receiveParameterTypeNameAllOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -58,7 +58,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder receiveParameterTypeNameAnyOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -75,7 +75,7 @@ extension MemberReceiveParameterTypeNamePredicateRules on MemberPredicateBuilder
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder receiveParameterTypeNameNoneOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -96,7 +96,7 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> receiveParameterTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(_requiresType(typeName, resolution: resolution, fromPackage: fromPackage));
@@ -107,7 +107,7 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> notReceiveParameterTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(_requiresType(typeName, prohibited: true, resolution: resolution, fromPackage: fromPackage));
@@ -118,7 +118,7 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> receiveParameterTypeNameAllOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -135,7 +135,7 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> receiveParameterTypeNameAnyOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -152,7 +152,7 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> receiveParameterTypeNameNoneOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -167,7 +167,7 @@ extension MemberReceiveParameterTypeNameShouldRules on MemberShouldBuilder {
 
 HeimdallPredicate<HeimdallMember> _receivesType(
   String typeName, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) => HeimdallPredicate(
   'receive parameter type name $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -182,7 +182,7 @@ HeimdallPredicate<HeimdallMember> _receivesType(
 
 HeimdallCondition<HeimdallMember> _requiresType(
   String typeName, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
   bool prohibited = false,
 }) => memberPredicateCondition(

@@ -2,6 +2,7 @@ import 'package:analyzer/dart/element/element.dart';
 
 import 'package:heimdall_test/src/core.dart';
 import 'package:heimdall_test/src/util/analysis/extension_reference_evaluation.dart';
+import 'package:meta/meta.dart';
 
 typedef _ResolvedReferences = ({Set<Element> elements, bool hasUnresolvedIdentifiers});
 
@@ -16,9 +17,6 @@ abstract final class DeclarationDependencyProcessor {
     String? fromPackage,
     bool includeExternal = false,
   }) {
-    if (fromPackage == null && !includeExternal) {
-      return _collectDependencies(item, project, includeValues: false);
-    }
     final local = _collectDependencies(
       item,
       project,
@@ -26,35 +24,45 @@ abstract final class DeclarationDependencyProcessor {
       whereTarget: fromPackage == null ? null : (target) => target.unit.package.name == fromPackage,
     );
     final options = project.referenceOptions;
-    if (options.packages.isEmpty && options.packageLibraries.isEmpty && options.sdkLibraries.isEmpty) {
+    if (fromPackage == null && !includeExternal || options.packages.isEmpty && options.packageLibraries.isEmpty && options.sdkLibraries.isEmpty) {
       return local;
     }
+    return List.unmodifiable([
+      ...local,
+      for (final (edge, target) in resolvedTypeDependencies(item, project))
+        if (target.library != null && (fromPackage == null || edge.target.unit.package.name == fromPackage)) edge,
+    ]);
+  }
+
+  /// Resolve each written name once, retaining its namespace for aliases and
+  /// ancestors. Stop as soon as the caller has sufficient evidence.
+  @internal
+  static Iterable<(DeclarationDependency, ReferenceTypeDeclaration)> resolvedTypeDependencies(
+    HeimdallDeclaration item,
+    HeimdallProject project, {
+    bool Function(String)? directName,
+  }) sync* {
     final scope = item.unit;
     final lookup = project.referenceTypes;
-    final external = <DeclarationDependency>{};
-    final names = {
-      for (final use in item.declarationReferences)
-        if (!use.shadowed) (use.prefix, use.name),
-    };
-    final references = _resolvedReferences(item);
-    for (final (prefix, name) in names) {
-      for (final target in lookup.dependencyCandidates(scope, name, prefix: prefix)) {
+    final names = <(String?, String)>{};
+    late final references = _resolvedReferences(item);
+    for (final use in item.declarationReferences) {
+      final prefix = use.prefix;
+      final name = use.name;
+      if (use.shadowed || !names.add((prefix, name))) {
+        continue;
+      }
+      final aliasesOnly = directName != null && !directName(name) && (prefix == null || !directName('$prefix.$name'));
+      for (final (directive, uri, target) in lookup.dependencyRoutes(scope, name, prefix: prefix, aliasesOnly: aliasesOnly)) {
         final model = target.model;
-        if (target.library == null || model == null || fromPackage != null && model.unit.package.name != fromPackage) {
+        if (model == null) {
           continue;
         }
-        for (final directive in scope.libraryDependencies.whereType<ImportDirective>()) {
-          if (directive.prefix?.name != prefix ||
-              !_declarationReferencesTarget(item, model.node, directive, references, scope.libraryTypeNames, scope.libraryValueNames, project)) {
-            continue;
-          }
-          for (final uri in lookup.importsOf(directive, target)) {
-            external.add((directive: directive, target: model, targetUri: uri));
-          }
+        if (_declarationReferencesTarget(item, model.node, directive, references, scope.libraryTypeNames, scope.libraryValueNames, project)) {
+          yield ((directive: directive, target: model, targetUri: uri), target);
         }
       }
     }
-    return List.unmodifiable([...local, ...external]);
   }
 
   /// Returns referenced types and top-level values for architecture rules.

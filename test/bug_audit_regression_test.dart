@@ -305,13 +305,23 @@ void main() {
   });
 
   test('negated constructor prefix rule accepts an unqualified matching method call', () {
-    final report = Heimdall.methods().that().haveName('invokeMethod').should().notCallConstructorTypeNameStartingWith('Prod').check(hierarchy);
+    final report = Heimdall.methods()
+        .that()
+        .haveName('invokeMethod')
+        .should()
+        .notCallConstructorTypeNameStartingWith('Prod', resolution: TypeResolution.direct)
+        .check(hierarchy);
 
     expect(report.findings, isEmpty);
   });
 
   test('negated constructor suffix rule accepts an unqualified matching method call', () {
-    final report = Heimdall.methods().that().haveName('invokeMethod').should().notCallConstructorTypeNameEndingWith('duct').check(hierarchy);
+    final report = Heimdall.methods()
+        .that()
+        .haveName('invokeMethod')
+        .should()
+        .notCallConstructorTypeNameEndingWith('duct', resolution: TypeResolution.direct)
+        .check(hierarchy);
 
     expect(report.findings, isEmpty);
   });
@@ -321,7 +331,7 @@ void main() {
         .that()
         .haveName('invokeMethod')
         .should()
-        .notCallConstructorTypeNameMatching(_RegexPatterns.product)
+        .notCallConstructorTypeNameMatching(_RegexPatterns.product, resolution: TypeResolution.direct)
         .check(hierarchy);
 
     expect(report.findings, isEmpty);

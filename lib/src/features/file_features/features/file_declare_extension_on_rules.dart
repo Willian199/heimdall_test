@@ -6,12 +6,12 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension FileDeclareExtensionOnPredicateRules on FilePredicateBuilder {
   /// Selects files that declare an extension on [extendedType].
-  FilePredicateBuilder declareExtensionOn(String extendedType, {TypeResolution? resolution, String? fromPackage}) {
+  FilePredicateBuilder declareExtensionOn(String extendedType, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(_fileDeclaresExtensionOn(extendedType, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects files that do not declare an extension on [extendedType].
-  FilePredicateBuilder notDeclareExtensionOn(String extendedType, {TypeResolution? resolution, String? fromPackage}) {
+  FilePredicateBuilder notDeclareExtensionOn(String extendedType, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(
       _fileDoesNotDeclareExtensionOn(extendedType, resolution: resolution, fromPackage: fromPackage),
     );
@@ -20,7 +20,7 @@ extension FileDeclareExtensionOnPredicateRules on FilePredicateBuilder {
   /// Selects files that declare extensions on every type in [extendedTypes].
   FilePredicateBuilder declareAllExtensionsOn(
     Iterable<String> extendedTypes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
@@ -37,7 +37,7 @@ extension FileDeclareExtensionOnPredicateRules on FilePredicateBuilder {
   /// Selects files that declare an extension on at least one type in [extendedTypes].
   FilePredicateBuilder declareAnyExtensionOn(
     Iterable<String> extendedTypes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
@@ -54,7 +54,7 @@ extension FileDeclareExtensionOnPredicateRules on FilePredicateBuilder {
   /// Selects files that declare no extensions on [extendedTypes].
   FilePredicateBuilder declareNoExtensionsOn(
     Iterable<String> extendedTypes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
@@ -75,7 +75,7 @@ extension FileDeclareExtensionOnShouldRules on FileShouldBuilder {
   /// Requires matching files to declare an extension on [extendedType].
   HeimdallRule<HeimdallSourceFile> declareExtensionOn(
     String extendedType, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(
@@ -86,7 +86,7 @@ extension FileDeclareExtensionOnShouldRules on FileShouldBuilder {
   /// Requires matching files to not declare an extension on [extendedType].
   HeimdallRule<HeimdallSourceFile> notDeclareExtensionOn(
     String extendedType, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(
@@ -97,7 +97,7 @@ extension FileDeclareExtensionOnShouldRules on FileShouldBuilder {
   /// Requires matching files to declare extensions on every type in [extendedTypes].
   HeimdallRule<HeimdallSourceFile> declareAllExtensionsOn(
     Iterable<String> extendedTypes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
@@ -114,7 +114,7 @@ extension FileDeclareExtensionOnShouldRules on FileShouldBuilder {
   /// Requires matching files to declare an extension on at least one type in [extendedTypes].
   HeimdallRule<HeimdallSourceFile> declareAnyExtensionOn(
     Iterable<String> extendedTypes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
@@ -131,7 +131,7 @@ extension FileDeclareExtensionOnShouldRules on FileShouldBuilder {
   /// Requires matching files to declare no extensions on [extendedTypes].
   HeimdallRule<HeimdallSourceFile> declareNoExtensionsOn(
     Iterable<String> extendedTypes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
@@ -148,7 +148,7 @@ extension FileDeclareExtensionOnShouldRules on FileShouldBuilder {
 
 HeimdallCondition<HeimdallSourceFile> _fileShouldDeclareExtensionOn(
   String extendedType, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallCondition('declare extension on $extendedType'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
@@ -170,7 +170,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldDeclareExtensionOn(
 
 HeimdallPredicate<HeimdallSourceFile> _fileDeclaresExtensionOn(
   String extendedType, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -183,27 +183,22 @@ bool _declaresExtensionOn(
   HeimdallSourceFile item,
   HeimdallProject project,
   String extendedType, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return item.extensionDeclarations.any(
-    (declaration) =>
-        declaration.extendedTypeNames(project, resolution: resolution, fromPackage: fromPackage).any((name) => name.matchesTypeName(extendedType)),
+    (declaration) => declaration.matchesExtendedType(project, extendedType, resolution: resolution, fromPackage: fromPackage),
   );
 }
 
 HeimdallCondition<HeimdallSourceFile> _fileShouldNotDeclareExtensionOn(
   String extendedType, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallCondition('not declare extension on $extendedType'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
     final findings = item.extensionDeclarations
-        .where(
-          (declaration) => declaration
-              .extendedTypeNames(project, resolution: resolution, fromPackage: fromPackage)
-              .any((name) => name.matchesTypeName(extendedType)),
-        )
+        .where((declaration) => declaration.matchesExtendedType(project, extendedType, resolution: resolution, fromPackage: fromPackage))
         .map(
           (declaration) => item.nodeFinding(
             declaration,
@@ -222,14 +217,11 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldNotDeclareExtensionOn(
 
 HeimdallPredicate<HeimdallSourceFile> _fileDoesNotDeclareExtensionOn(
   String extendedType, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
     'not declare extension on $extendedType'.withPackageOrigin(fromPackage, resolution: resolution),
-    (item, project) => !item.extensionDeclarations.any(
-      (declaration) =>
-          declaration.extendedTypeNames(project, resolution: resolution, fromPackage: fromPackage).any((name) => name.matchesTypeName(extendedType)),
-    ),
+    (item, project) => !_declaresExtensionOn(item, project, extendedType, resolution: resolution, fromPackage: fromPackage),
   );
 }

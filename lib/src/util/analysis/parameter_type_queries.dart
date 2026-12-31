@@ -26,7 +26,7 @@ abstract final class ParameterTypeProcessor {
     Iterable<FormalParameter> parameters,
     String typeName,
     HeimdallProject project, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return List.unmodifiable(
@@ -39,7 +39,7 @@ abstract final class ParameterTypeProcessor {
     Iterable<FormalParameter> parameters,
     String typeName,
     HeimdallProject project, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return _matchingParameters(
@@ -56,7 +56,7 @@ abstract final class ParameterTypeProcessor {
     Iterable<HeimdallDeclaration> declarations,
     String typeName,
     HeimdallProject project, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) sync* {
     for (final declaration in declarations) {
@@ -121,7 +121,7 @@ abstract final class ParameterTypeProcessor {
     Iterable<FormalParameter> parameters,
     String typeName,
     HeimdallProject project, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     HeimdallDeclaration? declaration,
   }) sync* {

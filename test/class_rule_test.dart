@@ -132,7 +132,7 @@ void main() {
       expect(result.findings, isEmpty);
       expect(
         result.description,
-        contains('not (have type name ending with RepositoryImpl)'),
+        contains('not (have type name ending with RepositoryImpl (as written))'),
       );
     });
 
@@ -564,11 +564,11 @@ void main() {
           .check(project);
       final suffixPredicates = Heimdall.classes()
           .that()
-          .extendTypeNameEndingWith('Parent')
+          .extendTypeNameEndingWith('Parent', resolution: TypeResolution.hierarchy)
           .or()
-          .implementTypeNameEndingWith('Gateway')
+          .implementTypeNameEndingWith('Gateway', resolution: TypeResolution.hierarchy)
           .or()
-          .applyMixinTypeNameEndingWith('Behavior')
+          .applyMixinTypeNameEndingWith('Behavior', resolution: TypeResolution.hierarchy)
           .should()
           .bePublic()
           .check(project);
@@ -823,11 +823,11 @@ void main() {
       final second = allClassesRule.freeze(store: store).check(project);
       final third = allClassesRule.freeze(store: store).check(project);
 
-      expect(first.findings.single.message, 'User should end with Repository');
+      expect(first.findings.single.message, 'User should end with Repository (as written)');
       for (final report in [second, third]) {
         final messages = report.findings.map((finding) => finding.message);
-        expect(messages, contains('Entity should end with Repository'));
-        expect(messages, isNot(contains('User should end with Repository')));
+        expect(messages, contains('Entity should end with Repository (as written)'));
+        expect(messages, isNot(contains('User should end with Repository (as written)')));
       }
     });
 

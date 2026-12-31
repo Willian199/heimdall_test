@@ -18,6 +18,38 @@ void main() {
   ClassPredicateBuilder type(String name) => Heimdall.classes().that().haveTypeName(name);
   MemberPredicateBuilder method(String name) => Heimdall.methods().that().haveName(name);
 
+  test('exact names resolve directly while name patterns use written syntax by default', () {
+    MemberShouldBuilder aliasStamp() => Heimdall.fields().that().haveName('aliasStamp').should();
+    aliasStamp().haveDeclaredFieldTypeName('Stamp').and().notHaveDeclaredFieldTypeName('Seal').check(enabled).assertNoFindings();
+    aliasStamp()
+        .haveDeclaredFieldTypeNameStartingWith('External')
+        .and()
+        .notHaveDeclaredFieldTypeNameMatching(RegExp(r'^Stamp$'))
+        .check(offline)
+        .assertNoFindings();
+    type(
+      'MissingPackage',
+    ).should().referenceType('Unavailable', resolution: _text).and().notReferenceType('Unavailable').check(offline).assertNoFindings();
+    expect(() => type('Stamped').should().extendTypeNameEndingWith('Stamp', fromPackage: _reference), throwsArgumentError);
+    expect(() => method('copyStamp').receiveParameterTypeNameMatching(RegExp('Stamp'), fromPackage: _reference), throwsArgumentError);
+  });
+
+  test('assignability defaults to hierarchy for exact names, patterns and member owners', () {
+    final result = type('CounterCubit')
+        .and()
+        .areAssignableToTypeNameStartingWith('BlocBase', fromPackage: 'bloc')
+        .should()
+        .beAssignableTo('BlocBase')
+        .and()
+        .beAssignableToTypeNameEndingWithAnyOf(['BlocBase'], fromPackage: 'bloc')
+        .check(enabled);
+    expect(result.checkedCount, 1);
+    result.assertNoFindings();
+    method(
+      'derivedMarker',
+    ).should().beDeclaredInClassesAssignableToTypeNameMatching(RegExp('BlocBase'), fromPackage: 'bloc').check(enabled).assertNoFindings();
+  });
+
   test('direct class compatibility includes self and immediate parents only', () {
     final report = type('CounterCubit')
         .and()
@@ -75,7 +107,7 @@ void main() {
         .and()
         .notHaveDeclaredFieldTypeName('Stamp', resolution: _text)
         .and()
-        .haveDeclaredFieldTypeName('Stamp', resolution: _direct, fromPackage: _reference)
+        .haveDeclaredFieldTypeName('Stamp', fromPackage: _reference)
         .and()
         .haveDeclaredFieldTypeAssignableTo('ref.Stamp', resolution: _direct, fromPackage: _reference)
         .and()
@@ -92,7 +124,7 @@ void main() {
         .and()
         .notHaveDeclaredFieldTypeAssignableTo('Stamp', resolution: _text)
         .and()
-        .haveDeclaredFieldTypeName('Stamp', resolution: _direct)
+        .haveDeclaredFieldTypeName('Stamp')
         .check(enabled)
         .assertNoFindings();
     method('createInferred')
@@ -101,7 +133,7 @@ void main() {
         .should()
         .notHaveReturnTypeAssignableTo('MixedCubit', resolution: _text)
         .and()
-        .haveReturnType('MixedCubit', resolution: _direct)
+        .haveReturnType('MixedCubit')
         .and()
         .haveReturnTypeAssignableTo('BlocBase', fromPackage: 'bloc')
         .check(enabled)
@@ -115,9 +147,9 @@ void main() {
         .should()
         .receiveParameterTypeName('Seal', resolution: _hierarchy, fromPackage: _reference)
         .and()
-        .notReceiveParameterTypeName('Seal', resolution: _direct)
+        .notReceiveParameterTypeName('Seal')
         .and()
-        .notHaveReturnType('Seal', resolution: _direct)
+        .notHaveReturnType('Seal')
         .and()
         .haveReturnTypeNameMatching(RegExp('^Seal'), resolution: _hierarchy, fromPackage: _reference)
         .and()
@@ -165,17 +197,17 @@ void main() {
         .should()
         .beAnnotatedWith('Stamp', resolution: _text)
         .and()
-        .notBeAnnotatedWith('Seal', resolution: _direct)
+        .notBeAnnotatedWith('Seal')
         .and()
         .beAnnotatedWithTypeNameEndingWith('Seal', resolution: _hierarchy, fromPackage: _reference)
         .and()
         .referenceType('Seal', resolution: _hierarchy, fromPackage: _reference)
         .and()
-        .notReferenceType('Seal', resolution: _direct)
+        .notReferenceType('Seal')
         .and()
         .dependOnClassesWithTypeName('Seal', resolution: _hierarchy, fromPackage: _reference)
         .and()
-        .notDependOnClassesWithTypeName('Seal', resolution: _direct)
+        .notDependOnClassesWithTypeName('Seal')
         .check(enabled)
         .assertNoFindings();
     method('copyStamp')
@@ -191,7 +223,7 @@ void main() {
         .should()
         .beDeclaredInExtensions('Seal', resolution: _hierarchy, fromPackage: _reference)
         .and()
-        .notBeDeclaredInExtensions('Seal', resolution: _direct)
+        .notBeDeclaredInExtensions('Seal')
         .check(enabled)
         .assertNoFindings();
     Heimdall.files()
@@ -210,18 +242,18 @@ void main() {
         .should()
         .callStaticMethod('Seal', 'create', resolution: _hierarchy, fromPackage: _reference)
         .and()
-        .notCallStaticMethod('Seal', 'create', resolution: _direct)
+        .notCallStaticMethod('Seal', 'create')
         .and()
-        .notCallConstructor('Stamp', resolution: _direct)
+        .notCallConstructor('Stamp')
         .check(enabled)
         .assertNoFindings();
     method('makeStamp')
         .should()
         .callConstructor('Seal', resolution: _hierarchy, fromPackage: _reference)
         .and()
-        .notCallConstructor('Seal', resolution: _direct)
+        .notCallConstructor('Seal')
         .and()
-        .callConstructor('Stamp', resolution: _direct)
+        .callConstructor('Stamp')
         .and()
         .callConstructorWithArguments('Seal', resolution: _hierarchy, fromPackage: _reference)
         .check(enabled)
@@ -235,21 +267,29 @@ void main() {
         .assertNoFindings();
     method(
       'makeStamp',
-    ).should().callConstructor('Stamp', resolution: _text).and().notCallConstructor('Stamp', resolution: _direct).check(offline).assertNoFindings();
-    method('copyStamp')
-        .should()
-        .callStaticMethod('Stamp', 'create', resolution: _text)
-        .and()
-        .notCallStaticMethod('Stamp', 'create', resolution: _direct)
-        .check(offline)
-        .assertNoFindings();
+    ).should().callConstructor('Stamp', resolution: _text).and().notCallConstructor('Stamp').check(offline).assertNoFindings();
+    method(
+      'copyStamp',
+    ).should().callStaticMethod('Stamp', 'create', resolution: _text).and().notCallStaticMethod('Stamp', 'create').check(offline).assertNoFindings();
+  });
+
+  test('direct references expand an external typedef before and after its library is loaded', () {
+    final project = HeimdallFileImporter(
+      useCache: false,
+      referenceOptions: ReferenceImportOptions(sdkLibraries: const [], packages: [_reference]),
+    ).importPath(_path);
+    final rule = type('ExternalLegacy').should().referenceType('Function').and().notReferenceType('Function', resolution: _text);
+    expect(project.externalPackages[_reference]!.files, isEmpty);
+    rule.check(project).assertNoFindings();
+    expect(project.externalPackages[_reference]!.files, isNotEmpty);
+    rule.check(project).assertNoFindings();
   });
 
   test('resolved calls recognize stored constructor references without changing the written spelling', () {
     final calls = const HeimdallFileImporter(useCache: false).importPath('test/constructor_tearoff_call_fixtures/lib');
     method(
       'throughTearOff',
-    ).should().callConstructor('Product', resolution: _direct).and().notCallConstructor('Product', resolution: _text).check(calls).assertNoFindings();
+    ).should().callConstructor('Product').and().notCallConstructor('Product', resolution: _text).check(calls).assertNoFindings();
   });
 
   test('incompatible options fail at construction on both sides of the DSL', () {

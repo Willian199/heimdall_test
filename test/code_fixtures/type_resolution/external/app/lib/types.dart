@@ -18,6 +18,14 @@ abstract class BaseCounterBloc<E> extends Bloc<E, int> {
 
 class CounterBloc extends BaseCounterBloc<CounterEvent> {}
 
+class VersionCubit extends Cubit<ref.VersionType> {
+  VersionCubit(super.initialState);
+}
+
+class VersionEventBloc extends BaseCounterBloc<ref.VersionType> {}
+
+typedef IntStateBloc<E> = Bloc<E, int>;
+
 class DirectBloc extends Bloc<CounterEvent, int> {
   DirectBloc() : super(0);
 }

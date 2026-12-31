@@ -6,6 +6,32 @@ import 'package:meta/meta.dart';
 /// Scoped queries and substitutions for instantiated static types.
 @internal
 extension TypeUseExtension on TypeUse {
+  /// Enumerates binder identities in the substituted type without looking up
+  /// declarations. A callback's own T is distinct from an enclosing T.
+  Iterable<TypeParameter> get referencedParameters sync* {
+    if (function case final signature?) {
+      yield* signature.returnType.referencedParameters;
+      for (final input in signature.inputs) {
+        yield* input.type.referencedParameters;
+      }
+      for (final binder in signature.binders) {
+        if (binder.bound case final bound?) {
+          yield* bound.referencedParameters;
+        }
+      }
+    } else if (recordShape case final shape?) {
+      for (final field in shape.positional.followedBy(shape.named.values)) {
+        yield* field.referencedParameters;
+      }
+    } else if (arguments.isNotEmpty) {
+      for (final argument in arguments) {
+        yield* argument.referencedParameters;
+      }
+    } else if (lexicalParameter case final formal?) {
+      yield formal;
+    }
+  }
+
   /// Resolves the unique declaration visible from this type's original scope.
   ReferenceTypeDeclaration? referenceIn(HeimdallProject project) => TypeAssignability.referenceFor(this, project);
 

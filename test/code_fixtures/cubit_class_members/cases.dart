@@ -1,5 +1,5 @@
-import '../cubit_parameters/types.dart';
-import '../cubit_parameters/types.dart' as state;
+import 'types.dart';
+import 'types.dart' as state;
 
 class Plain {
   void accept(Cubit value) {}

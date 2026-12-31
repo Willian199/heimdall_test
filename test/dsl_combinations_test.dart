@@ -78,7 +78,7 @@ void main() {
         );
         expect(
           noRepositoriesInData.description,
-          'no classes that have type name ending with Repository should reside in path **/data/**',
+          'no classes that have type name ending with Repository (as written) should reside in path **/data/**',
         );
       },
     );
@@ -139,7 +139,7 @@ void main() {
       );
       expect(
         publicUseCases.description,
-        'classes that (reside in path **/use_case/** and are public) should have type name ending with UseCase',
+        'classes that (reside in path **/use_case/** and are public) should have type name ending with UseCase (as written)',
       );
       expect(
         noRepositoryFiles.findings,

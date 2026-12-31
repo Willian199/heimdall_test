@@ -3,7 +3,7 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 typedef _ParameterQuery = Iterable<FormalParameter> Function(Iterable<HeimdallDeclaration>, HeimdallProject);
 
-_ParameterQuery _named(String typeName, TypeResolution? resolution, String? fromPackage) =>
+_ParameterQuery _named(String typeName, TypeResolution resolution, String? fromPackage) =>
     (declarations, project) => ParameterTypeProcessor.matchingDeclarationParameters(
       declarations,
       typeName,
@@ -25,7 +25,7 @@ _ParameterQuery _assignable(String typeName, bool allowDynamicDowncast, TypeReso
 /// Shared parameter name predicate for files and declarations.
 HeimdallPredicate<T> parameterTypeNamePredicate<T extends Object>(
   String typeName, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
   bool prohibited = false,
 }) => _predicate(
@@ -37,7 +37,7 @@ HeimdallPredicate<T> parameterTypeNamePredicate<T extends Object>(
 /// Shared parameter name condition for files and declarations.
 HeimdallCondition<T> parameterTypeNameCondition<T extends Object>(
   String typeName, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
   bool prohibited = false,
 }) => _condition(

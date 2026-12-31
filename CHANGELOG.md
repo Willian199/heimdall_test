@@ -8,7 +8,7 @@
 
 ### Changes and fixes
 
-- Support `TypeResolution.direct`, `hierarchy` and `textual` on every rule that accepts `fromPackage`. Assignability still defaults to `hierarchy`. Textual matching rejects package filters.
+- Every rule that accepts `fromPackage` takes a non-nullable `resolution`. All assignability rules default to `TypeResolution.hierarchy`. Other rules default to `TypeResolution.direct` for exact names and `TypeResolution.textual` for prefixes, suffixes and regular expressions. Textual matching rejects package filters.
 - Add `fromPackage` to assignability, type names, annotations, signatures, extension receivers, references, dependencies by type name, constructor calls and static calls. Package filters use the resolved declaration and respect reference permissions.
 - Resolve type hierarchies across files, including ancestors hidden by import filters and mixin `on` constraints. Each project shares permitted SDK and package sources through `externalPackages`. See [#13](https://github.com/Willian199/heimdall_test/issues/13).
 - Add `receiveParameterAssignableTo` for classes and files, `haveReturnTypeAssignableTo` for members, and member rules for `late` fields.

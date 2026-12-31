@@ -71,7 +71,7 @@ HeimdallPredicate<HeimdallDeclaration> classExtends(String typeName, {TypeResolu
 /// Matches declarations extending a type whose name ends with [suffix].
 HeimdallPredicate<HeimdallDeclaration> classExtendsTypeNameEndingWith(
   String suffix, {
-  TypeResolution resolution = TypeResolution.hierarchy,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -83,7 +83,7 @@ HeimdallPredicate<HeimdallDeclaration> classExtendsTypeNameEndingWith(
 /// Matches declarations that extend a type whose name matches [pattern].
 HeimdallPredicate<HeimdallDeclaration> classExtendsTypeNameMatching(
   RegExp pattern, {
-  TypeResolution resolution = TypeResolution.hierarchy,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -95,7 +95,7 @@ HeimdallPredicate<HeimdallDeclaration> classExtendsTypeNameMatching(
 /// Matches declarations extending a type whose name starts with [prefix].
 HeimdallPredicate<HeimdallDeclaration> classExtendsTypeNameStartingWith(
   String prefix, {
-  TypeResolution resolution = TypeResolution.hierarchy,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -117,7 +117,7 @@ HeimdallPredicate<HeimdallDeclaration> classImplements(String typeName, {TypeRes
 /// Matches declarations implementing a type whose name ends with [suffix].
 HeimdallPredicate<HeimdallDeclaration> classImplementsTypeNameEndingWith(
   String suffix, {
-  TypeResolution resolution = TypeResolution.hierarchy,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -130,7 +130,7 @@ HeimdallPredicate<HeimdallDeclaration> classImplementsTypeNameEndingWith(
 /// Matches declarations that implement a type whose name starts with [prefix].
 HeimdallPredicate<HeimdallDeclaration> classImplementsTypeNameStartingWith(
   String prefix, {
-  TypeResolution resolution = TypeResolution.hierarchy,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -143,7 +143,7 @@ HeimdallPredicate<HeimdallDeclaration> classImplementsTypeNameStartingWith(
 /// Matches declarations that implement a type whose name matches [pattern].
 HeimdallPredicate<HeimdallDeclaration> classImplementsTypeNameMatching(
   RegExp pattern, {
-  TypeResolution resolution = TypeResolution.hierarchy,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -164,7 +164,7 @@ HeimdallPredicate<HeimdallDeclaration> classMixesIn(String typeName, {TypeResolu
 /// Matches declarations applying a mixin whose name ends with [suffix].
 HeimdallPredicate<HeimdallDeclaration> classMixesInTypeNameEndingWith(
   String suffix, {
-  TypeResolution resolution = TypeResolution.hierarchy,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -176,7 +176,7 @@ HeimdallPredicate<HeimdallDeclaration> classMixesInTypeNameEndingWith(
 /// Matches declarations that apply a mixin whose name matches [pattern].
 HeimdallPredicate<HeimdallDeclaration> classMixesInTypeNameMatching(
   RegExp pattern, {
-  TypeResolution resolution = TypeResolution.hierarchy,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
   String? description,
 }) {
@@ -189,7 +189,7 @@ HeimdallPredicate<HeimdallDeclaration> classMixesInTypeNameMatching(
 /// Matches declarations applying a mixin whose name starts with [prefix].
 HeimdallPredicate<HeimdallDeclaration> classMixesInTypeNameStartingWith(
   String prefix, {
-  TypeResolution resolution = TypeResolution.hierarchy,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(

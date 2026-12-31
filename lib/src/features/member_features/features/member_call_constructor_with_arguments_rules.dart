@@ -8,7 +8,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
   /// Matches the specified syntax.
   MemberPredicateBuilder callConstructorWithArguments(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -29,7 +29,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
   /// Rejects the specified syntax.
   MemberPredicateBuilder notCallConstructorWithArguments(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -51,7 +51,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
   /// Matches all of [typeNames], using the same argument filters.
   MemberPredicateBuilder callAllConstructorsWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -79,7 +79,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
   /// Matches any of [typeNames], using the same argument filters.
   MemberPredicateBuilder callAnyConstructorWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -107,7 +107,7 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
   /// Matches none of [typeNames], using the same argument filters.
   MemberPredicateBuilder callNoConstructorsWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -139,7 +139,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
   /// Matches the specified syntax.
   HeimdallRule<HeimdallMember> callConstructorWithArguments(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -160,7 +160,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
   /// Rejects the specified syntax.
   HeimdallRule<HeimdallMember> notCallConstructorWithArguments(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -182,7 +182,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
   /// Matches all of [typeNames], using the same argument filters.
   HeimdallRule<HeimdallMember> callAllConstructorsWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -210,7 +210,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
   /// Matches any of [typeNames], using the same argument filters.
   HeimdallRule<HeimdallMember> callAnyConstructorWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -238,7 +238,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
   /// Matches none of [typeNames], using the same argument filters.
   HeimdallRule<HeimdallMember> callNoConstructorsWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -266,7 +266,7 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
 
 HeimdallPredicate<HeimdallMember> _matches(
   String typeName, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
   String constructorName = '',
   Map<String, String> namedArguments = const {},
@@ -294,7 +294,7 @@ HeimdallPredicate<HeimdallMember> _matches(
 
 HeimdallCondition<HeimdallMember> _requires(
   String typeName, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
   String constructorName = '',
   Map<String, String> namedArguments = const {},

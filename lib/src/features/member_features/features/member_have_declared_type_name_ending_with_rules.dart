@@ -14,7 +14,7 @@ extension MemberHaveDeclaredTypeNameEndingWithPredicateRules on MemberPredicateB
   /// Selects fields whose declared type name ends with [suffix].
   MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -30,7 +30,7 @@ extension MemberHaveDeclaredTypeNameEndingWithPredicateRules on MemberPredicateB
   /// Selects members that do not satisfy `haveDeclaredFieldTypeNameEndingWith`.
   MemberPredicateBuilder notHaveDeclaredFieldTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -46,7 +46,7 @@ extension MemberHaveDeclaredTypeNameEndingWithPredicateRules on MemberPredicateB
   /// Selects fields whose declared type name ends with any value in [suffixes].
   MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -68,7 +68,7 @@ extension MemberHaveDeclaredTypeNameEndingWithPredicateRules on MemberPredicateB
   /// Selects fields whose declared type name ends with every value in [suffixes].
   MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -90,7 +90,7 @@ extension MemberHaveDeclaredTypeNameEndingWithPredicateRules on MemberPredicateB
   /// Selects fields whose declared type name ends with none of [suffixes].
   MemberPredicateBuilder haveDeclaredFieldTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -116,7 +116,7 @@ extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder
   /// Requires fields to have a declared type name ending with [suffix].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -132,7 +132,7 @@ extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder
   /// Requires members not to satisfy `haveDeclaredFieldTypeNameEndingWith`.
   HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -148,7 +148,7 @@ extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder
   /// Requires fields to have a declared type name ending with any value in [suffixes].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -170,7 +170,7 @@ extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder
   /// Requires fields to have a declared type name ending with every value in [suffixes].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -192,7 +192,7 @@ extension MemberHaveDeclaredTypeNameEndingWithShouldRules on MemberShouldBuilder
   /// Requires fields to have a declared type name ending with none of [suffixes].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');

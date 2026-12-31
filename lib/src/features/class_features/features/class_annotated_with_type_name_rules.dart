@@ -6,12 +6,12 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassAnnotatedWithPredicateRules on ClassPredicateBuilder {
   /// Selects declarations annotated with [annotation].
-  ClassPredicateBuilder areAnnotatedWith(String annotation, {TypeResolution? resolution, String? fromPackage}) {
+  ClassPredicateBuilder areAnnotatedWith(String annotation, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(_classAnnotatedWith(annotation, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects declarations not annotated with [annotation].
-  ClassPredicateBuilder areNotAnnotatedWith(String annotation, {TypeResolution? resolution, String? fromPackage}) {
+  ClassPredicateBuilder areNotAnnotatedWith(String annotation, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(
       HeimdallPredicate(
         'are not annotated with $annotation'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -31,7 +31,7 @@ extension ClassAnnotatedWithPredicateRules on ClassPredicateBuilder {
   /// Selects declarations annotated with at least one annotation in [annotations].
   ClassPredicateBuilder areAnnotatedWithAnyOf(
     Iterable<String> annotations, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final annotationList = annotations.toNonEmptyList('annotations');
@@ -48,7 +48,7 @@ extension ClassAnnotatedWithPredicateRules on ClassPredicateBuilder {
   /// Selects declarations annotated with every annotation in [annotations].
   ClassPredicateBuilder areAnnotatedWithAllOf(
     Iterable<String> annotations, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final annotationList = annotations.toNonEmptyList('annotations');
@@ -65,7 +65,7 @@ extension ClassAnnotatedWithPredicateRules on ClassPredicateBuilder {
   /// Selects declarations annotated with none of [annotations].
   ClassPredicateBuilder areAnnotatedWithNoneOf(
     Iterable<String> annotations, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final annotationList = annotations.toNonEmptyList('annotations');
@@ -86,7 +86,7 @@ extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with [annotation].
   HeimdallRule<HeimdallDeclaration> beAnnotatedWith(
     String annotation, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(_classShouldBeAnnotatedWith(annotation, resolution: resolution, fromPackage: fromPackage));
@@ -95,7 +95,7 @@ extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to not be annotated with [annotation].
   HeimdallRule<HeimdallDeclaration> notBeAnnotatedWith(
     String annotation, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(
@@ -106,7 +106,7 @@ extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with at least one annotation in [annotations].
   HeimdallRule<HeimdallDeclaration> beAnnotatedWithAnyOf(
     Iterable<String> annotations, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final annotationList = annotations.toNonEmptyList('annotations');
@@ -123,7 +123,7 @@ extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with every annotation in [annotations].
   HeimdallRule<HeimdallDeclaration> beAnnotatedWithAllOf(
     Iterable<String> annotations, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final annotationList = annotations.toNonEmptyList('annotations');
@@ -140,7 +140,7 @@ extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with none of [annotations].
   HeimdallRule<HeimdallDeclaration> beAnnotatedWithNoneOf(
     Iterable<String> annotations, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final annotationList = annotations.toNonEmptyList('annotations');
@@ -157,7 +157,7 @@ extension ClassAnnotatedWithShouldRules on ClassShouldBuilder {
 
 HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWith(
   String annotation, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -176,7 +176,7 @@ HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWith(
 
 HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWith(
   String annotation, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallCondition('be annotated with $annotation'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
@@ -209,7 +209,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWith(
 
 HeimdallCondition<HeimdallDeclaration> _classShouldNotBeAnnotatedWith(
   String annotation, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallCondition('not be annotated with $annotation'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {

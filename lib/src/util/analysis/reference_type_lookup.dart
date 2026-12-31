@@ -77,6 +77,26 @@ final class ReferenceTypeLookup {
 
   final HeimdallProject _project;
 
+  // Absence is conclusive only for a finite, fully loaded set of inputs.
+  // Never infer visibility from this list or load an unrelated library.
+  bool _noTypedefNamed(String name) {
+    final options = _project.referenceOptions;
+    if (options.packages.isNotEmpty || _project.typeAliases.any((alias) => alias.name == name)) {
+      return false;
+    }
+    final registry = _project.referenceSources;
+    bool excludesName(String uri) {
+      if (!registry.isLoaded(uri)) {
+        return false;
+      }
+      final sources = registry.sources(uri);
+      final declarations = sources.firstOrNull?.libraryTypeModelsNamed(name);
+      return declarations == null || declarations.every((model) => model.node is! TypeAlias);
+    }
+
+    return options.sdkLibraries.every(excludesName) && options.packageLibraries.every(excludesName);
+  }
+
   /// Returns all visible type candidates named [name] at [origin].
   ///
   /// [origin] must be a top-level analyzer declaration in this project. [name]
@@ -85,36 +105,68 @@ final class ReferenceTypeLookup {
   /// Imports respect `show`/`hide`, reexports, parts and conditional URI branches.
   ///
   /// Results are computed afresh and unmodifiable. Homonyms from separate libraries
-  /// remain separate candidates rather than being selected by name alone.
-  List<ReferenceTypeDeclaration> visible(CompilationUnitMember origin, String name, {String? prefix}) {
-    return _visibleInScope(_project.unitOf(origin), name, prefix);
+  /// remain separate candidates. With [aliasesOnly], only an unambiguous
+  /// typedef is returned, after accounting for all competing declarations.
+  List<ReferenceTypeDeclaration> visible(CompilationUnitMember origin, String name, {String? prefix, bool aliasesOnly = false}) {
+    final scope = _project.unitOf(origin);
+    if (aliasesOnly && _noTypedefNamed(name)) {
+      return const [];
+    }
+    final candidates = _visibleInScope(scope, name, prefix);
+    // Ambiguity must be checked before restricting a result to typedefs.
+    return aliasesOnly && candidates.singleOrNull?.declaration is! TypeAlias ? const [] : candidates;
   }
 
-  /// Multiple targets are valid only as alternatives of one conditional
-  /// import. Each branch must still expose an unambiguous declaration.
-  List<ReferenceTypeDeclaration> dependencyCandidates(HeimdallSourceFile scope, String name, {String? prefix}) {
-    final candidates = _visibleInScope(scope, name, prefix);
-    if (candidates.length < 2) {
-      return candidates;
+  /// Keep the branch and declaration together so diagnostics and type
+  /// comparisons can use the same lookup. Only one conditional import may
+  /// supply distinct declarations for a name.
+  Iterable<(Directive, String, ReferenceTypeDeclaration)> dependencyRoutes(
+    HeimdallSourceFile scope,
+    String name, {
+    String? prefix,
+    bool aliasesOnly = false,
+  }) sync* {
+    if (aliasesOnly && _noTypedefNamed(name)) {
+      return;
     }
-    ImportDirective? provider;
+    if (prefix == null && scope.libraryNames.contains(name)) {
+      final local = scope.libraryTypeModelsNamed(name)?.singleOrNull;
+      if (local != null && local.unit != scope && (!aliasesOnly || local.node is TypeAlias)) {
+        for (final part in scope.libraryDependencies.whereType<PartDirective>()) {
+          for (final branch in _project.resolveDirective(part).resolvedTargets) {
+            if (branch.file == local.unit) {
+              yield (part, branch.uri, ReferenceTypeDeclaration(declaration: local.node, model: local));
+            }
+          }
+        }
+      }
+      return;
+    }
+    final routes = <(ImportDirective, String, ReferenceTypeDeclaration)>{};
     for (final directive in scope.libraryDependencies.whereType<ImportDirective>()) {
       if (directive.prefix?.name != prefix || !_ReferenceNamespaceSyntax._allows(directive.combinators, name)) {
         continue;
       }
-      final resolution = _project.resolveDirective(directive);
+      final source = const DependencyProcessor().sourceOfDirective(_project, directive);
       for (final uri in directive.targetUris) {
-        final branch = _branchTypes(resolution, uri, name, {}).toSet();
+        final branch = _importedTypes(source, name, branch: uri);
         if (branch.isEmpty) {
           continue;
         }
-        if (branch.length > 1 || !candidates.contains(branch.single) || provider != null && provider != directive) {
-          return const [];
+        if (branch.length > 1) {
+          return;
         }
-        provider = directive;
+        routes.add((directive, uri, branch.single));
       }
     }
-    return provider == null ? const [] : candidates;
+    if (routes.length > 1 && routes.any((route) => route.$1 != routes.first.$1) && routes.any((route) => route.$3 != routes.first.$3)) {
+      return;
+    }
+    for (final route in routes) {
+      if (!aliasesOnly || route.$3.declaration is TypeAlias) {
+        yield route;
+      }
+    }
   }
 
   /// Extensions visible at the call site, including named reexports of SDK libraries.
@@ -203,10 +255,7 @@ final class ReferenceTypeLookup {
     }
 
     final imports = scope.libraryDependencies.whereType<ImportDirective>();
-    final imported = {
-      for (final directive in imports)
-        if (directive.prefix?.name == prefix && _ReferenceNamespaceSyntax._allows(directive.combinators, name)) ..._through(directive, name, {}),
-    };
+    final imported = _importedTypes(scope, name, prefix: prefix);
 
     if (imported.isNotEmpty || prefix != null) {
       return List.unmodifiable(imported);
@@ -407,49 +456,19 @@ final class ReferenceTypeLookup {
     return _collect(library, name, {});
   }
 
-  List<ReferenceTypeDeclaration> _collect(Object source, String name, Set<Object> visiting) {
-    if (name.startsWith('_') || !visiting.add(source)) {
+  List<ReferenceTypeDeclaration> _collect(ReferenceLibrary source, String name, Set<Object> visiting) {
+    if (!visiting.add(source)) {
       return const [];
     }
-
-    // The queried name is fixed and combinators are checked on every edge.
-    // A source's local shadowing therefore has the same answer on each route.
-    // Visit it once for this traversal instead of enumerating diamond paths.
-
-    if (source is HeimdallSourceFile) {
-      final scope = source;
-      final own = scope.libraryTypeModelsNamed(name);
-
-      if (own != null) {
-        return [for (final declaration in own) ReferenceTypeDeclaration(declaration: declaration.node, model: declaration)];
-      }
-
-      if (_declaresExportedValue(scope, name)) {
-        return const [];
-      }
-
-      return [
-        for (final directive in source.exportDirectives)
-          if (_ReferenceNamespaceSyntax._allows(directive.combinators, name)) ..._through(directive, name, visiting),
-      ];
+    final sources = source.sourceFiles;
+    final own = _declaredTypes(source, name);
+    if (own.isNotEmpty || _declaresValue(sources, name, includeSetters: false)) {
+      return own;
     }
-
-    if (source is ReferenceLibrary) {
-      final sources = source.sourceFiles;
-      final own = _declaredTypes(source, name);
-
-      if (own.isNotEmpty || _declaresValue(sources, name, includeSetters: false)) {
-        return own;
-      }
-
-      final exports = sources.expand((source) => source.exportDirectives);
-
-      return [
-        for (final library in _referenceLibrariesThrough(source, exports, name)) ..._collect(library, name, visiting),
-      ];
-    }
-
-    return const [];
+    final exports = sources.expand((source) => source.exportDirectives);
+    return [
+      for (final library in _referenceLibrariesThrough(source, exports, name)) ..._collect(library, name, visiting),
+    ];
   }
 
   // Reuse the source file's declaration collections. A setter does not shadow
@@ -510,40 +529,91 @@ final class ReferenceTypeLookup {
     });
   }
 
-  Iterable<ReferenceTypeDeclaration> _through(UriBasedDirective directive, String name, Set<Object> visiting) sync* {
-    final resolution = _project.resolveDirective(directive);
-
-    for (final uri in directive.targetUris) {
-      yield* _branchTypes(resolution, uri, name, visiting);
+  // When local exports stay inside the snapshot, every exported match must
+  // be one of its declarations. Count declarations, including homonyms and
+  // parts, without treating any of them as visible until reached by a route.
+  int? _localDeclarationCount(String name) {
+    bool external(ExportDirective directive) => directive.matchingUris(_project.referenceOptions.allows).isNotEmpty;
+    if (_project.dartExports.any(external) || _project.packageExports.any(external)) {
+      return null;
     }
-  }
-
-  /// Retains the import branch for diagnostics on external type dependencies.
-  Iterable<String> importsOf(ImportDirective directive, ReferenceTypeDeclaration target) sync* {
-    final name = target.declaration.name;
-    if (!_ReferenceNamespaceSyntax._allows(directive.combinators, name)) {
-      return;
-    }
-    final resolution = _project.resolveDirective(directive);
-    for (final uri in directive.targetUris) {
-      if (_branchTypes(resolution, uri, name, {}).contains(target)) {
-        yield uri;
+    var count = 0;
+    for (final declaration in _project.typeDeclarations) {
+      if (declaration.name == name) {
+        count++;
       }
     }
+    for (final alias in _project.typeAliases) {
+      if (alias.name == name) {
+        count++;
+      }
+    }
+    return count;
   }
 
-  Iterable<ReferenceTypeDeclaration> _branchTypes(DirectiveResolution resolution, String uri, String name, Set<Object> visiting) sync* {
-    final files = _targetsOf(resolution, uri);
-    if (files.isNotEmpty) {
-      for (final file in files) {
-        yield* _collect(file, name, visiting);
+  // A dependency query selects one branch for diagnostics. Ordinary type
+  // lookups walk the union of all matching imports with one cycle guard.
+  Set<ReferenceTypeDeclaration> _importedTypes(HeimdallSourceFile scope, String name, {String? branch, String? prefix}) {
+    final found = <ReferenceTypeDeclaration>{};
+    if (name.startsWith('_')) {
+      return found;
+    }
+    final visited = <Object>{};
+    late final limit = _localDeclarationCount(name);
+    var localCount = 0;
+
+    void visit(HeimdallSourceFile source, String uri) {
+      final path = const DependencyProcessor().resolveLocalUri(source, uri);
+      final file = path == null ? null : _project.unitAtPath(path);
+      if (file == null) {
+        final library = _project.referenceSources.library(uri);
+        if (library != null) {
+          found.addAll(_collect(library, name, visited));
+        }
+        return;
       }
+      if (!visited.add(file)) {
+        return;
+      }
+      final own = file.libraryTypeModelsNamed(name);
+      if (own != null) {
+        for (final model in own) {
+          if (found.add(ReferenceTypeDeclaration(declaration: model.node, model: model))) {
+            localCount++;
+          }
+        }
+        return;
+      }
+      if (file.exportDirectives.isEmpty || _declaresExportedValue(file, name) || localCount == limit) {
+        return;
+      }
+      for (final export in file.exportDirectives) {
+        if (!_ReferenceNamespaceSyntax._allows(export.combinators, name)) {
+          continue;
+        }
+        for (final uri in export.targetUris) {
+          visit(file, uri);
+        }
+        if (localCount == limit) {
+          return;
+        }
+      }
+    }
+
+    if (branch != null) {
+      visit(scope, branch);
     } else {
-      final library = _project.referenceLibrariesFor(resolution.file).library(uri);
-      if (library != null) {
-        yield* _collect(library, name, visiting);
+      for (final directive in scope.libraryDependencies.whereType<ImportDirective>()) {
+        if (directive.prefix?.name != prefix || !_ReferenceNamespaceSyntax._allows(directive.combinators, name)) {
+          continue;
+        }
+        final source = const DependencyProcessor().sourceOfDirective(_project, directive);
+        for (final uri in directive.targetUris) {
+          visit(source, uri);
+        }
       }
     }
+    return found;
   }
 
   Iterable<HeimdallSourceFile> _targetsOf(DirectiveResolution resolution, String uri) {

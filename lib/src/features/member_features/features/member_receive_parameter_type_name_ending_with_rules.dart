@@ -15,7 +15,7 @@ extension MemberReceiveParameterTypeNameEndingWithPredicateRules on MemberPredic
   /// Selects executable members that receive a parameter type name ending with [suffix].
   MemberPredicateBuilder receiveParameterTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberParameterTypeNameEndsWith(suffix, resolution: resolution, fromPackage: fromPackage));
@@ -24,7 +24,7 @@ extension MemberReceiveParameterTypeNameEndingWithPredicateRules on MemberPredic
   /// Selects members that do not satisfy `receiveParameterTypeNameEndingWith`.
   MemberPredicateBuilder notReceiveParameterTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -37,7 +37,7 @@ extension MemberReceiveParameterTypeNameEndingWithPredicateRules on MemberPredic
   /// Selects executable members that receive a parameter type name ending with any value in [suffixes].
   MemberPredicateBuilder receiveParameterTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -54,7 +54,7 @@ extension MemberReceiveParameterTypeNameEndingWithPredicateRules on MemberPredic
   /// Selects executable members that receive parameter type names ending with every value in [suffixes].
   MemberPredicateBuilder receiveParameterTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -71,7 +71,7 @@ extension MemberReceiveParameterTypeNameEndingWithPredicateRules on MemberPredic
   /// Selects executable members that receive no parameter type name ending with values in [suffixes].
   MemberPredicateBuilder receiveParameterTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -92,7 +92,7 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
   /// Requires executable members to receive a parameter type name ending with [suffix].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -103,7 +103,7 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
   /// Requires members not to satisfy `receiveParameterTypeNameEndingWith`.
   HeimdallRule<HeimdallMember> notReceiveParameterTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -119,7 +119,7 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
   /// Requires executable members to receive a parameter type name ending with any value in [suffixes].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -140,7 +140,7 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
   /// Requires executable members to receive parameter type names ending with every value in [suffixes].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -161,7 +161,7 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
   /// Requires executable members to receive no parameter type name ending with values in [suffixes].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -182,7 +182,7 @@ extension MemberReceiveParameterTypeNameEndingWithShouldRules on MemberShouldBui
 
 HeimdallPredicate<HeimdallMember> _memberParameterTypeNameEndsWith(
   String suffix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   final expected = suffix;
@@ -200,7 +200,7 @@ HeimdallPredicate<HeimdallMember> _memberParameterTypeNameEndsWith(
 
 HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameEndingWith(
   String suffix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
   bool prohibited = false,
 }) => memberPredicateCondition(

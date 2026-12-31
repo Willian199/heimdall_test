@@ -17,7 +17,7 @@ extension MemberTypeQueries on HeimdallMember {
     HeimdallProject project,
     bool Function(String) test, {
     required bool field,
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     if (field ? node is! FieldDeclaration : node is! MethodDeclaration) {

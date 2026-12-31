@@ -229,7 +229,7 @@ Every rule that accepts `fromPackage` also accepts `resolution`.
 | `TypeResolution.hierarchy` | The resolved type and its ancestors, with generic arguments substituted along the way. |
 | `TypeResolution.textual` | Only names written in the source, without inference or lookup. A match can include an unresolved name. |
 
-Assignability defaults to `hierarchy`. If `CounterCubit` extends `Cubit<int>` and `Cubit` extends `BlocBase`, `areAssignableTo('BlocBase')` matches `CounterCubit`. Adding `resolution: TypeResolution.direct` excludes it. Name rules keep their existing spelling and inference behavior when you omit `resolution`.
+All `Assignable` rules default to `hierarchy`, including their name patterns. For other rules, exact names default to `direct`. Prefix, suffix and regular expression rules default to `textual`. To use a package filter with a textual pattern, choose a resolved mode explicitly, for example `extendTypeNameEndingWith('Cubit', resolution: TypeResolution.direct, fromPackage: 'bloc')`.
 
 For signature checks, set `allowDynamicDowncast: false` to require static compatibility. Use `receiveParameterTypeName`, `haveDeclaredFieldTypeName` and `haveReturnType` to match names. Use `extend('BlocBase', resolution: TypeResolution.hierarchy)` to require an explicit `extends` on the selected class. From its superclass onward, the path can include interfaces and mixins. The same initial-clause rule applies to `implement` and `applyMixin`. The default mode checks direct relationships.
 

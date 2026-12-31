@@ -9,7 +9,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingPredicateRules on MemberPr
   /// Selects members declared in classes that mixin type name matching [pattern].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameMatching(
     RegExp pattern, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return areDeclaredInClassesThat(_classMixesInTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
@@ -18,7 +18,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingPredicateRules on MemberPr
   /// Selects members that do not satisfy `areDeclaredInClassesThatApplyMixinTypeNameMatching`.
   MemberPredicateBuilder areNotDeclaredInClassesThatApplyMixinTypeNameMatching(
     RegExp pattern, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
@@ -27,7 +27,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingPredicateRules on MemberPr
   /// Selects members declared in classes that mixin type name matching any value in [patterns].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -46,7 +46,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingPredicateRules on MemberPr
   /// Selects members declared in classes that mixin type name matching every value in [patterns].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -65,7 +65,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingPredicateRules on MemberPr
   /// Selects members declared in classes that mixin type name matching none of [patterns].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -89,7 +89,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
   /// Requires members to be declared in classes that mixin type name matching [pattern].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameMatching(
     RegExp pattern, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return beDeclaredInClassesThat(_classMixesInTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
@@ -98,7 +98,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
   /// Requires members not to satisfy `beDeclaredInClassesThatApplyMixinTypeNameMatching`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatApplyMixinTypeNameMatching(
     RegExp pattern, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return notBeDeclaredInClassesThat(_classMixesInTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
@@ -107,7 +107,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
   /// Requires members to be declared in classes that mixin type name matching any value in [patterns].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -128,7 +128,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
   /// Requires members to be declared in classes that mixin type name matching every value in [patterns].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -149,7 +149,7 @@ extension MemberDeclaredInClassesThatHaveMixinMatchingShouldRules on MemberShoul
   /// Requires members to be declared in classes that mixin type name matching none of [patterns].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');

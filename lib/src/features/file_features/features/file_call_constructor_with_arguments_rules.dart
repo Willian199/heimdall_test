@@ -8,7 +8,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
   /// Matches the specified syntax.
   FilePredicateBuilder callConstructorWithArguments(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -29,7 +29,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
   /// Rejects the specified syntax.
   FilePredicateBuilder notCallConstructorWithArguments(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -51,7 +51,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
   /// Matches all of [typeNames], using the same argument filters.
   FilePredicateBuilder callAllConstructorsWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -79,7 +79,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
   /// Matches any of [typeNames], using the same argument filters.
   FilePredicateBuilder callAnyConstructorWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -107,7 +107,7 @@ extension FileCallConstructorWithArgumentsPredicateRules on FilePredicateBuilder
   /// Matches none of [typeNames], using the same argument filters.
   FilePredicateBuilder callNoConstructorsWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -139,7 +139,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
   /// Matches the specified syntax.
   HeimdallRule<HeimdallSourceFile> callConstructorWithArguments(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -160,7 +160,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
   /// Rejects the specified syntax.
   HeimdallRule<HeimdallSourceFile> notCallConstructorWithArguments(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -182,7 +182,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
   /// Matches all of [typeNames], using the same argument filters.
   HeimdallRule<HeimdallSourceFile> callAllConstructorsWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -210,7 +210,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
   /// Matches any of [typeNames], using the same argument filters.
   HeimdallRule<HeimdallSourceFile> callAnyConstructorWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -238,7 +238,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
   /// Matches none of [typeNames], using the same argument filters.
   HeimdallRule<HeimdallSourceFile> callNoConstructorsWithArguments(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
@@ -266,7 +266,7 @@ extension FileCallConstructorWithArgumentsShouldRules on FileShouldBuilder {
 
 HeimdallPredicate<HeimdallSourceFile> _matches(
   String typeName, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
   String constructorName = '',
   Map<String, String> namedArguments = const {},
@@ -294,7 +294,7 @@ HeimdallPredicate<HeimdallSourceFile> _matches(
 
 HeimdallCondition<HeimdallSourceFile> _requires(
   String typeName, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
   String constructorName = '',
   Map<String, String> namedArguments = const {},

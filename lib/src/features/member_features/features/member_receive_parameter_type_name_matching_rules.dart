@@ -15,7 +15,7 @@ extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicat
   /// Selects executable members that receive a parameter type name matching [pattern].
   MemberPredicateBuilder receiveParameterTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberParameterTypeNameMatches(pattern, resolution: resolution, fromPackage: fromPackage));
@@ -24,7 +24,7 @@ extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicat
   /// Selects members that do not satisfy `receiveParameterTypeNameMatching`.
   MemberPredicateBuilder notReceiveParameterTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -37,7 +37,7 @@ extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicat
   /// Selects executable members that receive a parameter type name matching any pattern in [patterns].
   MemberPredicateBuilder receiveParameterTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -57,7 +57,7 @@ extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicat
   /// Selects executable members that receive parameter type names matching every pattern in [patterns].
   MemberPredicateBuilder receiveParameterTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -77,7 +77,7 @@ extension MemberReceiveParameterTypeNameMatchingPredicateRules on MemberPredicat
   /// Selects executable members that receive no parameter type name matching [patterns].
   MemberPredicateBuilder receiveParameterTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -101,7 +101,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
   /// Requires executable members to receive a parameter type name matching [pattern].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -112,7 +112,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
   /// Requires members not to satisfy `receiveParameterTypeNameMatching`.
   HeimdallRule<HeimdallMember> notReceiveParameterTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -128,7 +128,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
   /// Requires executable members to receive a parameter type name matching any pattern in [patterns].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -152,7 +152,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
   /// Requires executable members to receive parameter type names matching every pattern in [patterns].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -176,7 +176,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
   /// Requires executable members to receive no parameter type name matching [patterns].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -200,7 +200,7 @@ extension MemberReceiveParameterTypeNameMatchingShouldRules on MemberShouldBuild
 
 HeimdallPredicate<HeimdallMember> _memberParameterTypeNameMatches(
   RegExp pattern, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -217,7 +217,7 @@ HeimdallPredicate<HeimdallMember> _memberParameterTypeNameMatches(
 
 HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameMatching(
   RegExp pattern, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
   bool prohibited = false,
 }) => memberPredicateCondition(

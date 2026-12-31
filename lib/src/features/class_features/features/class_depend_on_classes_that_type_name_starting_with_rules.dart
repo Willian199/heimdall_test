@@ -6,17 +6,17 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassDependOnClassesThatTypeNameStartingWithPredicateRules on ClassPredicateBuilder {
   /// Selects declarations that depend on a class whose type name starts with [prefix].
-  ClassPredicateBuilder dependOnClassesWithTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  ClassPredicateBuilder dependOnClassesWithTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(_targetTypeNameStartsWith(prefix, resolution: resolution, fromPackage: fromPackage).predicate());
   }
 
   /// Selects declarations that do not depend on a class whose type name starts with [prefix].
-  ClassPredicateBuilder notDependOnClassesWithTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  ClassPredicateBuilder notDependOnClassesWithTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(_targetTypeNameStartsWith(prefix, resolution: resolution, fromPackage: fromPackage).predicate(prohibited: true));
   }
 
   /// Selects declarations that depend on every target prefix in [prefixes].
-  ClassPredicateBuilder dependOnAllClassesWithTypeNameStartingWith(Iterable<String> prefixes, {TypeResolution? resolution, String? fromPackage}) {
+  ClassPredicateBuilder dependOnAllClassesWithTypeNameStartingWith(Iterable<String> prefixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -30,7 +30,7 @@ extension ClassDependOnClassesThatTypeNameStartingWithPredicateRules on ClassPre
   }
 
   /// Selects declarations that depend on at least one target prefix in [prefixes].
-  ClassPredicateBuilder dependOnAnyClassesWithTypeNameStartingWith(Iterable<String> prefixes, {TypeResolution? resolution, String? fromPackage}) {
+  ClassPredicateBuilder dependOnAnyClassesWithTypeNameStartingWith(Iterable<String> prefixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -44,7 +44,7 @@ extension ClassDependOnClassesThatTypeNameStartingWithPredicateRules on ClassPre
   }
 
   /// Selects declarations that depend on none of [prefixes].
-  ClassPredicateBuilder dependOnNoClassesWithTypeNameStartingWith(Iterable<String> prefixes, {TypeResolution? resolution, String? fromPackage}) {
+  ClassPredicateBuilder dependOnNoClassesWithTypeNameStartingWith(Iterable<String> prefixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -62,19 +62,19 @@ extension ClassDependOnClassesThatTypeNameStartingWithPredicateRules on ClassPre
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassDependOnClassesThatTypeNameStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to depend on a class whose type name starts with [prefix].
-  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(_targetTypeNameStartsWith(prefix, resolution: resolution, fromPackage: fromPackage).condition());
   }
 
   /// Requires matching classes to not depend on a class whose type name starts with [prefix].
-  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(_targetTypeNameStartsWith(prefix, resolution: resolution, fromPackage: fromPackage).condition(prohibited: true));
   }
 
   /// Requires matching classes to depend on every target prefix in [prefixes].
   HeimdallRule<HeimdallDeclaration> dependOnAllClassesWithTypeNameStartingWith(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -92,7 +92,7 @@ extension ClassDependOnClassesThatTypeNameStartingWithShouldRules on ClassShould
   /// Requires matching classes to depend on at least one target prefix in [prefixes].
   HeimdallRule<HeimdallDeclaration> dependOnAnyClassesWithTypeNameStartingWith(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -110,7 +110,7 @@ extension ClassDependOnClassesThatTypeNameStartingWithShouldRules on ClassShould
   /// Requires matching classes to depend on none of [prefixes].
   HeimdallRule<HeimdallDeclaration> dependOnNoClassesWithTypeNameStartingWith(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
@@ -126,7 +126,7 @@ extension ClassDependOnClassesThatTypeNameStartingWithShouldRules on ClassShould
   }
 }
 
-TypeDependencyQuery _targetTypeNameStartsWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+TypeDependencyQuery _targetTypeNameStartsWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
   return TypeDependencyQuery(
     'starts with $prefix',
     (value) => value.startsWith(prefix),

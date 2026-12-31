@@ -12,8 +12,8 @@ abstract final class _RegexPatterns {
 extension StringExtension on String {
   /// Includes the declaring package in a rule description and validates its name.
   @internal
-  String withPackageOrigin(String? fromPackage, {TypeResolution? resolution}) {
-    resolution?.checkPackage(fromPackage);
+  String withPackageOrigin(String? fromPackage, {TypeResolution resolution = TypeResolution.direct}) {
+    resolution.checkPackage(fromPackage);
     if (resolution == TypeResolution.textual) {
       return '$this (as written)';
     }

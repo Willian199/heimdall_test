@@ -9,7 +9,7 @@ import 'package:heimdall_test/src/mapper/export.dart';
 HeimdallPredicate<HeimdallMember> memberDeclaredTypeNamePredicate(
   String description,
   bool Function(String typeName) test, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -24,7 +24,7 @@ HeimdallPredicate<HeimdallMember> memberDeclaredTypeNamePredicate(
 HeimdallPredicate<HeimdallMember> memberDoesNotHaveDeclaredTypeNamePredicate(
   String description,
   bool Function(String typeName) test, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -39,7 +39,7 @@ HeimdallPredicate<HeimdallMember> memberDoesNotHaveDeclaredTypeNamePredicate(
 HeimdallCondition<HeimdallMember> memberDeclaredTypeNameCondition(
   String description,
   bool Function(String typeName) test, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallCondition(description, (item, project) {
@@ -69,7 +69,7 @@ HeimdallCondition<HeimdallMember> memberDeclaredTypeNameCondition(
 HeimdallCondition<HeimdallMember> memberMustNotHaveDeclaredTypeNameCondition(
   String description,
   bool Function(String typeName) test, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return prohibitedMemberCondition(

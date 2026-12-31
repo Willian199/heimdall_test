@@ -23,15 +23,15 @@ void main() {
   test('patterns see the written callback and never insert dynamic', () {
     final selected = Heimdall.classes()
         .that()
-        .extendTypeNameMatching(exact('Base<Function(int)>'), resolution: textual)
+        .extendTypeNameMatching(exact('Base<Function(int)>'))
         .should()
         .haveTypeName('ImplicitReturn')
         .check(project);
     expect(selected.checkedCount, 1);
     selected.assertNoFindings();
-    type('ImplicitReturn').should().notExtendTypeNameMatching(RegExp('dynamic'), resolution: textual).check(project).assertNoFindings();
-    type('Interface').should().implementTypeNameStartingWith('Base<Function(', resolution: textual).check(project).assertNoFindings();
-    type('Mixed').should().applyMixinTypeNameEndingWith('Function(int x)>', resolution: textual).check(project).assertNoFindings();
+    type('ImplicitReturn').should().notExtendTypeNameMatching(RegExp('dynamic')).check(project).assertNoFindings();
+    type('Interface').should().implementTypeNameStartingWith('Base<Function(').check(project).assertNoFindings();
+    type('Mixed').should().applyMixinTypeNameEndingWith('Function(int x)>').check(project).assertNoFindings();
   });
 
   test('exact matches preserve positional names and ignore formatting and comments', () {
@@ -45,7 +45,7 @@ void main() {
     }
     type(
       'PositionalLabel',
-    ).should().extendTypeNameMatching(exact('Base<int Function(int x)>'), resolution: textual).check(project).assertNoFindings();
+    ).should().extendTypeNameMatching(exact('Base<int Function(int x)>')).check(project).assertNoFindings();
   });
 
   test('patterns can omit the outer prefix while retaining arguments and nested prefixes', () {
@@ -59,10 +59,10 @@ void main() {
           exact('ref.Bloc<CounterEvent, core.int>'),
           exact('Bloc<CounterEvent, core.int>'),
           exact('Bloc'),
-        ], resolution: textual)
+        ])
         .check(app)
         .assertNoFindings();
-    type('PrefixedBloc').should().notExtendTypeNameMatching(exact('Bloc<CounterEvent, int>'), resolution: textual).check(app).assertNoFindings();
+    type('PrefixedBloc').should().notExtendTypeNameMatching(exact('Bloc<CounterEvent, int>')).check(app).assertNoFindings();
   });
 
   for (final (owner, written, reordered) in [
@@ -72,8 +72,8 @@ void main() {
     test('textual matching preserves the written order in $owner', () {
       type(owner).should().extend(written, resolution: textual).check(project).assertNoFindings();
       type(owner).should().notExtend(reordered, resolution: textual).check(project).assertNoFindings();
-      type(owner).should().extendTypeNameMatching(exact(written), resolution: textual).check(project).assertNoFindings();
-      type(owner).should().notExtendTypeNameMatching(exact(reordered), resolution: textual).check(project).assertNoFindings();
+      type(owner).should().extendTypeNameMatching(exact(written)).check(project).assertNoFindings();
+      type(owner).should().notExtendTypeNameMatching(exact(reordered)).check(project).assertNoFindings();
     });
   }
 

@@ -7,7 +7,7 @@ extension ClassReceiveParameterTypeNamePredicateRules on ClassPredicateBuilder {
   /// Selects parameter types matching [typeName]. Include generic arguments to check them, or use a bare type name.
   ClassPredicateBuilder receiveParameterTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => satisfy(
     parameterTypeNamePredicate<HeimdallDeclaration>(typeName, resolution: resolution, fromPackage: fromPackage),
@@ -16,7 +16,7 @@ extension ClassReceiveParameterTypeNamePredicateRules on ClassPredicateBuilder {
   /// Selects classes without a matching parameter.
   ClassPredicateBuilder notReceiveParameterTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => satisfy(
     parameterTypeNamePredicate<HeimdallDeclaration>(
@@ -30,7 +30,7 @@ extension ClassReceiveParameterTypeNamePredicateRules on ClassPredicateBuilder {
   /// Selects classes receiving at least one of [typeNames].
   ClassPredicateBuilder receiveParameterTypeNameAnyOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => satisfy(
     HeimdallPredicate.anyOf(
@@ -49,7 +49,7 @@ extension ClassReceiveParameterTypeNamePredicateRules on ClassPredicateBuilder {
   /// Selects classes receiving every type in [typeNames].
   ClassPredicateBuilder receiveParameterTypeNameAllOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => satisfy(
     HeimdallPredicate.allOf(
@@ -68,7 +68,7 @@ extension ClassReceiveParameterTypeNamePredicateRules on ClassPredicateBuilder {
   /// Selects classes receiving none of [typeNames].
   ClassPredicateBuilder receiveParameterTypeNameNoneOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => satisfy(
     HeimdallPredicate.noneOf(
@@ -91,7 +91,7 @@ extension ClassReceiveParameterTypeNameShouldRules on ClassShouldBuilder {
   /// Requires a matching parameter type. A bare name matches any type arguments.
   HeimdallRule<HeimdallDeclaration> receiveParameterTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => satisfy(
     parameterTypeNameCondition<HeimdallDeclaration>(typeName, resolution: resolution, fromPackage: fromPackage),
@@ -100,7 +100,7 @@ extension ClassReceiveParameterTypeNameShouldRules on ClassShouldBuilder {
   /// Prohibits matching parameter types.
   HeimdallRule<HeimdallDeclaration> notReceiveParameterTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => satisfy(
     parameterTypeNameCondition<HeimdallDeclaration>(
@@ -114,7 +114,7 @@ extension ClassReceiveParameterTypeNameShouldRules on ClassShouldBuilder {
   /// Requires at least one of [typeNames].
   HeimdallRule<HeimdallDeclaration> receiveParameterTypeNameAnyOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => satisfy(
     HeimdallCondition.anyOf(
@@ -133,7 +133,7 @@ extension ClassReceiveParameterTypeNameShouldRules on ClassShouldBuilder {
   /// Requires every type in [typeNames].
   HeimdallRule<HeimdallDeclaration> receiveParameterTypeNameAllOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => satisfy(
     HeimdallCondition.allOf(
@@ -152,7 +152,7 @@ extension ClassReceiveParameterTypeNameShouldRules on ClassShouldBuilder {
   /// Prohibits all types in [typeNames].
   HeimdallRule<HeimdallDeclaration> receiveParameterTypeNameNoneOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => satisfy(
     HeimdallCondition.noneOf(

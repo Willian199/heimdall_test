@@ -13,17 +13,29 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberAnnotatedWithTypeNameStartingWithPredicateRules on MemberPredicateBuilder {
   /// Selects members that annotated with type name starting with [prefix].
-  MemberPredicateBuilder areAnnotatedWithTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder areAnnotatedWithTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_annotatedWithTypeNameStartingWithPredicate(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `areAnnotatedWithTypeNameStartingWith`.
-  MemberPredicateBuilder areNotAnnotatedWithTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder areNotAnnotatedWithTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_memberDoesNotBeAnnotatedWithTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that annotated with type name starting with every value in [prefixes].
-  MemberPredicateBuilder areAnnotatedWithTypeNameStartingWithAllOf(Iterable<String> prefixes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder areAnnotatedWithTypeNameStartingWithAllOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -37,7 +49,11 @@ extension MemberAnnotatedWithTypeNameStartingWithPredicateRules on MemberPredica
   }
 
   /// Selects members that annotated with type name starting with at least one value in [prefixes].
-  MemberPredicateBuilder areAnnotatedWithTypeNameStartingWithAnyOf(Iterable<String> prefixes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder areAnnotatedWithTypeNameStartingWithAnyOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -51,7 +67,11 @@ extension MemberAnnotatedWithTypeNameStartingWithPredicateRules on MemberPredica
   }
 
   /// Selects members that annotated with type name starting with none of [prefixes].
-  MemberPredicateBuilder areAnnotatedWithTypeNameStartingWithNoneOf(Iterable<String> prefixes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder areAnnotatedWithTypeNameStartingWithNoneOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -69,19 +89,27 @@ extension MemberAnnotatedWithTypeNameStartingWithPredicateRules on MemberPredica
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to annotated with type name starting with [prefix].
-  HeimdallRule<HeimdallMember> beAnnotatedWithTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> beAnnotatedWithTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_annotatedWithTypeNameStartingWithCondition(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members not to satisfy `beAnnotatedWithTypeNameStartingWith`.
-  HeimdallRule<HeimdallMember> notBeAnnotatedWithTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> notBeAnnotatedWithTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_memberShouldNotBeAnnotatedWithTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members to annotated with type name starting with every value in [prefixes].
   HeimdallRule<HeimdallMember> beAnnotatedWithTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -99,7 +127,7 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
   /// Requires members to annotated with type name starting with at least one value in [prefixes].
   HeimdallRule<HeimdallMember> beAnnotatedWithTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -117,7 +145,7 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
   /// Requires members to annotated with type name starting with none of [prefixes].
   HeimdallRule<HeimdallMember> beAnnotatedWithTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -133,7 +161,11 @@ extension MemberAnnotatedWithTypeNameStartingWithShouldRules on MemberShouldBuil
   }
 }
 
-HeimdallCondition<HeimdallMember> _annotatedWithTypeNameStartingWithCondition(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+HeimdallCondition<HeimdallMember> _annotatedWithTypeNameStartingWithCondition(
+  String prefix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return memberCondition(
     'be annotated with type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => item.annotationNodes
@@ -144,7 +176,7 @@ HeimdallCondition<HeimdallMember> _annotatedWithTypeNameStartingWithCondition(St
 
 HeimdallCondition<HeimdallMember> _memberShouldNotBeAnnotatedWithTypeNameStartingWith(
   String prefix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return prohibitedMemberCondition(
@@ -155,7 +187,11 @@ HeimdallCondition<HeimdallMember> _memberShouldNotBeAnnotatedWithTypeNameStartin
   );
 }
 
-HeimdallPredicate<HeimdallMember> _annotatedWithTypeNameStartingWithPredicate(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+HeimdallPredicate<HeimdallMember> _annotatedWithTypeNameStartingWithPredicate(
+  String prefix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
     'be annotated with type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => item.annotationNodes
@@ -166,7 +202,7 @@ HeimdallPredicate<HeimdallMember> _annotatedWithTypeNameStartingWithPredicate(St
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotBeAnnotatedWithTypeNameStartingWith(
   String prefix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(

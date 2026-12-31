@@ -19,12 +19,12 @@ extension HeimdallDeclarationCallsExtension on HeimdallDeclaration {
     String? fromPackage,
     String? constructorName,
     bool includeTypeArguments = true,
-    bool storedOnly = false,
   }) {
     bool isPrefix(String value) => unit.libraryDependencies.whereType<ImportDirective>().any((directive) => directive.prefix?.name == value);
     final String reference;
     final String constructor;
     final TypeArgumentList? arguments;
+    var checkReceiver = false;
     switch (expression) {
       case InstanceCreationExpression(:final constructorName):
         final type = constructorName.type;
@@ -47,8 +47,6 @@ extension HeimdallDeclarationCallsExtension on HeimdallDeclaration {
         if (stored != null) {
           reference = stored.$1;
           constructor = stored.$2 == 'new' ? '' : stored.$2;
-        } else if (storedOnly) {
-          return false;
         } else if (target == null || isPrefix(target)) {
           reference = target == null ? name : '$target.$name';
           constructor = '';
@@ -57,9 +55,7 @@ extension HeimdallDeclarationCallsExtension on HeimdallDeclaration {
           constructor = name;
         }
         arguments = stored?.$3 ?? expression.typeArguments;
-        if (stored == null && resolution != TypeResolution.textual && expression.hasValueReceiver(reference, project, owner: this)) {
-          return false;
-        }
+        checkReceiver = stored == null;
       default:
         return false;
     }
@@ -71,6 +67,7 @@ extension HeimdallDeclarationCallsExtension on HeimdallDeclaration {
       final dot = reference.lastIndexOf('.');
       return test('$reference$suffix') || dot >= 0 && test('${reference.substring(dot + 1)}$suffix');
     }
+    final query = TypeNameQuery(project, resolution, fromPackage, includeTypeArguments: includeTypeArguments);
     final type = TypeUse(
       name: reference,
       source: node,
@@ -80,7 +77,7 @@ extension HeimdallDeclarationCallsExtension on HeimdallDeclaration {
               for (final argument in arguments.arguments) TypeUse.fromAnnotation(annotation: argument, source: node),
             ],
     );
-    final resolved = TypeRelations.resolveRelationshipType(type, project);
+    final resolved = query.resolve(type, test);
     final declaration = resolved?.reference?.model;
     if (declaration == null || !declaration.isTypeDeclaration) {
       return false;
@@ -94,8 +91,7 @@ extension HeimdallDeclarationCallsExtension on HeimdallDeclaration {
         !constructors.contains(constructor.isEmpty ? 'new' : constructor)) {
       return false;
     }
-    final query = TypeNameQuery(project, resolution, fromPackage, includeTypeArguments: includeTypeArguments);
-    return query.names(type, resolved: resolved).any(test);
+    return query.names(type, resolved: resolved).any(test) && !(checkReceiver && expression.hasValueReceiver(reference, project, owner: this));
   }
 
   // A named mixin application forwards accessible generative constructors.
@@ -139,19 +135,6 @@ extension HeimdallDeclarationCallsExtension on HeimdallDeclaration {
       return null;
     }
     return reference.split('.').last;
-  }
-
-  /// Type name of an explicit instance creation, disambiguating import prefixes.
-  String createdType(ConstructorName constructor, HeimdallProject project) {
-    final type = constructor.type;
-    final prefix = type.importPrefix?.name.lexeme;
-    if (prefix == null || constructor.name != null) {
-      return type.name.lexeme;
-    }
-    // Parsing can read `new Product.named()` as the type `Product.named`.
-    return _declaredConstructorType(project, type.referenceName, null) ??
-        _declaredConstructorType(project, prefix, type.name.lexeme) ??
-        type.name.lexeme;
   }
 
   /// Constructor behind an implicit invocation or a stored constructor tear-off.

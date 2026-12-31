@@ -2,6 +2,7 @@ import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/analysis/static_argument_inference.dart';
 import 'package:heimdall_test/src/util/analysis/static_return_type_resolver.dart';
 import 'package:heimdall_test/src/util/analysis/type_relations.dart';
+import 'package:heimdall_test/src/util/extension/parameters/list_extension.dart';
 import 'package:heimdall_test/src/util/extension/static_types/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/type_argument_list_extension.dart';
 import 'package:heimdall_test/src/util/extension/type_use_extension.dart';
@@ -25,13 +26,12 @@ mixin StaticCallResolver on StaticArgumentInference {
     ReferenceTypeDeclaration? reference,
     ConstructorDeclaration? selected,
   }) {
-    final declaration = reference ?? type.referenceIn(project);
-
-    if (declaration == null) {
+    if (type.arguments.isNotEmpty) {
       return type;
     }
+    final declaration = reference ?? type.referenceIn(project);
 
-    if (type.arguments.isNotEmpty || declaration.declaredTypeParameters.isEmpty) {
+    if (declaration == null || declaration.declaredTypeParameters.isEmpty) {
       return type;
     }
 
@@ -60,20 +60,24 @@ mixin StaticCallResolver on StaticArgumentInference {
     final inferred = <String, TypeUse>{};
 
     if (constructor != null) {
-      inferArguments(
-        constructor.parameters.parameters,
-        arguments,
-        owner.declaration,
-        type.source,
-        inferred,
-        formalOwner: owner.model,
-        formalLibrary: owner.library,
-        actualLibrary: type.library,
-        context: context,
-      );
+      final parameters = constructor.parameters.parameters;
+      final inferable = declaration.declaredTypeParameters.toSet();
+      for (final (index, input) in parameters.matchedArguments(arguments)) {
+        final declared = parameter(parameters[index], owner.declaration, member: constructor, library: owner.library, owner: owner.model);
+        if (declared != null) {
+          inferArgument(
+            declared.substitute(substitutions: context),
+            input,
+            type.source,
+            inferred,
+            inferable: inferable,
+            actualLibrary: type.library,
+          );
+        }
+      }
     }
 
-    final defaults = TypeAssignability.bindingsFor(type, declaration);
+    late final defaults = TypeAssignability.bindingsFor(type, declaration);
     return TypeUse(
       name: type.name,
       arguments: [for (final parameter in declaration.declaredTypeParameters) inferred[parameter.name.lexeme] ?? defaults[parameter.name.lexeme]!],
@@ -261,14 +265,14 @@ mixin StaticCallResolver on StaticArgumentInference {
       if (signature == null) {
         return memberType(type, 'call', arguments: arguments, typeArguments: typeArguments, invocationSource: source, invocationLibrary: library);
       }
+      if (signature.binders.isEmpty && type.bindings.isEmpty) {
+        return signature.returnType;
+      }
 
       final formals = [
         for (final binder in signature.binders)
           if (binder.declaration != null) binder.declaration!,
       ];
-      final formalSource = type.source;
-      final formalLibrary = type.library;
-      final parameters = signature.parameters;
       final explicit = typeArguments.scopedTypes(source, library: library);
       final context = {...type.bindings};
 
@@ -280,19 +284,28 @@ mixin StaticCallResolver on StaticArgumentInference {
         }
       }
 
-      final inferred = {...context};
-      inferArguments(
-        parameters?.parameters ?? const <FormalParameter>[],
-        arguments,
-        formalSource,
-        source,
-        inferred,
-        formalLibrary: formalLibrary,
-        actualLibrary: library,
-        context: context,
-      );
-      inferred.addAll(TypeAssignability.instantiateParameters(formals, inferred, formalSource, library: formalLibrary));
-      return signature.returnType.instantiateReturn(formals.toSet(), inferred);
+      if (explicit.length < formals.length) {
+        final unbound = formals.skip(explicit.length).toSet();
+        final needed = signature.returnType.referencedParameters.where(unbound.contains).toSet();
+        if (needed.isNotEmpty) {
+          final parameters = signature.parameters?.parameters ?? const <FormalParameter>[];
+          var inputs = parameters.matchedArguments(arguments);
+          if (needed.length < unbound.length) {
+            inputs = inputs.toList();
+            includeInferenceDependencies(needed, unbound, [
+              for (final (index, input) in inputs)
+                if (input is FunctionExpression) signature.inputs[index].type,
+            ]);
+          }
+          for (final (index, input) in inputs) {
+            inferArgument(signature.inputs[index].type, input, source, context, inferable: needed, actualLibrary: library);
+          }
+          context.addAll(
+            TypeAssignability.instantiateParameters(formals.where(needed.contains).toList(), context, type.source, library: type.library),
+          );
+        }
+      }
+      return context.isEmpty ? signature.returnType : signature.returnType.instantiateReturn(formals.toSet(), context);
     } finally {
       _activeCalls.remove(key);
     }

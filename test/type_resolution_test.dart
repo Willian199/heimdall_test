@@ -371,43 +371,43 @@ void main() {
         .that()
         .haveTypeName('DerivedCubit')
         .and()
-        .extendTypeNameStartingWith('BlocBase')
+        .extendTypeNameStartingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .should()
-        .extendTypeNameEndingWith('BlocBase')
+        .extendTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .and()
-        .notImplementTypeNameEndingWith('BlocBase')
+        .notImplementTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .and()
-        .notApplyMixinTypeNameEndingWith('BlocBase')
+        .notApplyMixinTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .check(external);
     final mixed = Heimdall.classes()
         .that()
         .haveTypeName('MixedCubit')
         .should()
-        .applyMixinTypeNameEndingWith('BlocBase')
+        .applyMixinTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .and()
-        .notExtendTypeNameEndingWith('BlocBase')
+        .notExtendTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .and()
-        .notImplementTypeNameEndingWith('BlocBase')
+        .notImplementTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .check(external);
     final implemented = Heimdall.classes()
         .that()
         .haveTypeName('InterfaceCubit')
         .should()
-        .implementTypeNameEndingWith('BlocBase')
+        .implementTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .and()
-        .notExtendTypeNameEndingWith('BlocBase')
+        .notExtendTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .and()
-        .notApplyMixinTypeNameEndingWith('BlocBase')
+        .notApplyMixinTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .check(external);
     final owner = Heimdall.methods()
         .that()
         .haveName('derivedMarker')
         .and()
-        .areDeclaredInClassesThatExtendTypeNameEndingWith('BlocBase')
+        .areDeclaredInClassesThatExtendTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .should()
-        .notBeDeclaredInClassesThatApplyMixinTypeNameEndingWith('BlocBase')
+        .notBeDeclaredInClassesThatApplyMixinTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .and()
-        .notBeDeclaredInClassesThatImplementTypeNameEndingWith('BlocBase')
+        .notBeDeclaredInClassesThatImplementTypeNameEndingWith('BlocBase', resolution: TypeResolution.hierarchy)
         .check(external);
     for (final report in [derived, mixed, implemented, owner]) {
       expect(report.checkedCount, 1, reason: report.description);
@@ -485,6 +485,8 @@ void main() {
           .haveReturnTypeAssignableTo('MixedCubit')
           .and()
           .notHaveReturnTypeAssignableTo('MissingCubit')
+          .and()
+          .notHaveReturnTypeAssignableTo('CubitFactory<Missing>')
           .check(external);
       expect(report.checkedCount, 1);
       report.assertNoFindings();
@@ -570,6 +572,50 @@ void main() {
         builder.should().notBeAssignableTo(target).check(project).assertNoFindings();
       }
     }
+  });
+  test('issue 13 only requires the package of a type argument when the query uses it', () {
+    HeimdallProject load(List<String> packages) => HeimdallFileImporter(
+      useCache: false,
+      referenceOptions: ReferenceImportOptions(packages: packages),
+    ).importPath('$_root/external/app');
+    ClassPredicateBuilder cubit() => Heimdall.classes().that().haveTypeName('VersionCubit');
+
+    final blocOnly = load(['bloc']);
+    final both = load(['bloc', 'type_reference']);
+    for (final project in [blocOnly, both]) {
+      final report = cubit()
+          .and()
+          .areAssignableTo('BlocBase')
+          .should()
+          .beAssignableTo('BlocBase', fromPackage: 'bloc')
+          .and()
+          .extend('Cubit')
+          .and()
+          .extend('BlocBase', resolution: TypeResolution.hierarchy)
+          .check(project);
+      expect(report.checkedCount, 1);
+      report.assertNoFindings();
+    }
+
+    final versionFiles = both.externalPackages['type_reference']!.files;
+    expect(versionFiles, isEmpty);
+    const target = 'BlocBase<ref.VersionType>';
+    cubit().should().notBeAssignableTo(target).and().notExtend(target, resolution: TypeResolution.hierarchy).check(blocOnly).assertNoFindings();
+    cubit().should().beAssignableTo(target).and().extend(target, resolution: TypeResolution.hierarchy).check(both).assertNoFindings();
+    expect(versionFiles, isNotEmpty);
+
+    // Bloc<Event, State> only passes State to BlocBase.
+    Heimdall.classes()
+        .that()
+        .haveTypeName('VersionEventBloc')
+        .should()
+        .beAssignableToAllOf(['BlocBase<int>', 'IntStateBloc'])
+        .and()
+        .extend('IntStateBloc', resolution: TypeResolution.hierarchy)
+        .and()
+        .notBeAssignableTo('BlocBase<String>')
+        .check(blocOnly)
+        .assertNoFindings();
   });
   test('issue 13 resolves inherited targets only through permitted package sources', () {
     for (final (options, allowed) in [

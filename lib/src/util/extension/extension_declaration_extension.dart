@@ -1,25 +1,23 @@
 import 'package:heimdall_test/src/core.dart';
 import 'package:heimdall_test/src/util/analysis/type_name_query.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
 import 'package:heimdall_test/src/util/extension_applicability.dart';
 import 'package:heimdall_test/src/util/type_assignability.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
 
 /// Shared queries for [ExtensionDeclaration] nodes.
 extension ExtensionDeclarationExtension on ExtensionDeclaration {
-  /// Written receiver name, optionally restricted to its resolved declaration.
-  Iterable<String> extendedTypeNames(HeimdallProject project, {TypeResolution? resolution, String? fromPackage}) sync* {
+  /// Match the receiver using the requested resolution mode.
+  bool matchesExtendedType(HeimdallProject project, String expected, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     final type = onClause?.extendedType;
     if (type == null) {
-      return;
+      return false;
     }
     late final actual = TypeUse.fromAnnotation(annotation: type, source: this);
-    if (resolution == null || resolution == TypeResolution.textual) {
-      if (fromPackage == null || TypeAssignability.isFromPackage(actual, project, fromPackage)) {
-        yield type.toSource();
-      }
-      return;
+    if (resolution == TypeResolution.textual) {
+      return type.toSource().matchesTypeName(expected);
     }
-    yield* TypeNameQuery(project, resolution, fromPackage).names(actual);
+    return TypeNameQuery(project, resolution, fromPackage).matchesSignature(actual, (name) => name.matchesTypeName(expected));
   }
 
   /// Infers extension arguments using the same nominal types, substitutions and

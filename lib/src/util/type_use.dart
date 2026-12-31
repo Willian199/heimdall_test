@@ -5,6 +5,7 @@ import 'package:heimdall_test/src/util/analysis/type_filter.dart';
 import 'package:heimdall_test/src/util/enum/type_query_nullability.dart';
 import 'package:heimdall_test/src/util/extension/named_type_extension.dart';
 import 'package:heimdall_test/src/util/extension/reference_library_extension.dart';
+import 'package:heimdall_test/src/util/extension/type_syntax/named_type_extension.dart';
 
 /// An instantiated type that retains the source of its names and arguments.
 final class TypeUse {
@@ -185,6 +186,9 @@ final class TypeUse {
 
   /// The declaration that identifies a bound function type variable.
   final TypeParameter? parameter;
+
+  /// The binder supplied by substitution or by the original lexical scope.
+  TypeParameter? get lexicalParameter => parameter ?? (annotation is NamedType ? (annotation! as NamedType).lexicalTypeParameter : null);
 
   /// Signature of a written or inferred callable.
   final FunctionTypeUse? function;

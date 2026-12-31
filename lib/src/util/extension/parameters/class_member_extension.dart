@@ -31,7 +31,7 @@ extension ClassMemberParametersExtension on ClassMember {
   bool receivesResolvedParameterTypeNameWhere(
     HeimdallProject project,
     bool Function(String typeName) test, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     HeimdallMember? model,
   }) {
@@ -40,10 +40,8 @@ extension ClassMemberParametersExtension on ClassMember {
     }
     final types = project.staticTypes;
     final inputs = _parameterTypes(types, model);
-    if (resolution == null) {
-      return inputs.map((type) => types.name(type, fromPackage: fromPackage)).whereType<String>().any(test);
-    }
-    return inputs.expand(TypeNameQuery(project, resolution, fromPackage).names).any(test);
+    final query = TypeNameQuery(project, resolution, fromPackage);
+    return inputs.any((type) => query.matchesSignature(type, test));
   }
 
   /// Returns whether this node receives a parameter whose resolved type is assignable to [typeName].

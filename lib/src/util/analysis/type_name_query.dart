@@ -10,23 +10,32 @@ final class TypeNameQuery {
   const TypeNameQuery(this.project, this.resolution, this.fromPackage, {this.includeTypeArguments = true});
 
   final HeimdallProject project;
-  final TypeResolution? resolution;
+  final TypeResolution resolution;
   final String? fromPackage;
 
   /// Declaration names do not need the rendered generic signature. Resolution
   /// still uses the arguments for alias expansion and parent substitution.
   final bool includeTypeArguments;
 
-  /// Avoid constructing an iterable for the default single-name projection.
+  /// A nominal type whose spelling differs in direct mode must resolve to
+  /// a typedef. Pass the actual declaration to expansion exactly once.
+  ResolvedTypeUse? resolve(TypeUse type, bool Function(String) test) {
+    if (resolution == TypeResolution.direct && !type.isStructural && !_qualifiedAndSimple(type).any(test)) {
+      final alias = TypeRelations.reference(type, project, aliasesOnly: true);
+      if (alias == null) {
+        return null;
+      }
+      return TypeRelations.resolveRelationshipType(type, project, initialLookup: (reference: alias));
+    }
+    return TypeRelations.resolveRelationshipType(type, project);
+  }
+
   bool matchesSignature(TypeUse? type, bool Function(String) test) {
     if (type == null) {
       return false;
     }
-    if (resolution == null) {
-      final name = project.staticTypes.name(type, fromPackage: fromPackage);
-      return name != null && test(name);
-    }
-    return names(type).any(test);
+    final resolved = resolve(type, test);
+    return resolved != null && names(type, resolved: resolved).any(test);
   }
 
   /// Resolve before exposing any spelling. Callers that already resolved the
@@ -53,7 +62,7 @@ final class TypeNameQuery {
       return;
     }
     final bindings = TypeRelations.bindings(type, reference);
-    for (final parent in TypeRelations.parentTypes(reference, project)) {
+    for (final parent in TypeRelations.parentTypes(reference, project, inferMixinArguments: includeTypeArguments)) {
       final substituted = parent.substitute(substitutions: bindings);
       final input = type.nullable ? substituted.withNullability(nullable: true) : substituted;
       final resolved = TypeRelations.resolveRelationshipType(input, project);
@@ -73,6 +82,9 @@ final class TypeNameQuery {
   Iterable<String> _spellings(TypeUse input, ResolvedTypeUse resolved) sync* {
     final reference = resolved.reference;
     if (reference == null) {
+      if (fromPackage == null && resolved.type.function != null) {
+        yield project.staticTypes.name(resolved.type)!;
+      }
       if (fromPackage == null && TypeRelations.hasResolvedNames(resolved, project)) {
         yield resolved.type.text;
       }

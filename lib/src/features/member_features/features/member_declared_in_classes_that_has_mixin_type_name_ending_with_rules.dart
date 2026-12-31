@@ -9,7 +9,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithPredicateRules on Member
   /// Selects members declared in classes that mix in a type whose name ends with [suffix].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameEndingWith(
     String suffix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return areDeclaredInClassesThat(classMixesInTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage));
@@ -18,7 +18,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithPredicateRules on Member
   /// Selects members that do not satisfy `areDeclaredInClassesThatApplyMixinTypeNameEndingWith`.
   MemberPredicateBuilder areNotDeclaredInClassesThatApplyMixinTypeNameEndingWith(
     String suffix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage));
@@ -27,7 +27,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithPredicateRules on Member
   /// Selects members declared in classes that mix in a type name ending with any suffix in [suffixes].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -42,7 +42,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithPredicateRules on Member
   /// Selects members declared in classes that mix in type names ending with every suffix in [suffixes].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -57,7 +57,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithPredicateRules on Member
   /// Selects members declared in classes that mix in no type name ending with [suffixes].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -77,7 +77,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithShouldRules on MemberSho
   /// Requires members to be declared in classes that mix in a type whose name ends with [suffix].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWith(
     String suffix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return beDeclaredInClassesThat(classMixesInTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage));
@@ -86,7 +86,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithShouldRules on MemberSho
   /// Requires members not to satisfy `beDeclaredInClassesThatApplyMixinTypeNameEndingWith`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatApplyMixinTypeNameEndingWith(
     String suffix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return notBeDeclaredInClassesThat(classMixesInTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage));
@@ -95,7 +95,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithShouldRules on MemberSho
   /// Requires members to be declared in classes that mix in a type name ending with any suffix in [suffixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -116,7 +116,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithShouldRules on MemberSho
   /// Requires members to be declared in classes that mix in type names ending with every suffix in [suffixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -137,7 +137,7 @@ extension MemberDeclaredInClassesThatHaveMixinEndingWithShouldRules on MemberSho
   /// Requires members to be declared in classes that mix in no type name ending with [suffixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');

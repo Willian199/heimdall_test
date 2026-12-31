@@ -3,14 +3,13 @@ import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
 import 'package:heimdall_test/src/util/analysis/type_name_query.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
-import 'package:heimdall_test/src/util/type_assignability.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
 
 /// Predicate-side DSL for raw type reference rules.
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassReferenceTypePredicateRules on ClassPredicateBuilder {
   /// Selects classes that reference a type named [typeName].
-  ClassPredicateBuilder referenceType(String typeName, {TypeResolution? resolution, String? fromPackage}) {
+  ClassPredicateBuilder referenceType(String typeName, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(
       HeimdallPredicate(
         'reference type $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -20,7 +19,7 @@ extension ClassReferenceTypePredicateRules on ClassPredicateBuilder {
   }
 
   /// Selects classes that do not reference a type named [typeName].
-  ClassPredicateBuilder notReferenceType(String typeName, {TypeResolution? resolution, String? fromPackage}) {
+  ClassPredicateBuilder notReferenceType(String typeName, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(
       HeimdallPredicate(
         'not reference type $typeName'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -36,7 +35,7 @@ extension ClassReferenceTypeShouldRules on ClassShouldBuilder {
   /// Requires classes to reference a type named [typeName].
   HeimdallRule<HeimdallDeclaration> referenceType(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(
@@ -52,7 +51,7 @@ extension ClassReferenceTypeShouldRules on ClassShouldBuilder {
   /// Requires classes not to reference a type named [typeName].
   HeimdallRule<HeimdallDeclaration> notReferenceType(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(
@@ -70,7 +69,7 @@ bool _referencesType(
   HeimdallDeclaration item,
   HeimdallProject project,
   String typeName, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   final finder = _NamedTypeFinder(
@@ -89,7 +88,7 @@ final class _NamedTypeFinder extends RecursiveAstVisitor<void> {
 
   final CompilationUnitMember source;
   final HeimdallProject project;
-  final TypeResolution? resolution;
+  final TypeResolution resolution;
   final String? fromPackage;
 
   final String target;
@@ -101,23 +100,14 @@ final class _NamedTypeFinder extends RecursiveAstVisitor<void> {
       return;
     }
     late final unqualified = '${node.name.lexeme}${node.typeArguments?.toSource() ?? ''}${node.question == null ? '' : '?'}';
-    if (resolution == TypeResolution.direct || resolution == TypeResolution.hierarchy) {
+    if (resolution == TypeResolution.textual) {
+      found = node.toSource().matchesTypeName(target) || node.importPrefix != null && unqualified.matchesTypeName(target);
+    } else {
       final use = TypeUse.fromAnnotation(annotation: node, source: source);
-      if (TypeNameQuery(
-        project,
-        resolution,
-        fromPackage,
-      ).names(use).any((name) => name.matchesTypeName(target))) {
-        found = true;
-        return;
-      }
-    } else if (node.toSource().matchesTypeName(target) || node.importPrefix != null && unqualified.matchesTypeName(target)) {
-      final package = fromPackage;
-      if (package == null || TypeAssignability.isFromPackage(TypeUse.fromAnnotation(annotation: node, source: source), project, package)) {
-        found = true;
-        return;
-      }
+      found = TypeNameQuery(project, resolution, fromPackage).matchesSignature(use, (name) => name.matchesTypeName(target));
     }
-    super.visitNamedType(node);
+    if (!found) {
+      super.visitNamedType(node);
+    }
   }
 }

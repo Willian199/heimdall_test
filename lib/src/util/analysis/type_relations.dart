@@ -3,6 +3,7 @@ import 'package:heimdall_test/src/util/analysis/assignability_path.dart';
 import 'package:heimdall_test/src/util/analysis/hierarchy_traversal.dart';
 import 'package:heimdall_test/src/util/analysis/structural_type.dart';
 import 'package:heimdall_test/src/util/enum/type_query_nullability.dart';
+import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
 import 'package:meta/meta.dart';
 
@@ -13,9 +14,8 @@ typedef ResolvedTypeUse = ({TypeUse type, ReferenceTypeDeclaration? reference});
 /// The outer name may bind to a permitted ancestor during this traversal.
 @internal
 typedef RelationshipTarget = ({
-  TypeUse type,
+  ResolvedTypeUse resolved,
   Set<TypeParameter> unconstrainedArguments,
-  ({ReferenceTypeDeclaration? reference}) lookup,
   bool matchInherited,
 });
 
@@ -29,46 +29,47 @@ abstract final class TypeRelations {
   }
 
   // Bare alias parameters are wildcards. Fixed parts retain their source scope.
-  static RelationshipTarget relationshipTarget(
+  static RelationshipTarget? relationshipTarget(
     TypeUse type,
     HeimdallProject project, {
     required TypeResolution resolution,
+    required String? fromPackage,
   }) {
     final source = type.source;
     final candidates = TypeRelations._candidates(type, project);
     final reference = candidates.singleOrNull;
 
-    if (type.arguments.isNotEmpty || reference?.declaration is! GenericTypeAlias && reference?.declaration is! FunctionTypeAlias) {
-      // Imports filter names in the source that uses them. A public ancestor
-      // may still be reached through a parent resolved in another library.
-      final matchInherited =
-          resolution == TypeResolution.hierarchy &&
-          candidates.isEmpty &&
-          !type.isStructural &&
-          !type.name.contains('.') &&
-          !type.name.startsWith('_') &&
-          type.name != 'dynamic' &&
-          type.name != 'void' &&
-          !TypeRelations.isNever(type, project) &&
-          !project.unitOf(source).libraryValueNames.contains(type.name) &&
-          TypeRelations._parameter(type, project) == null;
-      return (type: type, unconstrainedArguments: const {}, lookup: (reference: reference), matchInherited: matchInherited);
-    }
-
-    final formals = reference!.declaredTypeParameters;
-    return (
-      type: TypeUse(
+    // An unbound public name can still match an ancestor in another library.
+    final matchInherited =
+        resolution == TypeResolution.hierarchy &&
+        candidates.isEmpty &&
+        !type.isStructural &&
+        !type.name.contains('.') &&
+        !type.name.startsWith('_') &&
+        type.name != 'dynamic' &&
+        type.name != 'void' &&
+        !TypeRelations.isNever(type, project) &&
+        !project.unitOf(source).libraryValueNames.contains(type.name) &&
+        TypeRelations._parameter(type, project) == null;
+    var query = type;
+    var unconstrained = const <TypeParameter>{};
+    if (type.arguments.isEmpty && reference?.declaration is TypeAlias) {
+      final formals = reference!.declaredTypeParameters;
+      unconstrained = formals.toSet();
+      query = TypeUse(
         name: type.name,
         arguments: [for (final formal in formals) TypeUse.forParameter(parameter: formal, source: reference.declaration, library: reference.library)],
         nullable: type.nullable,
         source: source,
         isQuery: type.isQuery,
         nullabilityConstraint: type.nullabilityConstraint,
-      ),
-      unconstrainedArguments: formals.toSet(),
-      lookup: (reference: reference),
-      matchInherited: false,
-    );
+      );
+    }
+    final resolved = resolveRelationshipType(query, project, initialLookup: (reference: reference));
+    if (resolved == null || !matchInherited && fromPackage != null && resolved.reference?.model?.unit.package.name != fromPackage) {
+      return null;
+    }
+    return (resolved: resolved, unconstrainedArguments: unconstrained, matchInherited: matchInherited);
   }
 
   // Bind only the outer query to the declaration already resolved at this
@@ -98,16 +99,19 @@ abstract final class TypeRelations {
     }
   }
 
-  // Infer a raw mixin application before substituting the enclosing type's
-  // arguments.
+  /// A name or a bare alias with only open positions needs no mixin inference.
+  static bool needsMixinArguments(TypeUse target, Set<TypeParameter> unconstrained) =>
+      target.isStructural || target.arguments.any((argument) => !_isWildcard(argument, unconstrained));
+
   static Iterable<TypeUse> parentTypes(
     ReferenceTypeDeclaration origin,
     HeimdallProject project, {
     String? relationship,
     bool includeConstraints = true,
+    bool inferMixinArguments = true,
   }) sync* {
     for (final parent in TypeRelations.writtenParents(origin, relationship: relationship, includeConstraints: includeConstraints)) {
-      final type = parentType(parent, origin, project);
+      final type = inferMixinArguments ? parentType(parent, origin, project) : annotation(parent, origin);
       if (type != null) {
         yield type;
       }
@@ -275,8 +279,22 @@ abstract final class TypeRelations {
     }
 
     bool visit(AstNode node) {
-      if (node is NamedType) {
-        final target = TypeRelations.reference(TypeRelations.annotation(node, reference), project);
+      if (node is NamedType && node.lexicalTypeParameter == null) {
+        // Consultation libraries cannot import a project declaration back
+        // into their namespace. Only project aliases can close a local cycle.
+        // External aliases get their own check when actually expanded.
+        final library = reference.library;
+        final prefix = node.importPrefix?.name.lexeme;
+        final name = node.name.lexeme;
+        ReferenceTypeDeclaration? target;
+        if (library != null) {
+          target = project.referenceTypes.inLibrary(library, name, prefix: prefix).singleOrNull;
+        } else if (project.typeAliases.any((alias) => alias.name == name)) {
+          final local = declaration.visibleTypeReferenceDeclarations(project, importPrefix: prefix, name: name).singleOrNull;
+          if (local is TypeAlias) {
+            target = ReferenceTypeDeclaration(declaration: local);
+          }
+        }
 
         if (target != null && !TypeRelations.acyclicAliasDefinition(target, project, visiting)) {
           return false;
@@ -297,6 +315,13 @@ abstract final class TypeRelations {
     }
   }
 
+  // A bare alias can leave a position open on either side of a function
+  // parameter comparison. A nullable marker still needs the subject type.
+  static bool _isWildcard(TypeUse type, Set<TypeParameter> unconstrainedArguments) =>
+      type.parameter != null &&
+      unconstrainedArguments.contains(type.parameter) &&
+      (type.nullabilityConstraint == null || type.nullabilityConstraint == TypeQueryNullability.any);
+
   static bool _exactRelationshipType(
     TypeUse actual,
     TypeUse expected,
@@ -304,6 +329,9 @@ abstract final class TypeRelations {
     bool wildcardOuterArguments = false,
     Set<TypeParameter> unconstrainedArguments = const {},
   }) {
+    if (_isWildcard(actual, unconstrainedArguments) || _isWildcard(expected, unconstrainedArguments)) {
+      return true;
+    }
     final left = TypeRelations.resolveRelationshipType(actual, project);
     if (left == null) {
       return false;
@@ -339,11 +367,11 @@ abstract final class TypeRelations {
     }
 
     if (unconstrainedArguments.contains(TypeRelations._parameter(right, project))) {
-      return TypeRelations.hasResolvedNames(actual, project);
+      return _hasResolvedOuterType(actual, project);
     }
 
     if (unconstrainedArguments.contains(TypeRelations._parameter(left, project))) {
-      return TypeRelations.hasResolvedNames(expected, project);
+      return _hasResolvedOuterType(expected, project);
     }
 
     if (left.isStructural || right.isStructural) {
@@ -382,7 +410,7 @@ abstract final class TypeRelations {
     }
 
     if (wildcardOuterArguments && right.arguments.isEmpty) {
-      return left.arguments.every((argument) => TypeRelations._isResolvedType(argument, project));
+      return true;
     }
     // Omitted nested arguments are not wildcards or default instantiations.
     final arguments = left.arguments.isEmpty && reference != null && unconstrainedArguments.isNotEmpty
@@ -429,13 +457,16 @@ abstract final class TypeRelations {
           signature.binders.every((binder) => binder.bound == null || resolved(binder.bound!, scope));
     }
 
-    if (expanded.name == 'dynamic' ||
-        expanded.name == 'void' ||
-        TypeRelations._parameter(expanded, project) != null ||
-        use.reference == null && TypeRelations.isNever(expanded, project)) {
-      return expanded.arguments.isEmpty;
-    }
-    return use.reference != null && expanded.arguments.every(resolved);
+    return _hasResolvedOuterType(use, project) && expanded.arguments.every(resolved);
+  }
+
+  // Parent substitution carries arguments in their original scope. Only
+  // resolve them when a comparison reaches that position in the target.
+  static bool _hasResolvedOuterType(ResolvedTypeUse use, HeimdallProject project) {
+    final type = use.type;
+    return use.reference != null ||
+        type.isStructural ||
+        type.arguments.isEmpty && (type.name == 'dynamic' || type.name == 'void' || _parameter(type, project) != null || isNever(type, project));
   }
 
   static bool _queryNullabilityMatches(ResolvedTypeUse subject, TypeUse query, HeimdallProject project) => switch (query.nullabilityConstraint) {
@@ -444,7 +475,7 @@ abstract final class TypeRelations {
     TypeQueryNullability.nonNullable => !TypeRelations.acceptsNull(subject.type, project, {}, lookup: (reference: subject.reference)),
   };
 
-  static List<ReferenceTypeDeclaration> _candidates(TypeUse type, HeimdallProject project) {
+  static List<ReferenceTypeDeclaration> _candidates(TypeUse type, HeimdallProject project, {bool aliasesOnly = false}) {
     if (type.isStructural || type.name == 'dynamic' || type.name == 'void' || TypeRelations._parameter(type, project) != null) {
       return const [];
     }
@@ -452,18 +483,21 @@ abstract final class TypeRelations {
     final dot = type.name.indexOf('.');
     final prefix = dot < 0 ? null : type.name.substring(0, dot);
     final name = dot < 0 ? type.name : type.name.substring(dot + 1);
-    return type.library == null
-        ? project.referenceTypes.visible(type.source, name, prefix: prefix)
-        : project.referenceTypes.inLibrary(type.library!, name, prefix: prefix);
+    final library = type.library;
+    if (library == null) {
+      return project.referenceTypes.visible(type.source, name, prefix: prefix, aliasesOnly: aliasesOnly);
+    }
+    final candidates = project.referenceTypes.inLibrary(library, name, prefix: prefix);
+    return aliasesOnly && candidates.singleOrNull?.declaration is! TypeAlias ? const [] : candidates;
   }
 
-  static ReferenceTypeDeclaration? reference(TypeUse type, HeimdallProject project) {
-    final candidates = TypeRelations._candidates(type, project);
+  static ReferenceTypeDeclaration? reference(TypeUse type, HeimdallProject project, {bool aliasesOnly = false}) {
+    final candidates = TypeRelations._candidates(type, project, aliasesOnly: aliasesOnly);
     return candidates.length == 1 ? candidates.single : null;
   }
 
   static TypeParameter? _parameter(TypeUse type, HeimdallProject project) {
-    final lexical = type.parameter ?? (type.annotation is NamedType ? (type.annotation! as NamedType).lexicalTypeParameter : null);
+    final lexical = type.lexicalParameter;
     if (lexical != null) {
       return lexical;
     }
@@ -640,16 +674,21 @@ abstract final class TypeRelations {
     HeimdallProject project,
     AssignabilityPath visiting, {
     bool allowDynamicDowncast = true,
-    ({ReferenceTypeDeclaration? reference})? expectedLookup,
+    ResolvedTypeUse? resolvedExpected,
     bool matchInherited = false,
     String? fromPackage,
     int? remainingParents,
     HierarchyTraversal? traversal,
   }) {
+    if (_isWildcard(actualType, visiting.unconstrainedArguments) || _isWildcard(expectedType, visiting.unconstrainedArguments)) {
+      return true;
+    }
+    final expandedExpected = resolvedExpected ?? TypeRelations.resolveRelationshipType(expectedType, project);
+    if (expandedExpected == null || !matchInherited && fromPackage != null && expandedExpected.reference?.model?.unit.package.name != fromPackage) {
+      return false;
+    }
     final expandedActual = TypeRelations.resolveRelationshipType(actualType, project);
-    final expandedExpected = TypeRelations.resolveRelationshipType(expectedType, project, initialLookup: expectedLookup);
-
-    if (expandedActual == null || expandedExpected == null) {
+    if (expandedActual == null) {
       return false;
     }
     var actual = expandedActual.type;
@@ -673,14 +712,9 @@ abstract final class TypeRelations {
     }
 
     final reference = expandedActual.reference;
-    // A visible target binds once. An unbound public name can still match a
-    // later ancestor, so a package mismatch must not prune that traversal.
-    if (!matchInherited && fromPackage != null && expandedExpected.reference?.model?.unit.package.name != fromPackage) {
-      return false;
-    }
     final target = matchInherited ? TypeRelations.inheritedTarget(reference, expected, fromPackage: fromPackage) : expandedExpected;
     if (visiting.requireResolvedNames &&
-        (!TypeRelations.hasResolvedNames(expandedActual, project) || target != null && !TypeRelations.hasResolvedNames(target, project))) {
+        (!_hasResolvedOuterType(expandedActual, project) || target != null && !_hasResolvedOuterType(target, project))) {
       return false;
     }
 
@@ -702,9 +736,10 @@ abstract final class TypeRelations {
       final actualSdkName = TypeRelations._sdkName(actual, reference, project);
       final expectedSdkName = TypeRelations._sdkName(expected, expectedReference, project);
 
-      // Downcasts and bottom types cannot establish the identity of a name
-      // that has not been reached through a permitted declaration.
-      if (target == null && (actual.name == 'dynamic' || bottom || actualSdkName == 'Null')) {
+      // These shortcuts can succeed without comparing explicit target
+      // arguments, so verify the complete target before taking them.
+      if ((actual.name == 'dynamic' || bottom || actualSdkName == 'Null') &&
+          (target == null || visiting.requireResolvedNames && !hasResolvedNames(target, project))) {
         return false;
       }
 
@@ -857,7 +892,7 @@ abstract final class TypeRelations {
             expected,
             project,
             visiting,
-            expectedLookup: (reference: expectedReference),
+            resolvedExpected: (type: expected, reference: expectedReference),
             matchInherited: matchInherited,
             fromPackage: fromPackage,
             remainingParents: remainingParents == null ? null : remainingParents - 1,
@@ -883,14 +918,19 @@ abstract final class TypeRelations {
           return implicitEnum;
         }
         final bindings = TypeRelations.bindings(actual, reference);
-        for (final parent in TypeRelations.parentTypes(reference, project)) {
+        // A nominal target without arguments only needs the declared edges.
+        for (final parent in TypeRelations.parentTypes(
+          reference,
+          project,
+          inferMixinArguments: needsMixinArguments(expected, visiting.unconstrainedArguments),
+        )) {
           if (TypeRelations.assignable(
             parent.substitute(substitutions: bindings),
             expected,
             project,
             visiting,
             traversal: search,
-            expectedLookup: (reference: expectedReference),
+            resolvedExpected: (type: expected, reference: expectedReference),
             matchInherited: matchInherited,
             fromPackage: fromPackage,
             remainingParents: remainingParents == null ? null : remainingParents - 1,

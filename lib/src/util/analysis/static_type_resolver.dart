@@ -1,8 +1,11 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/analysis/function_type_syntax.dart';
 import 'package:heimdall_test/src/util/analysis/static_type_evaluation.dart';
+import 'package:heimdall_test/src/util/analysis/type_relations.dart';
+import 'package:heimdall_test/src/util/extension/type_use_extension.dart';
 import 'package:heimdall_test/src/util/type_assignability.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
+import 'package:meta/meta.dart';
 
 /// Creates an independent evaluation for each static type query.
 final class StaticTypeResolver {
@@ -19,7 +22,15 @@ final class StaticTypeResolver {
   bool? fieldIsNullable(HeimdallMember member) => StaticTypeEvaluation(project, subject: member.owner).fieldIsNullable(member);
 
   /// Computes annotation with execution state confined to this operation.
-  TypeUse? annotation(Annotation annotation, CompilationUnitMember source) => StaticTypeEvaluation(project).annotation(annotation, source);
+  TypeUse? annotation(Annotation annotation, CompilationUnitMember source) =>
+      StaticTypeEvaluation(project).annotation(annotation, source)?.expandedIn(project);
+
+  /// Keeps the defining declaration for package and hierarchy checks.
+  @internal
+  ResolvedTypeUse? resolvedAnnotation(Annotation annotation, CompilationUnitMember source) {
+    final type = StaticTypeEvaluation(project).annotation(annotation, source);
+    return type == null ? null : TypeRelations.resolveRelationshipType(type, project);
+  }
 
   /// Formats a type name for the textual DSL without allocating an evaluation.
   String? name(TypeUse? type, {String? fromPackage}) {

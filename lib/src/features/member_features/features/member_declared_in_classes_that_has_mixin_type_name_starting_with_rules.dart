@@ -9,7 +9,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithPredicateRules on Memb
   /// Selects members declared in classes that mixin type name starting with [prefix].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return areDeclaredInClassesThat(classMixesInTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -18,7 +18,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithPredicateRules on Memb
   /// Selects members that do not satisfy `areDeclaredInClassesThatApplyMixinTypeNameStartingWith`.
   MemberPredicateBuilder areNotDeclaredInClassesThatApplyMixinTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberDoesNotBeDeclaredInClassesThatHaveMixinTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -27,7 +27,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithPredicateRules on Memb
   /// Selects members declared in classes that mixin type name starting with any value in [prefixes].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -42,7 +42,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithPredicateRules on Memb
   /// Selects members declared in classes that mixin type name starting with every value in [prefixes].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -57,7 +57,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithPredicateRules on Memb
   /// Selects members declared in classes that mixin type name starting with none of [prefixes].
   MemberPredicateBuilder areDeclaredInClassesThatApplyMixinTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -77,7 +77,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
   /// Requires members to be declared in classes that mixin type name starting with [prefix].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return beDeclaredInClassesThat(classMixesInTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -86,7 +86,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
   /// Requires members not to satisfy `beDeclaredInClassesThatApplyMixinTypeNameStartingWith`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatApplyMixinTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return notBeDeclaredInClassesThat(classMixesInTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -95,7 +95,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
   /// Requires members to be declared in classes that mixin type name starting with any value in [prefixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -116,7 +116,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
   /// Requires members to be declared in classes that mixin type name starting with every value in [prefixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -137,7 +137,7 @@ extension MemberDeclaredInClassesThatHaveMixinStartingWithShouldRules on MemberS
   /// Requires members to be declared in classes that mixin type name starting with none of [prefixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatApplyMixinTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');

@@ -1,8 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/analysis/type_name_query.dart';
-import 'package:heimdall_test/src/util/analysis/type_relations.dart';
 import 'package:heimdall_test/src/util/extension/expression_extension.dart';
-import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
 
 /// Call queries for [AstNode] nodes.
@@ -14,7 +12,7 @@ extension AstNodeCallsExtension on AstNode {
     HeimdallProject project,
     HeimdallDeclaration owner, {
     Set<String>? found,
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final node = this;
@@ -44,38 +42,25 @@ extension AstNodeCallsExtension on AstNode {
     if (reference == null) {
       return null;
     }
-    final written = reference == targetType || reference.endsWith('.$targetType');
     if (resolution == TypeResolution.textual) {
-      return written ? name : null;
+      return reference == targetType || reference.endsWith('.$targetType') ? name : null;
     }
-    if (resolution == null && !written || node.hasValueReceiver(reference, project, owner: owner)) {
+    final query = TypeNameQuery(project, resolution, fromPackage, includeTypeArguments: false);
+    if (node.hasValueReceiver(reference, project, owner: owner)) {
       return null;
     }
 
-    final HeimdallDeclaration? type;
-    if (resolution != null) {
-      final receiver = TypeUse(name: reference, source: owner.node);
-      final resolved = TypeRelations.resolveRelationshipType(receiver, project);
-      type = resolved?.reference?.model;
-      final query = TypeNameQuery(project, resolution, fromPackage, includeTypeArguments: false);
-      if (type == null || !query.names(receiver, resolved: resolved).contains(targetType)) {
-        return null;
-      }
-    } else {
-      final result = owner.node.resolveCallType(project, reference);
-      type = result.model;
-      if (result.ambiguous || fromPackage != null && type?.unit.package.name != fromPackage) {
-        return null;
-      }
-      if (type == null) {
-        return reference == targetType ? name : null;
-      }
-    }
+    bool declaresMethod(HeimdallDeclaration type) =>
+        type.methods.any((method) => method.name.lexeme == name && method.isStatic && !method.isGetter && !method.isSetter) &&
+        !type.writtenConstructorNames.contains(name);
 
-    if (!type.methods.any((method) => method.name.lexeme == name && method.isStatic && !method.isGetter && !method.isSetter)) {
+    final receiver = TypeUse(name: reference, source: owner.node);
+    final resolved = query.resolve(receiver, (value) => value == targetType);
+    final type = resolved?.reference?.model;
+    if (type == null || !declaresMethod(type)) {
       return null;
     }
-    return type.writtenConstructorNames.contains(name) ? null : name;
+    return query.names(receiver, resolved: resolved).contains(targetType) ? name : null;
   }
 
   /// Returns the source offset of the static method name in this node.

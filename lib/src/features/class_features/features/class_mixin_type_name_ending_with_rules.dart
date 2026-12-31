@@ -7,12 +7,12 @@ import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.d
 /// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassMixinTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that mix in a type whose name ends with [suffix].
-  ClassPredicateBuilder applyMixinTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.hierarchy, String? fromPackage}) {
+  ClassPredicateBuilder applyMixinTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(classMixesInTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects classes that do not mix in a type whose name ends with [suffix].
-  ClassPredicateBuilder notApplyMixinTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.hierarchy, String? fromPackage}) {
+  ClassPredicateBuilder notApplyMixinTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(
       negativeTypePredicate(
         relationshipDescription('not apply a mixin with type name ending with $suffix', resolution, fromPackage),
@@ -24,7 +24,7 @@ extension ClassMixinTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that mix in a type name ending with at least one suffix in [suffixes].
   ClassPredicateBuilder applyMixinTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -39,7 +39,7 @@ extension ClassMixinTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that mix in type names ending with every suffix in [suffixes].
   ClassPredicateBuilder applyMixinTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -54,7 +54,7 @@ extension ClassMixinTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that mix in no type name ending with [suffixes].
   ClassPredicateBuilder applyMixinTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -74,7 +74,7 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in a type whose name ends with [suffix].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameEndingWith(
     String suffix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_classShouldMixinTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage));
@@ -83,7 +83,7 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to not mix in a type whose name ends with [suffix].
   HeimdallRule<HeimdallDeclaration> notApplyMixinTypeNameEndingWith(
     String suffix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_classShouldMixinTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage, negated: true));
@@ -92,7 +92,7 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in a type name ending with at least one suffix in [suffixes].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -107,7 +107,7 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in type names ending with every suffix in [suffixes].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -122,7 +122,7 @@ extension ClassMixinTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in no type name ending with [suffixes].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');

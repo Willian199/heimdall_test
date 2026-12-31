@@ -13,17 +13,29 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberCallConstructorTypeNameStartingWithPredicateRules on MemberPredicateBuilder {
   /// Selects members that call constructor type name starting with [prefix].
-  MemberPredicateBuilder callConstructorTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callConstructorTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_callConstructorTypeNameStartingWithPredicate(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `callConstructorTypeNameStartingWith`.
-  MemberPredicateBuilder notCallConstructorTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder notCallConstructorTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_memberDoesNotCallConstructorTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that call constructor type name starting with every value in [prefixes].
-  MemberPredicateBuilder callConstructorTypeNameStartingWithAllOf(Iterable<String> prefixes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callConstructorTypeNameStartingWithAllOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -34,7 +46,11 @@ extension MemberCallConstructorTypeNameStartingWithPredicateRules on MemberPredi
   }
 
   /// Selects members that call constructor type name starting with at least one value in [prefixes].
-  MemberPredicateBuilder callConstructorTypeNameStartingWithAnyOf(Iterable<String> prefixes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callConstructorTypeNameStartingWithAnyOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -45,7 +61,11 @@ extension MemberCallConstructorTypeNameStartingWithPredicateRules on MemberPredi
   }
 
   /// Selects members that call constructor type name starting with none of [prefixes].
-  MemberPredicateBuilder callConstructorTypeNameStartingWithNoneOf(Iterable<String> prefixes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callConstructorTypeNameStartingWithNoneOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -63,19 +83,27 @@ extension MemberCallConstructorTypeNameStartingWithPredicateRules on MemberPredi
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberCallConstructorTypeNameStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to call constructor type name starting with [prefix].
-  HeimdallRule<HeimdallMember> callConstructorTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> callConstructorTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_callConstructorTypeNameStartingWithCondition(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members not to satisfy `callConstructorTypeNameStartingWith`.
-  HeimdallRule<HeimdallMember> notCallConstructorTypeNameStartingWith(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> notCallConstructorTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_memberShouldNotCallConstructorTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members to call constructor type name starting with every value in [prefixes].
   HeimdallRule<HeimdallMember> callConstructorTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -90,7 +118,7 @@ extension MemberCallConstructorTypeNameStartingWithShouldRules on MemberShouldBu
   /// Requires members to call constructor type name starting with at least one value in [prefixes].
   HeimdallRule<HeimdallMember> callConstructorTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -105,7 +133,7 @@ extension MemberCallConstructorTypeNameStartingWithShouldRules on MemberShouldBu
   /// Requires members to call constructor type name starting with none of [prefixes].
   HeimdallRule<HeimdallMember> callConstructorTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -121,20 +149,30 @@ extension MemberCallConstructorTypeNameStartingWithShouldRules on MemberShouldBu
   }
 }
 
-HeimdallCondition<HeimdallMember> _callConstructorTypeNameStartingWithCondition(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+HeimdallCondition<HeimdallMember> _callConstructorTypeNameStartingWithCondition(
+  String prefix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return memberCondition(
     'call constructor type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => _memberCallsConstructorTypeName(item, prefix, project, resolution: resolution, fromPackage: fromPackage),
   );
 }
 
-bool _memberCallsConstructorTypeName(HeimdallMember item, String prefix, HeimdallProject project, {TypeResolution? resolution, String? fromPackage}) {
+bool _memberCallsConstructorTypeName(
+  HeimdallMember item,
+  String prefix,
+  HeimdallProject project, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return item.constructorCallWhere(project, (typeName) => typeName.startsWith(prefix), resolution: resolution, fromPackage: fromPackage) != null;
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldNotCallConstructorTypeNameStartingWith(
   String prefix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return prohibitedMemberCondition(
@@ -143,7 +181,11 @@ HeimdallCondition<HeimdallMember> _memberShouldNotCallConstructorTypeNameStartin
   );
 }
 
-HeimdallPredicate<HeimdallMember> _callConstructorTypeNameStartingWithPredicate(String prefix, {TypeResolution? resolution, String? fromPackage}) {
+HeimdallPredicate<HeimdallMember> _callConstructorTypeNameStartingWithPredicate(
+  String prefix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
     'call constructor type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => _memberCallsConstructorTypeName(item, prefix, project, resolution: resolution, fromPackage: fromPackage),
@@ -152,7 +194,7 @@ HeimdallPredicate<HeimdallMember> _callConstructorTypeNameStartingWithPredicate(
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotCallConstructorTypeNameStartingWith(
   String prefix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(

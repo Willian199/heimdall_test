@@ -2,9 +2,7 @@ import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/analysis/expression_filter.dart';
 import 'package:heimdall_test/src/util/extension/calls/heimdall_declaration_extension.dart';
 import 'package:heimdall_test/src/util/extension/expression_extension.dart';
-import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/string_extension.dart';
-import 'package:heimdall_test/src/util/extension/type_argument_list_extension.dart';
 
 /// Internal syntax matcher shared by file and member DSL features.
 typedef SyntaxMatch = bool Function(Expression expression, HeimdallProject project);
@@ -38,7 +36,7 @@ abstract final class ExecutableSyntaxProcessor {
   static SyntaxMatch invocationMatcher(
     String name, {
     required bool constructor,
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
     String? receiver,
     String constructorName = '',
@@ -52,9 +50,6 @@ abstract final class ExecutableSyntaxProcessor {
 
     final named = namedArguments.map((name, source) => MapEntry(name, ExpressionFilter(source)));
     final positional = positionalArguments?.map(ExpressionFilter.new).toList();
-    final genericStart = name.indexOf('<');
-    final head = (genericStart < 0 ? name : name.substring(0, genericStart)).trim();
-    final constructorTypeName = constructor && (head.endsWith('!') || head.endsWith('?')) ? head.substring(0, head.length - 1).trimRight() : head;
 
     bool matchesArguments(ArgumentList arguments) {
       if (named.isEmpty && positional == null) {
@@ -92,73 +87,25 @@ abstract final class ExecutableSyntaxProcessor {
 
     return (expression, project) {
       if (constructor) {
-        // Stored constructors may be invoked under unrelated local names.
-        final storedOnly =
-            resolution == null && expression is MethodInvocation && expression.target == null && expression.methodName.name != constructorTypeName;
-        if (resolution != null || storedOnly) {
-          final arguments = switch (expression) {
-            InstanceCreationExpression(:final argumentList) || MethodInvocation(:final argumentList) => argumentList,
-            _ => null,
-          };
-          if (arguments == null || !matchesArguments(arguments)) {
-            return false;
-          }
-          final source = expression.thisOrAncestorMatching((node) => node is CompilationUnitMember && node.parent is CompilationUnit);
-          return source is CompilationUnitMember &&
-              project
-                  .declarationOf(source)
-                  .matchesConstructorCall(
-                    expression,
-                    project,
-                    (value) => value.matchesTypeName(name),
-                    resolution: resolution ?? TypeResolution.direct,
-                    storedOnly: storedOnly,
-                    fromPackage: fromPackage,
-                    constructorName: constructorName,
-                  );
+        final arguments = switch (expression) {
+          InstanceCreationExpression(:final argumentList) || MethodInvocation(:final argumentList) => argumentList,
+          _ => null,
+        };
+        if (arguments == null || !matchesArguments(arguments)) {
+          return false;
         }
-        if (expression is InstanceCreationExpression) {
-          final call = expression.constructorName;
-          final type = call.type;
-          final prefix = type.importPrefix?.name.lexeme;
-          final typeArguments = type.typeArguments.signatureTypeArguments;
-
-          if (typeArguments == null) {
-            return false;
-          }
-
-          final unqualified = '${type.name.lexeme}$typeArguments';
-          final typeName = prefix == null ? unqualified : '$prefix.$unqualified';
-          final actualName = call.name?.name ?? '';
-          final matches = (typeName.matchesTypeName(name) || unqualified.matchesTypeName(name)) && actualName == constructorName;
-          // The parser can represent `new Type.named()` as a prefixed type.
-          final splitNamed =
-              actualName.isEmpty &&
-              prefix == constructorTypeName &&
-              type.name.lexeme == constructorName &&
-              '$prefix$typeArguments'.matchesTypeName(name);
-
-          if (!(matches || splitNamed) || !matchesArguments(expression.argumentList)) {
-            return false;
-          }
-          if (fromPackage == null) {
-            return true;
-          }
-          final owner = expression.thisOrAncestorOfType<CompilationUnitMember>();
-          final reference = splitNamed ? constructorTypeName : typeName;
-          return owner?.resolveCallType(project, reference).model?.unit.package.name == fromPackage;
-        }
-
-        return expression is MethodInvocation &&
-            ExecutableSyntaxProcessor._matchesConstructorReference(
-              expression,
-              constructorTypeName,
-              constructorName,
-              project,
-              fromPackage: fromPackage,
-              expectedType: name,
-              matchesArguments: matchesArguments,
-            );
+        final source = expression.thisOrAncestorMatching((node) => node is CompilationUnitMember && node.parent is CompilationUnit);
+        return source is CompilationUnitMember &&
+            project
+                .declarationOf(source)
+                .matchesConstructorCall(
+                  expression,
+                  project,
+                  (value) => value.matchesTypeName(name),
+                  resolution: resolution,
+                  fromPackage: fromPackage,
+                  constructorName: constructorName,
+                );
       }
 
       if (expression is! MethodInvocation || expression.methodName.name != name) {
@@ -176,98 +123,5 @@ abstract final class ExecutableSyntaxProcessor {
 
       return matchesArguments(expression.argumentList);
     };
-  }
-
-  static bool _matchesConstructorReference(
-    MethodInvocation invocation,
-    String typeName,
-    String constructorName,
-    HeimdallProject project, {
-    required String? fromPackage,
-    required String expectedType,
-    required bool Function(ArgumentList) matchesArguments,
-  }) {
-    if (invocation.isCascaded) {
-      return false;
-    }
-
-    final target = invocation.target?.toSource();
-    final reference = target == null ? invocation.methodName.name : '$target.${invocation.methodName.name}';
-    final expected = constructorName.isEmpty ? typeName : '$typeName.$constructorName';
-    String effectiveType;
-
-    if (reference == expected) {
-      if (typeName.contains('.')) {
-        if (!ExecutableSyntaxProcessor._hasImportPrefix(invocation, typeName.substring(0, typeName.lastIndexOf('.')))) {
-          return false;
-        }
-      }
-
-      effectiveType = typeName;
-    } else {
-      if (!reference.endsWith('.$expected')) {
-        return false;
-      }
-
-      final prefix = reference.substring(0, reference.length - expected.length - 1);
-
-      if (!ExecutableSyntaxProcessor._hasImportPrefix(invocation, prefix)) {
-        return false;
-      }
-
-      effectiveType = '$prefix.$typeName';
-    }
-
-    final typeArguments = invocation.typeArguments.signatureTypeArguments;
-
-    if (typeArguments == null) {
-      return false;
-    }
-
-    if (!'$effectiveType$typeArguments'.matchesTypeName(expectedType) && !'$typeName$typeArguments'.matchesTypeName(expectedType)) {
-      return false;
-    }
-
-    if (!matchesArguments(invocation.argumentList) || invocation.hasValueReceiver(effectiveType, project)) {
-      return false;
-    }
-
-    final node = invocation.thisOrAncestorMatching((ancestor) => ancestor is CompilationUnitMember && ancestor.parent is CompilationUnit);
-
-    if (node is! CompilationUnitMember) {
-      return fromPackage == null;
-    }
-
-    final result = node.resolveCallType(project, effectiveType);
-    if (result.ambiguous) {
-      return false;
-    }
-    final declaration = result.model;
-
-    if (fromPackage != null && declaration?.unit.package.name != fromPackage) {
-      return false;
-    }
-    if (declaration == null) {
-      return true;
-    }
-    if (declaration.node is ClassTypeAlias) {
-      return project.declarationOf(node).invokedConstructorType(invocation, project) != null;
-    }
-
-    final names = declaration.writtenConstructorNames;
-    if (constructorName.isEmpty && declaration.node is ClassDeclaration && names.isEmpty) {
-      return true;
-    }
-    return names.contains(constructorName.isEmpty ? 'new' : constructorName);
-  }
-
-  static bool _hasImportPrefix(MethodInvocation invocation, String prefix) {
-    for (var node = invocation.parent; node != null; node = node.parent) {
-      if (node is CompilationUnit) {
-        return node.directives.whereType<ImportDirective>().any((directive) => directive.prefix?.name == prefix);
-      }
-    }
-
-    return false;
   }
 }

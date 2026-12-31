@@ -16,7 +16,7 @@ extension MemberHaveDeclaredTypeNamePredicateRules on MemberPredicateBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder haveDeclaredFieldTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(
@@ -34,7 +34,7 @@ extension MemberHaveDeclaredTypeNamePredicateRules on MemberPredicateBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder notHaveDeclaredFieldTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(
@@ -52,7 +52,7 @@ extension MemberHaveDeclaredTypeNamePredicateRules on MemberPredicateBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder haveDeclaredFieldTypeNameEqualToAnyOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -76,7 +76,7 @@ extension MemberHaveDeclaredTypeNamePredicateRules on MemberPredicateBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder haveDeclaredFieldTypeNameEqualToAllOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -100,7 +100,7 @@ extension MemberHaveDeclaredTypeNamePredicateRules on MemberPredicateBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder haveDeclaredFieldTypeNameEqualToNoneOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -128,7 +128,7 @@ extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(
@@ -146,7 +146,7 @@ extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeName(
     String typeName, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     return satisfy(
@@ -164,7 +164,7 @@ extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToAnyOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -188,7 +188,7 @@ extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToAllOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');
@@ -212,7 +212,7 @@ extension MemberHaveDeclaredTypeNameShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameEqualToNoneOf(
     Iterable<String> typeNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final valueList = typeNames.toNonEmptyList('typeNames');

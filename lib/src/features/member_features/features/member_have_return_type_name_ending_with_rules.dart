@@ -8,7 +8,7 @@ extension MemberHaveReturnTypeNameEndingWithPredicateRules on MemberPredicateBui
   /// Selects members whose method return type name matches [suffix].
   MemberPredicateBuilder haveReturnTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberReturnTypeName(suffix, resolution: resolution, fromPackage: fromPackage));
@@ -17,7 +17,7 @@ extension MemberHaveReturnTypeNameEndingWithPredicateRules on MemberPredicateBui
   /// Selects members that do not satisfy `haveReturnTypeNameEndingWith`.
   MemberPredicateBuilder notHaveReturnTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -28,7 +28,7 @@ extension MemberHaveReturnTypeNameEndingWithPredicateRules on MemberPredicateBui
   /// Selects members whose method return type name matches any value in [suffixes].
   MemberPredicateBuilder haveReturnTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -45,7 +45,7 @@ extension MemberHaveReturnTypeNameEndingWithPredicateRules on MemberPredicateBui
   /// Selects members whose method return type name matches every value in [suffixes].
   MemberPredicateBuilder haveReturnTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -62,7 +62,7 @@ extension MemberHaveReturnTypeNameEndingWithPredicateRules on MemberPredicateBui
   /// Selects members whose method return type name matches none of [suffixes].
   MemberPredicateBuilder haveReturnTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -83,7 +83,7 @@ extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching [suffix].
   HeimdallRule<HeimdallMember> haveReturnTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberShouldHaveReturnTypeName(suffix, resolution: resolution, fromPackage: fromPackage));
@@ -92,7 +92,7 @@ extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members not to satisfy `haveReturnTypeNameEndingWith`.
   HeimdallRule<HeimdallMember> notHaveReturnTypeNameEndingWith(
     String suffix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -103,7 +103,7 @@ extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching any value in [suffixes].
   HeimdallRule<HeimdallMember> haveReturnTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -120,7 +120,7 @@ extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching every value in [suffixes].
   HeimdallRule<HeimdallMember> haveReturnTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -137,7 +137,7 @@ extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
   /// Requires members to have a method return type name matching none of [suffixes].
   HeimdallRule<HeimdallMember> haveReturnTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = suffixes.toNonEmptyList('suffixes');
@@ -154,7 +154,7 @@ extension MemberHaveReturnTypeNameEndingWithShouldRules on MemberShouldBuilder {
 
 HeimdallPredicate<HeimdallMember> _memberReturnTypeName(
   String suffix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -171,7 +171,7 @@ HeimdallPredicate<HeimdallMember> _memberReturnTypeName(
 
 HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(
   String suffix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallCondition('have return type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
@@ -204,7 +204,7 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(
 
 HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameEndingWith(
   String suffix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return prohibitedMemberCondition(
@@ -221,7 +221,7 @@ HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameEndingWith(
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameEndingWith(
   String suffix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(

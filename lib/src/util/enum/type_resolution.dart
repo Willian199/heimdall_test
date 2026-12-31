@@ -1,5 +1,6 @@
-/// Controls how rules match types. Assignability defaults to [hierarchy].
-/// Name rules retain their existing spelling and inference behavior when omitted.
+/// Assignability rules default to [hierarchy], including name patterns.
+/// Other rules default to [textual] for prefixes, suffixes and regular
+/// expressions, and [direct] for exact names.
 /// For either resolved mode, `fromPackage` limits the matched declaration's
 /// origin without granting access to any additional sources.
 enum TypeResolution {

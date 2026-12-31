@@ -7,12 +7,12 @@ import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.d
 /// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassImplementTypeNameMatchingPredicateRules on ClassPredicateBuilder {
   /// Selects classes that implement a type whose name matches [pattern].
-  ClassPredicateBuilder implementTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.hierarchy, String? fromPackage}) {
+  ClassPredicateBuilder implementTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(classImplementsTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects classes that do not implement a type whose name matches [pattern].
-  ClassPredicateBuilder notImplementTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.hierarchy, String? fromPackage}) {
+  ClassPredicateBuilder notImplementTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(
       negativeTypePredicate(
         relationshipDescription('not implement type name matching ${pattern.displayPattern}', resolution, fromPackage),
@@ -24,7 +24,7 @@ extension ClassImplementTypeNameMatchingPredicateRules on ClassPredicateBuilder 
   /// Selects classes that implement a type name matching at least one regex in [patterns].
   ClassPredicateBuilder implementTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -43,7 +43,7 @@ extension ClassImplementTypeNameMatchingPredicateRules on ClassPredicateBuilder 
   /// Selects classes that implement types matching every regex in [patterns].
   ClassPredicateBuilder implementTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -62,7 +62,7 @@ extension ClassImplementTypeNameMatchingPredicateRules on ClassPredicateBuilder 
   /// Selects classes that implement no type name matching [patterns].
   ClassPredicateBuilder implementTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -86,7 +86,7 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement a type whose type matches [pattern].
   HeimdallRule<HeimdallDeclaration> implementTypeNameMatching(
     RegExp pattern, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_classShouldImplementTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
@@ -95,7 +95,7 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to not implement a type whose name matches [pattern].
   HeimdallRule<HeimdallDeclaration> notImplementTypeNameMatching(
     RegExp pattern, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_classShouldImplementTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage, negated: true));
@@ -104,7 +104,7 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement a type name matching at least one regex in [patterns].
   HeimdallRule<HeimdallDeclaration> implementTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -123,7 +123,7 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement types matching every regex in [patterns].
   HeimdallRule<HeimdallDeclaration> implementTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -142,7 +142,7 @@ extension ClassImplementTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement no type name matching [patterns].
   HeimdallRule<HeimdallDeclaration> implementTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');

@@ -8,7 +8,7 @@ extension MemberHaveReturnTypeNameStartingWithPredicateRules on MemberPredicateB
   /// Selects members whose method return type name matches [prefix].
   MemberPredicateBuilder haveReturnTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberReturnTypeName(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -17,7 +17,7 @@ extension MemberHaveReturnTypeNameStartingWithPredicateRules on MemberPredicateB
   /// Selects members that do not satisfy `haveReturnTypeNameStartingWith`.
   MemberPredicateBuilder notHaveReturnTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -28,7 +28,7 @@ extension MemberHaveReturnTypeNameStartingWithPredicateRules on MemberPredicateB
   /// Selects members whose method return type name matches any value in [prefixes].
   MemberPredicateBuilder haveReturnTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -45,7 +45,7 @@ extension MemberHaveReturnTypeNameStartingWithPredicateRules on MemberPredicateB
   /// Selects members whose method return type name matches every value in [prefixes].
   MemberPredicateBuilder haveReturnTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -62,7 +62,7 @@ extension MemberHaveReturnTypeNameStartingWithPredicateRules on MemberPredicateB
   /// Selects members whose method return type name matches none of [prefixes].
   MemberPredicateBuilder haveReturnTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -83,7 +83,7 @@ extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder
   /// Requires members to have a method return type name matching [prefix].
   HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberShouldHaveReturnTypeName(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -92,7 +92,7 @@ extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder
   /// Requires members not to satisfy `haveReturnTypeNameStartingWith`.
   HeimdallRule<HeimdallMember> notHaveReturnTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -103,7 +103,7 @@ extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder
   /// Requires members to have a method return type name matching any value in [prefixes].
   HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -120,7 +120,7 @@ extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder
   /// Requires members to have a method return type name matching every value in [prefixes].
   HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -137,7 +137,7 @@ extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder
   /// Requires members to have a method return type name matching none of [prefixes].
   HeimdallRule<HeimdallMember> haveReturnTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -154,7 +154,7 @@ extension MemberHaveReturnTypeNameStartingWithShouldRules on MemberShouldBuilder
 
 HeimdallPredicate<HeimdallMember> _memberReturnTypeName(
   String prefix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -171,7 +171,7 @@ HeimdallPredicate<HeimdallMember> _memberReturnTypeName(
 
 HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(
   String prefix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallCondition('have return type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
@@ -204,7 +204,7 @@ HeimdallCondition<HeimdallMember> _memberShouldHaveReturnTypeName(
 
 HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameStartingWith(
   String prefix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return prohibitedMemberCondition(
@@ -221,7 +221,7 @@ HeimdallCondition<HeimdallMember> _memberShouldNotHaveReturnTypeNameStartingWith
 
 HeimdallPredicate<HeimdallMember> _memberDoesNotHaveReturnTypeNameStartingWith(
   String prefix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   return HeimdallPredicate(

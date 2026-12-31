@@ -147,11 +147,11 @@ void main() {
   test('field, parameter and return name checks reject local homonyms', () {
     final fields = Heimdall.fields()
         .that()
-        .haveDeclaredFieldTypeNameEndingWith('Stamp', fromPackage: _external)
+        .haveDeclaredFieldTypeNameEndingWith('Stamp', resolution: TypeResolution.direct, fromPackage: _external)
         .should()
         .haveDeclaredFieldTypeNameEqualToAnyOf(['ref.Stamp', 'ExternalStamp'], fromPackage: _external)
         .and()
-        .notHaveDeclaredFieldTypeNameEndingWith('Stamp', fromPackage: _app)
+        .notHaveDeclaredFieldTypeNameEndingWith('Stamp', resolution: TypeResolution.direct, fromPackage: _app)
         .check(project);
     expect(fields.checkedCount, 2);
     fields.assertNoFindings();
@@ -161,7 +161,7 @@ void main() {
         .should()
         .haveReturnType('ref.Stamp', fromPackage: _external)
         .and()
-        .notHaveReturnTypeNameMatching(RegExp('Stamp'), fromPackage: _app)
+        .notHaveReturnTypeNameMatching(RegExp('Stamp'), resolution: TypeResolution.direct, fromPackage: _app)
         .check(project);
     expect(methods.checkedCount, 2);
     methods.assertNoFindings();
@@ -199,13 +199,13 @@ void main() {
         .should()
         .haveTypeName('Stamped', fromPackage: _app)
         .and()
-        .notBeAnnotatedWithTypeNameEndingWith('Stamp', fromPackage: _app)
+        .notBeAnnotatedWithTypeNameEndingWith('Stamp', resolution: TypeResolution.direct, fromPackage: _app)
         .and()
         .referenceType('ref.Stamp', fromPackage: _external)
         .and()
         .notReferenceType('ref.Stamp', fromPackage: _app)
         .and()
-        .dependOnClassesWithTypeNameMatching(RegExp(r'^Stamp$'), fromPackage: _external)
+        .dependOnClassesWithTypeNameMatching(RegExp(r'^Stamp$'), resolution: TypeResolution.direct, fromPackage: _external)
         .and()
         .notDependOnClassesWithTypeName('Stamp', fromPackage: _app)
         .check(project);
@@ -215,7 +215,7 @@ void main() {
         .should()
         .beAnnotatedWith('marker', fromPackage: _external)
         .and()
-        .notBeAnnotatedWithTypeNameMatching(RegExp('marker'), fromPackage: _app)
+        .notBeAnnotatedWithTypeNameMatching(RegExp('marker'), resolution: TypeResolution.direct, fromPackage: _app)
         .check(project)
         .assertNoFindings();
   });
@@ -232,14 +232,14 @@ void main() {
         .should()
         .callConstructor('Stamp', fromPackage: _external)
         .and()
-        .notCallConstructorTypeNameMatching(RegExp('Stamp'), fromPackage: _app)
+        .notCallConstructorTypeNameMatching(RegExp('Stamp'), resolution: TypeResolution.direct, fromPackage: _app)
         .and()
         .callConstructorWithArguments('Stamp', fromPackage: _external)
         .check(project)
         .assertNoFindings();
     method('namedStamp')
         .should()
-        .callConstructorTypeNameEndingWith('amp', fromPackage: _external)
+        .callConstructorTypeNameEndingWith('amp', resolution: TypeResolution.direct, fromPackage: _external)
         .and()
         .notCallConstructorWithArguments('Stamp', constructorName: 'named', fromPackage: _app)
         .check(project)

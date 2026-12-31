@@ -206,14 +206,17 @@ final class TypeAssignability {
     if (resolution == TypeResolution.textual) {
       return (actual) => WrittenType.matchesUse(actual, expected, fromPackage: fromPackage);
     }
-    final target = TypeRelations.relationshipTarget(expected, project, resolution: resolution);
+    final target = TypeRelations.relationshipTarget(expected, project, resolution: resolution, fromPackage: fromPackage);
+    if (target == null) {
+      return (_) => false;
+    }
     final directDepth = declaration ? 1 : 0;
     return (actual) => TypeRelations.assignable(
       actual,
-      target.type,
+      target.resolved.type,
       project,
       AssignabilityPath(requireResolvedNames: true, unconstrainedArguments: target.unconstrainedArguments),
-      expectedLookup: target.lookup,
+      resolvedExpected: target.resolved,
       matchInherited: target.matchInherited,
       remainingParents: resolution == TypeResolution.direct ? directDepth : null,
       fromPackage: fromPackage,
@@ -412,16 +415,20 @@ final class TypeAssignability {
     if (resolution == TypeResolution.textual) {
       return _anyWrittenParent(model, relationship, fromPackage, WrittenType(expected).matchesAnnotation);
     }
+    final origin = ReferenceTypeDeclaration(declaration: source, model: model);
+    if (TypeRelations.writtenParents(origin, relationship: relationship, includeConstraints: false).isEmpty) {
+      return false;
+    }
     final target = TypeRelations.relationshipTarget(
       TypeUse.query(text: expected, source: source),
       project,
       resolution: resolution,
+      fromPackage: fromPackage,
     );
-    final resolvedTarget = TypeRelations.resolveRelationshipType(target.type, project, initialLookup: target.lookup);
-
-    if (resolvedTarget == null) {
+    if (target == null) {
       return false;
     }
+    final resolvedTarget = target.resolved;
 
     return _anyParent(
       model,
@@ -429,6 +436,7 @@ final class TypeAssignability {
       relationship: relationship,
       resolution: resolution,
       fromPackage: fromPackage,
+      inferMixinArguments: TypeRelations.needsMixinArguments(resolvedTarget.type, target.unconstrainedArguments),
       matches: (_, resolved) {
         final expectedType = target.matchInherited ? TypeRelations.inheritedTarget(resolved.reference, resolvedTarget.type) : resolvedTarget;
         return expectedType != null &&
@@ -465,6 +473,7 @@ final class TypeAssignability {
     required TypeResolution resolution,
     required String? fromPackage,
     required bool Function(TypeUse written, ResolvedTypeUse resolved) matches,
+    bool inferMixinArguments = true,
   }) {
     final origin = ReferenceTypeDeclaration(declaration: model.node, model: model);
     final visiting = <ReferenceTypeDeclaration>{origin};
@@ -499,12 +508,13 @@ final class TypeAssignability {
           reference,
           project,
           includeConstraints: relationship == null,
+          inferMixinArguments: inferMixinArguments,
         ).any((parent) => visit(parent.substitute(substitutions: bindings)));
       } finally {
         visiting.remove(reference);
       }
     }
 
-    return TypeRelations.parentTypes(origin, project, relationship: relationship).any(visit);
+    return TypeRelations.parentTypes(origin, project, relationship: relationship, inferMixinArguments: inferMixinArguments).any(visit);
   }
 }

@@ -7,12 +7,12 @@ import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.d
 /// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassImplementTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that implement a type whose name ends with [suffix].
-  ClassPredicateBuilder implementTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.hierarchy, String? fromPackage}) {
+  ClassPredicateBuilder implementTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(classImplementsTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects classes that do not implement a type whose name ends with [suffix].
-  ClassPredicateBuilder notImplementTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.hierarchy, String? fromPackage}) {
+  ClassPredicateBuilder notImplementTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(
       negativeTypePredicate(
         relationshipDescription('not implement type name ending with $suffix', resolution, fromPackage),
@@ -24,7 +24,7 @@ extension ClassImplementTypeNameEndingWithPredicateRules on ClassPredicateBuilde
   /// Selects classes that implement a type name ending with at least one suffix in [suffixes].
   ClassPredicateBuilder implementTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -39,7 +39,7 @@ extension ClassImplementTypeNameEndingWithPredicateRules on ClassPredicateBuilde
   /// Selects classes that implement type names ending with every suffix in [suffixes].
   ClassPredicateBuilder implementTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -54,7 +54,7 @@ extension ClassImplementTypeNameEndingWithPredicateRules on ClassPredicateBuilde
   /// Selects classes that implement no type name ending with [suffixes].
   ClassPredicateBuilder implementTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -74,7 +74,7 @@ extension ClassImplementTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement a type whose name ends with [suffix].
   HeimdallRule<HeimdallDeclaration> implementTypeNameEndingWith(
     String suffix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_classShouldImplementTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage));
@@ -83,7 +83,7 @@ extension ClassImplementTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to not implement a type whose name ends with [suffix].
   HeimdallRule<HeimdallDeclaration> notImplementTypeNameEndingWith(
     String suffix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_classShouldImplementTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage, negated: true));
@@ -92,7 +92,7 @@ extension ClassImplementTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement a type name ending with at least one suffix in [suffixes].
   HeimdallRule<HeimdallDeclaration> implementTypeNameEndingWithAnyOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -107,7 +107,7 @@ extension ClassImplementTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement type names ending with every suffix in [suffixes].
   HeimdallRule<HeimdallDeclaration> implementTypeNameEndingWithAllOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
@@ -122,7 +122,7 @@ extension ClassImplementTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to implement no type name ending with [suffixes].
   HeimdallRule<HeimdallDeclaration> implementTypeNameEndingWithNoneOf(
     Iterable<String> suffixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');

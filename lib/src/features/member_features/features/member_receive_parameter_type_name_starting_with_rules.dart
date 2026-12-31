@@ -15,7 +15,7 @@ extension MemberReceiveParameterTypeNameStartingWithPredicateRules on MemberPred
   /// Selects executable members that receive a parameter type name starting with [prefix].
   MemberPredicateBuilder receiveParameterTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -26,7 +26,7 @@ extension MemberReceiveParameterTypeNameStartingWithPredicateRules on MemberPred
   /// Selects members that do not satisfy `receiveParameterTypeNameStartingWith`.
   MemberPredicateBuilder notReceiveParameterTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -39,7 +39,7 @@ extension MemberReceiveParameterTypeNameStartingWithPredicateRules on MemberPred
   /// Selects executable members that receive a parameter type name starting with any value in [prefixes].
   MemberPredicateBuilder receiveParameterTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -56,7 +56,7 @@ extension MemberReceiveParameterTypeNameStartingWithPredicateRules on MemberPred
   /// Selects executable members that receive parameter type names starting with every value in [prefixes].
   MemberPredicateBuilder receiveParameterTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -73,7 +73,7 @@ extension MemberReceiveParameterTypeNameStartingWithPredicateRules on MemberPred
   /// Selects executable members that receive no parameter type name starting with values in [prefixes].
   MemberPredicateBuilder receiveParameterTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -94,7 +94,7 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
   /// Requires executable members to receive a parameter type name starting with [prefix].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -109,7 +109,7 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
   /// Requires members not to satisfy `receiveParameterTypeNameStartingWith`.
   HeimdallRule<HeimdallMember> notReceiveParameterTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -125,7 +125,7 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
   /// Requires executable members to receive a parameter type name starting with any value in [prefixes].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -146,7 +146,7 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
   /// Requires executable members to receive parameter type names starting with every value in [prefixes].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -167,7 +167,7 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
   /// Requires executable members to receive no parameter type name starting with values in [prefixes].
   HeimdallRule<HeimdallMember> receiveParameterTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -188,7 +188,7 @@ extension MemberReceiveParameterTypeNameStartingWithShouldRules on MemberShouldB
 
 HeimdallPredicate<HeimdallMember> _memberParameterTypeNameStartsWith(
   String prefix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
 }) {
   final expected = prefix;
@@ -206,7 +206,7 @@ HeimdallPredicate<HeimdallMember> _memberParameterTypeNameStartsWith(
 
 HeimdallCondition<HeimdallMember> _memberShouldReceiveParameterTypeNameStartingWith(
   String prefix, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.textual,
   String? fromPackage,
   bool prohibited = false,
 }) => memberPredicateCondition(

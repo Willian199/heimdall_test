@@ -70,6 +70,22 @@ void main() {
     expect(snapshot.declarationNamespace.typesThrough(directive), orderedEquals(models.map((model) => same(model.node))));
   });
 
+  test('a class and a reexported typedef with the same prefix remain ambiguous', () {
+    final snapshot = importer.importPath('test/code_fixtures/core_mapper_review/lookup', const ReferenceImportOptions.none());
+    final origin = snapshot.fileByRelativePath('ambiguous.dart')!.members.single.node;
+    expect(snapshot.referenceTypes.visible(origin, 'Alias', prefix: 'api'), hasLength(2));
+    Heimdall.methods().that().haveName('ambiguousResult').should().notHaveReturnType('Product').check(snapshot).assertNoFindings();
+    Heimdall.classes()
+        .that()
+        .haveTypeName('AmbiguousConsumer')
+        .should()
+        .notReferenceType('Product')
+        .and()
+        .notDependOnClassesWithTypeName('Product')
+        .check(snapshot)
+        .assertNoFindings();
+  });
+
   test('static calls and named constructors use the qualified type even with a local homonym', () {
     final snapshot = importer.importPath('test/code_fixtures/core_mapper_review/lookup');
     MemberShouldBuilder method(String name) => Heimdall.methods().that().haveName(name).should();
@@ -78,6 +94,22 @@ void main() {
     expect(method('shadowPrefix').callStaticMethod('Product', 'build').check(snapshot).findings, hasLength(1));
     method('useConstructor').callConstructor('Alias').check(snapshot).assertNoFindings();
     expect(method('useConstructor').callStaticMethod('Alias', 'named').check(snapshot).findings, hasLength(1));
+  });
+
+  test('direct constructor queries follow a prefixed typedef through an export and a part', () {
+    final snapshot = importer.importPath('test/code_fixtures/core_mapper_review/lookup', const ReferenceImportOptions.none());
+    final report = Heimdall.methods()
+        .that()
+        .haveName('useConstructor')
+        .should()
+        .callConstructor('Product', fromPackage: 'review')
+        .and()
+        .notCallConstructor('Product', fromPackage: 'other')
+        .and()
+        .notCallConstructor('Product', resolution: TypeResolution.textual)
+        .check(snapshot);
+    expect(report.checkedCount, 1);
+    report.assertNoFindings();
   });
 
   test('static call batches keep alternatives in request order for files and members', () {
@@ -124,9 +156,9 @@ void main() {
         .should()
         .callStaticMethod('Product', 'build')
         .and()
-        .notCallConstructorTypeNameStartingWith('Prod')
+        .notCallConstructorTypeNameStartingWith('Prod', resolution: TypeResolution.direct)
         .and()
-        .notCallConstructorTypeNameMatching(RegExp('Product'))
+        .notCallConstructorTypeNameMatching(RegExp('Product'), resolution: TypeResolution.direct)
         .check(snapshot)
         .assertNoFindings();
     Heimdall.fields()
@@ -379,7 +411,7 @@ void main() {
     final snapshot = importer.importPath('test/code_fixtures/core_mapper_review/hierarchy');
     final duplicates = snapshot.typeDeclarations.where((item) => item.name == 'Duplicate').toList();
     expect(duplicates, hasLength(2));
-    final rule = Heimdall.classes().should().extendTypeNameMatching(RegExp(r'^Base<String>$'));
+    final rule = Heimdall.classes().should().extendTypeNameMatching(RegExp(r'^Base<String>$'), resolution: TypeResolution.hierarchy);
     expect(rule.condition.check(duplicates.first, snapshot), isEmpty);
     expect(rule.condition.check(duplicates.last, snapshot), hasLength(1));
     expect(() => rule.condition.check(duplicates.first, project), throwsStateError);
@@ -415,16 +447,16 @@ void main() {
           .assertNoFindings();
       constructor()
           .and()
-          .receiveParameterTypeNameStartingWith('Str')
+          .receiveParameterTypeNameStartingWith('Str', resolution: TypeResolution.direct)
           .should()
-          .receiveParameterTypeNameEndingWith('ool')
+          .receiveParameterTypeNameEndingWith('ool', resolution: TypeResolution.direct)
           .check(snapshot)
           .assertNoFindings();
       constructor()
           .and()
           .notReceiveParameterTypeName('double')
           .should()
-          .receiveParameterTypeNameMatching(RegExp(r'^int$'))
+          .receiveParameterTypeNameMatching(RegExp(r'^int$'), resolution: TypeResolution.direct)
           .check(snapshot)
           .assertNoFindings();
       requireChild().receiveParameterTypeName('bool').check(snapshot).assertNoFindings();
@@ -464,10 +496,10 @@ void main() {
       final match = rule.condition.evaluate(child, snapshot);
       expect(match.passed, isTrue);
       expect(match.findings.single.line, child.line);
-      expect(match.findings.single.message, 'Child extends a type name matching ${RegExp('Parent').displayPattern}');
+      expect(match.findings.single.message, 'Child extends a type name matching ${RegExp('Parent').displayPattern} (as written)');
       expect(
         requireChild().notImplementTypeNameStartingWith('Contr').check(snapshot).findings.single.message,
-        'Child should not implement a type name starting with Contr',
+        'Child should not implement a type name starting with Contr (as written)',
       );
       expect(
         requireChild().beAssignableToTypeNameEndingWith('Missing').check(snapshot).findings.single.message,
@@ -475,7 +507,7 @@ void main() {
       );
       expect(
         requireChild().notApplyMixinTypeNameEndingWith('gged').check(snapshot).findings.single.message,
-        'Child should not apply a mixin with type name ending with gged',
+        'Child should not apply a mixin with type name ending with gged (as written)',
       );
     });
 

@@ -14,7 +14,7 @@ extension MemberHaveDeclaredTypeNameStartingWithPredicateRules on MemberPredicat
   /// Selects fields whose declared type name starts with [prefix].
   MemberPredicateBuilder haveDeclaredFieldTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -30,7 +30,7 @@ extension MemberHaveDeclaredTypeNameStartingWithPredicateRules on MemberPredicat
   /// Selects members that do not satisfy `haveDeclaredFieldTypeNameStartingWith`.
   MemberPredicateBuilder notHaveDeclaredFieldTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -46,7 +46,7 @@ extension MemberHaveDeclaredTypeNameStartingWithPredicateRules on MemberPredicat
   /// Selects fields whose declared type name starts with any value in [prefixes].
   MemberPredicateBuilder haveDeclaredFieldTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -68,7 +68,7 @@ extension MemberHaveDeclaredTypeNameStartingWithPredicateRules on MemberPredicat
   /// Selects fields whose declared type name starts with every value in [prefixes].
   MemberPredicateBuilder haveDeclaredFieldTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -90,7 +90,7 @@ extension MemberHaveDeclaredTypeNameStartingWithPredicateRules on MemberPredicat
   /// Selects fields whose declared type name starts with none of [prefixes].
   MemberPredicateBuilder haveDeclaredFieldTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -116,7 +116,7 @@ extension MemberHaveDeclaredTypeNameStartingWithShouldRules on MemberShouldBuild
   /// Requires fields to have a declared type name starting with [prefix].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -132,7 +132,7 @@ extension MemberHaveDeclaredTypeNameStartingWithShouldRules on MemberShouldBuild
   /// Requires members not to satisfy `haveDeclaredFieldTypeNameStartingWith`.
   HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameStartingWith(
     String prefix, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -148,7 +148,7 @@ extension MemberHaveDeclaredTypeNameStartingWithShouldRules on MemberShouldBuild
   /// Requires fields to have a declared type name starting with any value in [prefixes].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -170,7 +170,7 @@ extension MemberHaveDeclaredTypeNameStartingWithShouldRules on MemberShouldBuild
   /// Requires fields to have a declared type name starting with every value in [prefixes].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -192,7 +192,7 @@ extension MemberHaveDeclaredTypeNameStartingWithShouldRules on MemberShouldBuild
   /// Requires fields to have a declared type name starting with none of [prefixes].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');

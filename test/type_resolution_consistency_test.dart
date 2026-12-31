@@ -62,7 +62,19 @@ void main() {
     expect(awaited('W<W<Token>>'), 'Token');
   });
 
-  test('unknown generic arguments cannot prove a relationship through a bare target', () {
-    Heimdall.classes().that().haveTypeName('BadBranch').should().notImplement('Contract').check(project).assertNoFindings();
+  test('a bare contract ignores unknown arguments but an explicit argument needs a resolved identity', () {
+    Heimdall.classes()
+        .that()
+        .haveTypeName('BadBranch')
+        .should()
+        .implement('Contract')
+        .and()
+        .beAssignableTo('Contract')
+        .and()
+        .notImplement('Contract<Missing>')
+        .and()
+        .notBeAssignableTo('Contract<Missing>')
+        .check(project)
+        .assertNoFindings();
   });
 }

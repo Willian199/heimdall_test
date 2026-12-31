@@ -3,7 +3,6 @@ import 'package:heimdall_test/src/util/analysis/static_expression_context.dart';
 import 'package:heimdall_test/src/util/analysis/static_return_type_resolver.dart';
 import 'package:heimdall_test/src/util/analysis/structural_type.dart';
 import 'package:heimdall_test/src/util/analysis/type_relations.dart';
-import 'package:heimdall_test/src/util/extension/parameters/list_extension.dart';
 import 'package:heimdall_test/src/util/extension/type_use_extension.dart';
 import 'package:heimdall_test/src/util/type_assignability.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
@@ -25,36 +24,59 @@ mixin StaticArgumentInference implements StaticExpressionContext {
     HeimdallDeclaration? owner,
   });
 
-  void inferArguments(
-    List<FormalParameter> parameters,
-    ArgumentList arguments,
-    CompilationUnitMember formalSource,
-    CompilationUnitMember actualSource,
-    Map<String, TypeUse> inferred, {
-    HeimdallDeclaration? formalOwner,
-    ReferenceLibrary? formalLibrary,
-    ReferenceLibrary? actualLibrary,
-    Map<String, TypeUse> context = const {},
-  }) {
-    for (final (formal, argument) in parameters.matchedArguments(arguments)) {
-      final owner = formal.parent?.parent;
-      final declared = parameter(formal, formalSource, member: owner is ClassMember ? owner : null, library: formalLibrary, owner: formalOwner);
-      if (declared == null) {
-        continue;
-      }
-      final pattern = declared.substitute(substitutions: context);
-      final input = argument.unParenthesized;
-      if (input is FunctionExpression) {
-        final callback = pattern.expandedIn(project);
-        if (callback.function case final signature?) {
-          _inferCallback(input, actualSource, actualLibrary, signature, inferred);
-          continue;
+  /// Follow bounds and contextual inputs that can affect the return type.
+  void includeInferenceDependencies(
+    Set<TypeParameter> needed,
+    Set<TypeParameter> unbound,
+    Iterable<TypeUse> callbacks,
+  ) {
+    final pending = needed.toList();
+    void include(Iterable<TypeParameter> parameters) {
+      for (final parameter in parameters) {
+        if (unbound.contains(parameter) && needed.add(parameter)) {
+          pending.add(parameter);
         }
       }
-      final actual = expression(input, actualSource, library: actualLibrary);
-      if (actual != null) {
-        _infer(pattern, actual, inferred);
+    }
+
+    while (pending.isNotEmpty && needed.length < unbound.length) {
+      final parameter = pending.removeLast();
+      include(TypeRelations.referencedParameters(parameter.bound));
+      for (final callback in callbacks) {
+        if (!callback.referencedParameters.contains(parameter)) {
+          continue;
+        }
+        final function = callback.function ?? callback.expandedIn(project).function;
+        if (function != null && function.returnType.referencedParameters.contains(parameter)) {
+          include(function.inputs.expand((input) => input.type.referencedParameters));
+        }
       }
+    }
+  }
+
+  void inferArgument(
+    TypeUse pattern,
+    Expression input,
+    CompilationUnitMember actualSource,
+    Map<String, TypeUse> inferred, {
+    required Set<TypeParameter> inferable,
+    ReferenceLibrary? actualLibrary,
+  }) {
+    if (!pattern.referencedParameters.any(inferable.contains)) {
+      return;
+    }
+    if (input is FunctionExpression) {
+      final signature = pattern.function ?? pattern.expandedIn(project).function;
+      if (signature != null) {
+        if (signature.returnType.referencedParameters.any(inferable.contains)) {
+          _inferCallback(input, actualSource, actualLibrary, signature, inferred, inferable);
+        }
+        return;
+      }
+    }
+    final actual = expression(input, actualSource, library: actualLibrary);
+    if (actual != null) {
+      _infer(pattern, actual, inferred, inferable);
     }
   }
 
@@ -66,6 +88,7 @@ mixin StaticArgumentInference implements StaticExpressionContext {
     ReferenceLibrary? library,
     FunctionTypeUse signature,
     Map<String, TypeUse> inferred,
+    Set<TypeParameter> inferable,
   ) {
     final parameters = input.parameters?.parameters ?? <FormalParameter>[];
     final start = _callbackBindings.length;
@@ -80,7 +103,7 @@ mixin StaticArgumentInference implements StaticExpressionContext {
       }
       final returns = StaticReturnTypeResolver(this).resolve(input.body, source, library: library);
       if (returns != null) {
-        _infer(signature.returnType, returns, inferred);
+        _infer(signature.returnType, returns, inferred, inferable);
       }
     } finally {
       _callbackBindings.removeRange(start, _callbackBindings.length);
@@ -102,7 +125,13 @@ mixin StaticArgumentInference implements StaticExpressionContext {
     return resolved ?? (type: type, reference: initial);
   }
 
-  void _infer(TypeUse formal, TypeUse value, Map<String, TypeUse> inferred) {
+  void _infer(TypeUse formal, TypeUse value, Map<String, TypeUse> inferred, Set<TypeParameter> inferable) {
+    void inferComponent(TypeUse pattern, TypeUse actual) {
+      if (pattern.referencedParameters.any(inferable.contains)) {
+        _infer(pattern, actual, inferred, inferable);
+      }
+    }
+
     final resolvedFormal = resolveType(formal);
     final resolvedValue = resolveType(value);
     final pattern = resolvedFormal.type;
@@ -113,22 +142,19 @@ mixin StaticArgumentInference implements StaticExpressionContext {
     final argumentShape = actual.function;
     if (shape != null && argumentShape != null) {
       if (shape.binders.isEmpty && argumentShape.binders.isEmpty) {
-        _infer(shape.returnType, argumentShape.returnType, inferred);
+        inferComponent(shape.returnType, argumentShape.returnType);
       }
       return;
     }
     if (pattern.recordShape != null && actual.recordShape != null) {
       for (final (_, left, right) in pattern.recordFieldsWith(actual) ?? const <(String?, TypeUse, TypeUse)>[]) {
-        _infer(left, right, inferred);
+        inferComponent(left, right);
       }
       return;
     }
 
     if (pattern.arguments.isEmpty) {
-      final annotation = pattern.annotation;
-      final lexical = annotation is NamedType && annotation.lexicalTypeParameter != null;
-
-      if (pattern.parameter != null || lexical) {
+      if (inferable.contains(pattern.lexicalParameter)) {
         final previous = inferred[pattern.name];
         inferred[pattern.name] = previous == null ? actual : hierarchy.commonType(previous, actual) ?? actual;
       }
@@ -142,7 +168,7 @@ mixin StaticArgumentInference implements StaticExpressionContext {
 
     if (TypeRelations.isFutureOr(target) && pattern.arguments.length == 1) {
       final projected = hierarchy.futureSupertype(actual, reference: resolvedValue.reference);
-      _infer(pattern.arguments.single, projected?.arguments.singleOrNull ?? actual, inferred);
+      inferComponent(pattern.arguments.single, projected?.arguments.singleOrNull ?? actual);
       return;
     }
 
@@ -163,7 +189,7 @@ mixin StaticArgumentInference implements StaticExpressionContext {
     }
 
     for (var i = 0; i < pattern.arguments.length; i++) {
-      _infer(pattern.arguments[i], arguments[i], inferred);
+      inferComponent(pattern.arguments[i], arguments[i]);
     }
   }
 }

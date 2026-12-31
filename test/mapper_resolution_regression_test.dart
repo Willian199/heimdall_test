@@ -21,36 +21,36 @@ void main() {
   test('conditional branches keep both targets without accepting conflicting imports', () {
     expect(project.parseErrors, isEmpty);
     type('Consumer')
-        .dependOnClassesWithTypeName('Service', resolution: _direct)
+        .dependOnClassesWithTypeName('Service')
         .and()
         .dependOnClassesWithTypeName('PlatformBase', resolution: _hierarchy)
         .check(project)
         .assertNoFindings();
     final forbidden = type('Consumer').notDependOnClassesWithTypeName('Service', resolution: _hierarchy).check(project);
     expect(forbidden.findings, hasLength(1));
-    type('Ambiguous').notDependOnClassesWithTypeName('Service', resolution: _direct).check(project).assertNoFindings();
+    type('Ambiguous').notDependOnClassesWithTypeName('Service').check(project).assertNoFindings();
   });
 
   test('conditional external branches retain the package of the matching ancestor', () {
     type('Consumer')
-        .dependOnClassesWithTypeName('Stamp', resolution: _direct, fromPackage: 'type_reference')
+        .dependOnClassesWithTypeName('Stamp', fromPackage: 'type_reference')
         .and()
         .dependOnClassesWithTypeName('Seal', resolution: _hierarchy, fromPackage: 'type_reference')
         .and()
-        .notDependOnClassesWithTypeName('Seal', resolution: _direct)
+        .notDependOnClassesWithTypeName('Seal')
         .check(project)
         .assertNoFindings();
   });
 
   test('dependency queries expand each instantiation of an imported alias', () {
     type('Aliases')
-        .dependOnClassesWithTypeName('Other', resolution: _direct)
+        .dependOnClassesWithTypeName('Other')
         .and()
-        .dependOnClassesWithTypeName('Leaf', resolution: _direct)
+        .dependOnClassesWithTypeName('Leaf')
         .and()
         .dependOnClassesWithTypeName('Base', resolution: _hierarchy)
         .and()
-        .notDependOnClassesWithTypeName('Base', resolution: _direct)
+        .notDependOnClassesWithTypeName('Base')
         .check(project)
         .assertNoFindings();
   });
@@ -68,7 +68,7 @@ void main() {
 
   test('a part reports the written use in its own file for an inherited import', () {
     final part = project.fileByRelativePath('piece.dart')!;
-    for (final mode in [null, _direct, _hierarchy, _textual]) {
+    for (final mode in TypeResolution.values) {
       final report = type('Piece').notDependOnClassesWithTypeName('Base', resolution: mode).check(project);
       final finding = report.findings.single;
       expect(finding.filePath, part.absolutePath);
@@ -105,7 +105,7 @@ void main() {
   });
 
   test('parenthesized invocations distinguish methods from callable fields and getters', () {
-    for (final mode in [null, _direct, _hierarchy]) {
+    for (final mode in [_direct, _hierarchy]) {
       method('callbacks')
           .notCallStaticMethod('Factory', 'callback', resolution: mode)
           .and()
@@ -127,25 +127,20 @@ void main() {
   });
 
   test('mixin applications forward the generative constructors of the superclass', () {
-    method('mixed').callConstructor('Mixed', resolution: _direct).check(project).assertNoFindings();
+    method('mixed').callConstructor('Mixed').check(project).assertNoFindings();
     method('named').callConstructor('Mixed').check(project).assertNoFindings();
     method('named').callConstructorWithArguments('Mixed', constructorName: 'named').check(project).assertNoFindings();
     method('named')
-        .callConstructorWithArguments('Mixed', constructorName: 'named', resolution: _direct)
+        .callConstructorWithArguments('Mixed', constructorName: 'named')
         .and()
         .callConstructor('Origin', resolution: _hierarchy)
         .check(project)
         .assertNoFindings();
-    method('invalid').notCallConstructor('Mixed', resolution: _direct).check(project).assertNoFindings();
+    method('invalid').notCallConstructor('Mixed').check(project).assertNoFindings();
   });
 
   test('stored constructors retain their explicit type arguments', () {
-    method('stored')
-        .callConstructorWithArguments('Box<Leaf>', resolution: _direct)
-        .and()
-        .notCallConstructorWithArguments('Box<Other>', resolution: _direct)
-        .check(project)
-        .assertNoFindings();
+    method('stored').callConstructorWithArguments('Box<Leaf>').and().notCallConstructorWithArguments('Box<Other>').check(project).assertNoFindings();
     method('stored').callConstructorWithArguments('Box<Leaf>').check(project).assertNoFindings();
   });
 

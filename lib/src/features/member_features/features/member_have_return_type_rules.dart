@@ -14,14 +14,14 @@ extension MemberHaveReturnTypePredicateRules on MemberPredicateBuilder {
   /// Selects members with textual method return type [type].
   ///
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder haveReturnType(String type, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder haveReturnType(String type, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(_memberHasReturnType(type, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `haveReturnType`.
   ///
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  MemberPredicateBuilder notHaveReturnType(String type, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder notHaveReturnType(String type, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(
       HeimdallPredicate(
         'not have return type $type'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -41,7 +41,7 @@ extension MemberHaveReturnTypePredicateRules on MemberPredicateBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder haveReturnTypeEqualToAnyOf(
     Iterable<String> types, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = types.toNonEmptyList('types');
@@ -58,7 +58,7 @@ extension MemberHaveReturnTypePredicateRules on MemberPredicateBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder haveReturnTypeEqualToAllOf(
     Iterable<String> types, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = types.toNonEmptyList('types');
@@ -75,7 +75,7 @@ extension MemberHaveReturnTypePredicateRules on MemberPredicateBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   MemberPredicateBuilder haveReturnTypeEqualToNoneOf(
     Iterable<String> types, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = types.toNonEmptyList('types');
@@ -94,14 +94,14 @@ extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
   /// Requires members to have textual method return type [type].
   ///
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> haveReturnType(String type, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> haveReturnType(String type, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(_memberShouldHaveReturnType(type, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members not to satisfy `haveReturnType`.
   ///
   /// A bare type name matches any generic arguments; include `<...>` to check them.
-  HeimdallRule<HeimdallMember> notHaveReturnType(String type, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> notHaveReturnType(String type, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(
       prohibitedMemberCondition(
         'have raw return type $type'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -121,7 +121,7 @@ extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> haveReturnTypeEqualToAnyOf(
     Iterable<String> types, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = types.toNonEmptyList('types');
@@ -140,7 +140,7 @@ extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> haveReturnTypeEqualToAllOf(
     Iterable<String> types, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = types.toNonEmptyList('types');
@@ -159,7 +159,7 @@ extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
   /// A bare type name matches any generic arguments; include `<...>` to check them.
   HeimdallRule<HeimdallMember> haveReturnTypeEqualToNoneOf(
     Iterable<String> types, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final typeList = types.toNonEmptyList('types');
@@ -176,7 +176,7 @@ extension MemberHaveReturnTypeShouldRules on MemberShouldBuilder {
 
 HeimdallPredicate<HeimdallMember> _memberHasReturnType(
   String type, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallPredicate(
@@ -193,7 +193,7 @@ HeimdallPredicate<HeimdallMember> _memberHasReturnType(
 
 HeimdallCondition<HeimdallMember> _memberShouldHaveReturnType(
   String type, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return memberCondition(

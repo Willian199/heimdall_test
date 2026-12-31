@@ -39,23 +39,23 @@ extension FormalParameterListExtension on List<FormalParameter> {
     return null;
   }
 
-  /// Pairs arguments with their formal parameters in evaluation order.
-  Iterable<(FormalParameter, Expression)> matchedArguments(ArgumentList arguments) sync* {
-    final positional = where((parameter) => parameter.isPositional).iterator;
+  /// Pairs arguments with indices into the declaration and its typed inputs.
+  Iterable<(int, Expression)> matchedArguments(ArgumentList arguments) sync* {
+    final positional = indexed.where((entry) => entry.$2.isPositional).iterator;
 
     for (final argument in arguments.arguments) {
-      final FormalParameter? parameter;
+      final int index;
 
       if (argument is NamedArgument) {
-        parameter = namedParameter(argument.name.lexeme);
+        index = indexWhere((parameter) => parameter.isNamed && parameter.name?.lexeme == argument.name.lexeme);
       } else if (positional.moveNext()) {
-        parameter = positional.current;
+        index = positional.current.$1;
       } else {
         continue;
       }
 
-      if (parameter != null) {
-        yield (parameter, argument.argumentExpression);
+      if (index >= 0) {
+        yield (index, argument.argumentExpression.unParenthesized);
       }
     }
   }

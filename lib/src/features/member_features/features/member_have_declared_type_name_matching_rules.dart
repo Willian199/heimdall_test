@@ -14,7 +14,7 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
   /// Selects fields whose declared type name matches [pattern].
   MemberPredicateBuilder haveDeclaredFieldTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -30,7 +30,7 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
   /// Selects members that do not satisfy `haveDeclaredFieldTypeNameMatching`.
   MemberPredicateBuilder notHaveDeclaredFieldTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -46,7 +46,7 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
   /// Selects fields whose declared type name matches any value in [patterns].
   MemberPredicateBuilder haveDeclaredFieldTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -71,7 +71,7 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
   /// Selects fields whose declared type name matches every value in [patterns].
   MemberPredicateBuilder haveDeclaredFieldTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -96,7 +96,7 @@ extension MemberHaveDeclaredTypeNameMatchingPredicateRules on MemberPredicateBui
   /// Selects fields whose declared type name matches none of [patterns].
   MemberPredicateBuilder haveDeclaredFieldTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -125,7 +125,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name matching [pattern].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -141,7 +141,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires members not to satisfy `haveDeclaredFieldTypeNameMatching`.
   HeimdallRule<HeimdallMember> notHaveDeclaredFieldTypeNameMatching(
     RegExp pattern, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(
@@ -157,7 +157,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name matching any value in [patterns].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -182,7 +182,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name matching every value in [patterns].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');
@@ -207,7 +207,7 @@ extension MemberHaveDeclaredTypeNameMatchingShouldRules on MemberShouldBuilder {
   /// Requires fields to have a declared type name matching none of [patterns].
   HeimdallRule<HeimdallMember> haveDeclaredFieldTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = patterns.toNonEmptyList('patterns');

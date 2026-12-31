@@ -61,9 +61,13 @@ void main() {
   }
 
   test('inference is used by name variants and nullability', () {
-    field('inferredCubit').should().haveDeclaredFieldTypeNameEndingWith('Cubit').check(project).assertNoFindings();
-    field('inferredCubit').should().haveDeclaredFieldTypeNameStartingWith('Product').check(project).assertNoFindings();
-    field('inferredCubit').should().haveDeclaredFieldTypeNameMatching(RegExp('^ProductCubit')).check(project).assertNoFindings();
+    field('inferredCubit').should().haveDeclaredFieldTypeNameEndingWith('Cubit', resolution: TypeResolution.direct).check(project).assertNoFindings();
+    field(
+      'inferredCubit',
+    ).should().haveDeclaredFieldTypeNameStartingWith('Product', resolution: TypeResolution.direct).check(project).assertNoFindings();
+    field(
+      'inferredCubit',
+    ).should().haveDeclaredFieldTypeNameMatching(RegExp('^ProductCubit'), resolution: TypeResolution.direct).check(project).assertNoFindings();
     field('nullable').should().beNullable().check(project).assertNoFindings();
     field('count').should().notBeNullable().check(project).assertNoFindings();
     field('recordValue').should().haveDeclaredFieldTypeName('ProductCubit').check(project).assertNoFindings();
@@ -154,11 +158,17 @@ void main() {
     type('StaticConstantAnnotation').should().beAnnotatedWith('Mark<String>').check(project).assertNoFindings();
     field('annotated').should().beAnnotatedWith('Mark<int>').check(project).assertNoFindings();
     Heimdall.methods().that().haveName('annotatedMethod').should().beAnnotatedWith('Mark<int>').check(project).assertNoFindings();
-    type('ConstantAnnotation').should().beAnnotatedWithTypeNameStartingWith('Mar').check(project).assertNoFindings();
-    type('ConstantAnnotation').should().beAnnotatedWithTypeNameMatching(RegExp('^Mark')).check(project).assertNoFindings();
-    type('ConstantAnnotation').should().beAnnotatedWithTypeNameEndingWith('Mark').check(project).assertNoFindings();
-    field('annotated').should().beAnnotatedWithTypeNameStartingWith('Mar').check(project).assertNoFindings();
-    field('annotated').should().beAnnotatedWithTypeNameMatching(RegExp('^Mark')).check(project).assertNoFindings();
+    type(
+      'ConstantAnnotation',
+    ).should().beAnnotatedWithTypeNameStartingWith('Mar', resolution: TypeResolution.direct).check(project).assertNoFindings();
+    type(
+      'ConstantAnnotation',
+    ).should().beAnnotatedWithTypeNameMatching(RegExp('^Mark'), resolution: TypeResolution.direct).check(project).assertNoFindings();
+    type(
+      'ConstantAnnotation',
+    ).should().beAnnotatedWithTypeNameEndingWith('Mark', resolution: TypeResolution.direct).check(project).assertNoFindings();
+    field('annotated').should().beAnnotatedWithTypeNameStartingWith('Mar', resolution: TypeResolution.direct).check(project).assertNoFindings();
+    field('annotated').should().beAnnotatedWithTypeNameMatching(RegExp('^Mark'), resolution: TypeResolution.direct).check(project).assertNoFindings();
   });
 
   test('package constants are resolved only when consultation is allowed', () {

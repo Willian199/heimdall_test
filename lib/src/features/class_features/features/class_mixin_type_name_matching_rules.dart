@@ -7,12 +7,12 @@ import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.d
 /// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassMixinTypeNameMatchingPredicateRules on ClassPredicateBuilder {
   /// Selects classes that mix in a type whose name matches [pattern].
-  ClassPredicateBuilder applyMixinTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.hierarchy, String? fromPackage}) {
+  ClassPredicateBuilder applyMixinTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(classMixesInTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects classes that do not mix in a type whose name matches [pattern].
-  ClassPredicateBuilder notApplyMixinTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.hierarchy, String? fromPackage}) {
+  ClassPredicateBuilder notApplyMixinTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
     return satisfy(
       negativeTypePredicate(
         relationshipDescription('not apply a mixin with type name matching ${pattern.displayPattern}', resolution, fromPackage),
@@ -24,7 +24,7 @@ extension ClassMixinTypeNameMatchingPredicateRules on ClassPredicateBuilder {
   /// Selects classes that mix in a type name matching at least one regex in [patterns].
   ClassPredicateBuilder applyMixinTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -43,7 +43,7 @@ extension ClassMixinTypeNameMatchingPredicateRules on ClassPredicateBuilder {
   /// Selects classes that mix in types matching every regex in [patterns].
   ClassPredicateBuilder applyMixinTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -62,7 +62,7 @@ extension ClassMixinTypeNameMatchingPredicateRules on ClassPredicateBuilder {
   /// Selects classes that mix in no type name matching [patterns].
   ClassPredicateBuilder applyMixinTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -86,7 +86,7 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in a type whose name matches [pattern].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatching(
     RegExp pattern, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_classShouldMixinTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
@@ -95,7 +95,7 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to not mix in a type whose name matches [pattern].
   HeimdallRule<HeimdallDeclaration> notApplyMixinTypeNameMatching(
     RegExp pattern, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_classShouldMixinTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage, negated: true));
@@ -104,7 +104,7 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in a type name matching at least one regex in [patterns].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatchingAnyOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -123,7 +123,7 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in types matching every regex in [patterns].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatchingAllOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');
@@ -142,7 +142,7 @@ extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in no type name matching [patterns].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatchingNoneOf(
     Iterable<RegExp> patterns, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final patternList = patterns.toNonEmptyList('patterns');

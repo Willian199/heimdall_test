@@ -76,19 +76,27 @@ void main() {
     expect(failure.findings.single.message, contains('from package other'));
   });
 
-  test('pattern rules keep their hierarchy default and accept the same filters on both DSL sides', () {
+  test('pattern rules default to textual matching and accept the same filters on both DSL sides', () {
     final selected = type(
       'CounterCubit',
-    ).and().extendTypeNameEndingWith('ubit', resolution: _text).should().extendTypeNameMatching(RegExp(r'^Cubit$'), resolution: _text).check(app);
+    ).and().extendTypeNameEndingWith('ubit').should().extendTypeNameMatching(RegExp(r'^Cubit$')).check(app);
     expect(selected.checkedCount, 1);
     selected.assertNoFindings();
-    type('DerivedCubit').should().extendTypeNameEndingWith('BlocBase', fromPackage: 'bloc').check(enabled).assertNoFindings();
+    type('DerivedCubit').should().extendTypeNameEndingWith('BlocBase', resolution: _hierarchy, fromPackage: 'bloc').check(enabled).assertNoFindings();
     type('DerivedCubit').should().notExtendTypeNameEndingWith('BlocBase', resolution: TypeResolution.direct).check(enabled).assertNoFindings();
-    type('InterfaceCubit').should().implementTypeNameStartingWithAnyOf(['Bloc'], fromPackage: 'bloc').check(enabled).assertNoFindings();
+    type(
+      'InterfaceCubit',
+    ).should().implementTypeNameStartingWithAnyOf(['Bloc'], resolution: _hierarchy, fromPackage: 'bloc').check(enabled).assertNoFindings();
+    type(
+          'MixedCubit',
+        )
+        .should()
+        .applyMixinTypeNameMatchingNoneOf([RegExp('BlocBase')], resolution: _hierarchy, fromPackage: 'type_reference')
+        .check(enabled)
+        .assertNoFindings();
     type(
       'MixedCubit',
-    ).should().applyMixinTypeNameMatchingNoneOf([RegExp('BlocBase')], fromPackage: 'type_reference').check(enabled).assertNoFindings();
-    type('MixedCubit').should().applyMixinTypeNameMatchingAllOf([RegExp('BlocBase')], fromPackage: 'bloc').check(enabled).assertNoFindings();
+    ).should().applyMixinTypeNameMatchingAllOf([RegExp('BlocBase')], resolution: _hierarchy, fromPackage: 'bloc').check(enabled).assertNoFindings();
   });
 
   test('owner adapters and reusable predicates forward both options', () {
@@ -97,12 +105,12 @@ void main() {
         .and()
         .areDeclaredInClassesThatImplement('BlocBase', resolution: _hierarchy, fromPackage: 'bloc')
         .should()
-        .beDeclaredInClassesThatImplementTypeNameEndingWith('Base', fromPackage: 'bloc')
+        .beDeclaredInClassesThatImplementTypeNameEndingWith('Base', resolution: _hierarchy, fromPackage: 'bloc')
         .check(enabled)
         .assertNoFindings();
     method('mixinMarker')
         .and()
-        .areDeclaredInClassesThatApplyMixinTypeNameMatchingAnyOf([RegExp('BlocBase')], fromPackage: 'bloc')
+        .areDeclaredInClassesThatApplyMixinTypeNameMatchingAnyOf([RegExp('BlocBase')], resolution: _hierarchy, fromPackage: 'bloc')
         .should()
         .notBeDeclaredInClassesThatApplyMixin('BlocBase', resolution: _hierarchy, fromPackage: 'other')
         .check(enabled)
@@ -121,7 +129,7 @@ void main() {
     expect(() => type('User').should().extend('X', resolution: _text, fromPackage: 'foo'), throwsArgumentError);
     expect(() => Heimdall.classes().that().implementAnyOf(['X'], resolution: _text, fromPackage: 'foo'), throwsArgumentError);
     expect(
-      () => method('f').should().beDeclaredInClassesThatApplyMixinTypeNameMatching(RegExp('X'), resolution: _text, fromPackage: 'foo'),
+      () => method('f').should().beDeclaredInClassesThatApplyMixinTypeNameMatching(RegExp('X'), fromPackage: 'foo'),
       throwsArgumentError,
     );
     for (final package in ['', 'package:foo/foo.dart', 'dart:core', ' bad']) {

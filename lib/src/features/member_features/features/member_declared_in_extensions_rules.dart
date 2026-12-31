@@ -14,12 +14,12 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `fromPackage` restricts the type in the extension's `on` clause.
 extension MemberDeclaredInExtensionsPredicateRules on MemberPredicateBuilder {
   /// Selects members declared in extensions on [extendedType].
-  MemberPredicateBuilder areDeclaredInExtensions(String extendedType, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder areDeclaredInExtensions(String extendedType, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(_memberMatchesBeDeclaredInExtensions(extendedType, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `areDeclaredInExtensions`.
-  MemberPredicateBuilder areNotDeclaredInExtensions(String extendedType, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder areNotDeclaredInExtensions(String extendedType, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(
       HeimdallPredicate(
         'not be declared in extension on $extendedType'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -29,7 +29,11 @@ extension MemberDeclaredInExtensionsPredicateRules on MemberPredicateBuilder {
   }
 
   /// Selects members declared in extensions on every type in [extendedTypes].
-  MemberPredicateBuilder areDeclaredInAllExtensions(Iterable<String> extendedTypes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder areDeclaredInAllExtensions(
+    Iterable<String> extendedTypes, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -40,7 +44,11 @@ extension MemberDeclaredInExtensionsPredicateRules on MemberPredicateBuilder {
   }
 
   /// Selects members declared in extensions on at least one type in [extendedTypes].
-  MemberPredicateBuilder areDeclaredInAnyExtensions(Iterable<String> extendedTypes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder areDeclaredInAnyExtensions(
+    Iterable<String> extendedTypes, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -51,7 +59,11 @@ extension MemberDeclaredInExtensionsPredicateRules on MemberPredicateBuilder {
   }
 
   /// Selects members declared in extensions on none of [extendedTypes].
-  MemberPredicateBuilder areDeclaredInNoExtensions(Iterable<String> extendedTypes, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder areDeclaredInNoExtensions(
+    Iterable<String> extendedTypes, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -66,12 +78,16 @@ extension MemberDeclaredInExtensionsPredicateRules on MemberPredicateBuilder {
 /// `fromPackage` restricts the type in the extension's `on` clause.
 extension MemberDeclaredInExtensionsShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in extensions on [extendedType].
-  HeimdallRule<HeimdallMember> beDeclaredInExtensions(String extendedType, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> beDeclaredInExtensions(String extendedType, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
     return satisfy(_memberShouldBeDeclaredInExtensions(extendedType, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members not to satisfy `beDeclaredInExtensions`.
-  HeimdallRule<HeimdallMember> notBeDeclaredInExtensions(String extendedType, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> notBeDeclaredInExtensions(
+    String extendedType, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(
       prohibitedMemberCondition(
         'be declared in extensions on $extendedType'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -81,7 +97,11 @@ extension MemberDeclaredInExtensionsShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be declared in extensions on every type in [extendedTypes].
-  HeimdallRule<HeimdallMember> beDeclaredInAllExtensions(Iterable<String> extendedTypes, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> beDeclaredInAllExtensions(
+    Iterable<String> extendedTypes, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -92,7 +112,11 @@ extension MemberDeclaredInExtensionsShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be declared in extensions on at least one type in [extendedTypes].
-  HeimdallRule<HeimdallMember> beDeclaredInAnyExtensions(Iterable<String> extendedTypes, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> beDeclaredInAnyExtensions(
+    Iterable<String> extendedTypes, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -103,7 +127,11 @@ extension MemberDeclaredInExtensionsShouldRules on MemberShouldBuilder {
   }
 
   /// Requires members to be declared in extensions on none of [extendedTypes].
-  HeimdallRule<HeimdallMember> beDeclaredInNoExtensions(Iterable<String> extendedTypes, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> beDeclaredInNoExtensions(
+    Iterable<String> extendedTypes, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = extendedTypes.toNonEmptyList('extendedTypes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -114,20 +142,33 @@ extension MemberDeclaredInExtensionsShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<HeimdallMember> _memberShouldBeDeclaredInExtensions(String extendedType, {TypeResolution? resolution, String? fromPackage}) {
+HeimdallCondition<HeimdallMember> _memberShouldBeDeclaredInExtensions(
+  String extendedType, {
+  TypeResolution resolution = TypeResolution.direct,
+  String? fromPackage,
+}) {
   return memberCondition(
     'be declared in extension on $extendedType'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => _isDeclaredInExtension(item, project, extendedType, resolution: resolution, fromPackage: fromPackage),
   );
 }
 
-bool _isDeclaredInExtension(HeimdallMember item, HeimdallProject project, String extendedType, {TypeResolution? resolution, String? fromPackage}) {
+bool _isDeclaredInExtension(
+  HeimdallMember item,
+  HeimdallProject project,
+  String extendedType, {
+  TypeResolution resolution = TypeResolution.direct,
+  String? fromPackage,
+}) {
   final owner = item.owner.node;
-  return owner is ExtensionDeclaration &&
-      owner.extendedTypeNames(project, resolution: resolution, fromPackage: fromPackage).any((name) => name.matchesTypeName(extendedType));
+  return owner is ExtensionDeclaration && owner.matchesExtendedType(project, extendedType, resolution: resolution, fromPackage: fromPackage);
 }
 
-HeimdallPredicate<HeimdallMember> _memberMatchesBeDeclaredInExtensions(String extendedType, {TypeResolution? resolution, String? fromPackage}) {
+HeimdallPredicate<HeimdallMember> _memberMatchesBeDeclaredInExtensions(
+  String extendedType, {
+  TypeResolution resolution = TypeResolution.direct,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
     'be declared in extension on $extendedType'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => _isDeclaredInExtension(item, project, extendedType, resolution: resolution, fromPackage: fromPackage),

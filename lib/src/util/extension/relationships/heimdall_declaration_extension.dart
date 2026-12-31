@@ -12,7 +12,12 @@ extension HeimdallDeclarationRelationshipsExtension on HeimdallDeclaration {
   }) => TypeAssignability.hasTypeNameWhere(this, project, test, resolution: resolution, fromPackage: fromPackage);
 
   /// Name selectors look at the declaration itself unless ancestors are requested.
-  bool matchesTypeNameWhere(HeimdallProject project, bool Function(String) test, {TypeResolution? resolution, String? fromPackage}) {
+  bool matchesTypeNameWhere(
+    HeimdallProject project,
+    bool Function(String) test, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     if (resolution == TypeResolution.hierarchy && !isExtension) {
       return isAssignableToTypeNamedWhere(project, test, fromPackage: fromPackage);
     }
@@ -23,7 +28,7 @@ extension HeimdallDeclarationRelationshipsExtension on HeimdallDeclaration {
   bool extendsTypeNamedWhere(
     HeimdallProject project,
     bool Function(String typeName) test, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => TypeAssignability.hasTypeNameWhere(this, project, test, relationship: 'extends', resolution: resolution, fromPackage: fromPackage);
 
@@ -31,7 +36,7 @@ extension HeimdallDeclarationRelationshipsExtension on HeimdallDeclaration {
   bool implementsTypeNamedWhere(
     HeimdallProject project,
     bool Function(String typeName) test, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => TypeAssignability.hasTypeNameWhere(this, project, test, relationship: 'implements', resolution: resolution, fromPackage: fromPackage);
 
@@ -39,7 +44,7 @@ extension HeimdallDeclarationRelationshipsExtension on HeimdallDeclaration {
   bool mixesInTypeNamedWhere(
     HeimdallProject project,
     bool Function(String typeName) test, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) => TypeAssignability.hasTypeNameWhere(this, project, test, relationship: 'mixins', resolution: resolution, fromPackage: fromPackage);
 }

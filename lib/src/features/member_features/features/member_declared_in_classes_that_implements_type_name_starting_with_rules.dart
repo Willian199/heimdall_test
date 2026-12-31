@@ -9,7 +9,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithPredicateRules on Mem
   /// Selects members declared in classes that implement type name starting with [prefix].
   MemberPredicateBuilder areDeclaredInClassesThatImplementTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return areDeclaredInClassesThat(classImplementsTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -18,7 +18,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithPredicateRules on Mem
   /// Selects members that do not satisfy `areDeclaredInClassesThatImplementTypeNameStartingWith`.
   MemberPredicateBuilder areNotDeclaredInClassesThatImplementTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberDoesNotBeDeclaredInClassesThatImplementTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -27,7 +27,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithPredicateRules on Mem
   /// Selects members declared in classes that implement type name starting with any value in [prefixes].
   MemberPredicateBuilder areDeclaredInClassesThatImplementTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -42,7 +42,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithPredicateRules on Mem
   /// Selects members declared in classes that implement type name starting with every value in [prefixes].
   MemberPredicateBuilder areDeclaredInClassesThatImplementTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -57,7 +57,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithPredicateRules on Mem
   /// Selects members declared in classes that implement type name starting with none of [prefixes].
   MemberPredicateBuilder areDeclaredInClassesThatImplementTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -77,7 +77,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithShouldRules on Member
   /// Requires members to be declared in classes that implement type name starting with [prefix].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return beDeclaredInClassesThat(classImplementsTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -86,7 +86,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithShouldRules on Member
   /// Requires members not to satisfy `beDeclaredInClassesThatImplementTypeNameStartingWith`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatImplementTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return notBeDeclaredInClassesThat(classImplementsTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -95,7 +95,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithShouldRules on Member
   /// Requires members to be declared in classes that implement type name starting with any value in [prefixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -116,7 +116,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithShouldRules on Member
   /// Requires members to be declared in classes that implement type name starting with every value in [prefixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -137,7 +137,7 @@ extension MemberDeclaredInClassesThatImplementsStartingWithShouldRules on Member
   /// Requires members to be declared in classes that implement type name starting with none of [prefixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatImplementTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');

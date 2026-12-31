@@ -13,7 +13,7 @@ final class TypeDependencyQuery {
 
   final String _label;
   final bool Function(String) _test;
-  final TypeResolution? _resolution;
+  final TypeResolution _resolution;
   final String? _package;
   final bool _reportMatch;
 
@@ -33,35 +33,19 @@ final class TypeDependencyQuery {
       }
       return;
     }
-    final dependencies = DeclarationDependencyProcessor.declarationDependenciesFrom(
-      item,
-      project,
-      fromPackage: _resolution == null ? _package : null,
-      includeExternal: _resolution != null,
-    );
     final query = TypeNameQuery(project, _resolution, _package, includeTypeArguments: false);
     late final emitted = <(Directive, String)>{};
-    for (final dependency in dependencies) {
+    final dependencies = DeclarationDependencyProcessor.resolvedTypeDependencies(
+      item,
+      project,
+      directName: _resolution == TypeResolution.direct ? _test : null,
+    );
+    for (final (dependency, target) in dependencies) {
       final directive = dependency.directive;
       final name = dependency.target.name;
       final prefix = directive is ImportDirective ? directive.prefix?.name : null;
       final inherited = directive.parent != item.unit.unit;
-      late final uses = item.declarationReferences.where((use) => !use.shadowed && use.name == name && use.prefix == prefix);
-      if (_resolution == null) {
-        if (_test(name)) {
-          // Imports inherited by a part have offsets in a different file.
-          final location = inherited ? uses.firstOrNull?.node ?? item.node : directive;
-          yield (location, name);
-        }
-        continue;
-      }
-      final target = project.referenceTypes
-          .dependencyCandidates(item.unit, name, prefix: prefix)
-          .where((candidate) => candidate.model == dependency.target)
-          .firstOrNull;
-      if (target == null) {
-        continue;
-      }
+      final uses = item.declarationReferences.where((use) => !use.shadowed && use.name == name && use.prefix == prefix);
       for (final use in uses) {
         final type = switch (use.node) {
           NamedType node => TypeUse.fromAnnotation(annotation: node, source: item.node),

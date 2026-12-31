@@ -40,7 +40,7 @@ final class _Vertex {
       return type;
     }
     final syntax = type.annotation;
-    final parameter = type.parameter ?? (syntax is NamedType ? syntax.lexicalTypeParameter : null);
+    final parameter = type.lexicalParameter;
     // Written nominal names share a unit namespace. Lexical parameters and
     // substituted arguments still carry their own, possibly different, scopes.
     final scope = syntax is NamedType ? type.source.parent ?? type.source : type.source;

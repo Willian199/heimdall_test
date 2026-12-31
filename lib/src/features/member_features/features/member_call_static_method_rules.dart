@@ -7,17 +7,32 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberCallStaticMethodPredicateRules on MemberPredicateBuilder {
   /// Selects executable members that call [methodName] on [targetType].
-  MemberPredicateBuilder callStaticMethod(String targetType, String methodName, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callStaticMethod(
+    String targetType,
+    String methodName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(staticMethodQuery<HeimdallMember>(targetType, [methodName], resolution: resolution, fromPackage: fromPackage).matches);
   }
 
   /// Selects members that do not satisfy `callStaticMethod`.
-  MemberPredicateBuilder notCallStaticMethod(String targetType, String methodName, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder notCallStaticMethod(
+    String targetType,
+    String methodName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(staticMethodQuery<HeimdallMember>(targetType, [methodName], resolution: resolution, fromPackage: fromPackage).doesNotMatch);
   }
 
   /// Selects executable members that call every method in [methodNames] on [targetType].
-  MemberPredicateBuilder callAllStaticMethods(String targetType, Iterable<String> methodNames, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callAllStaticMethods(
+    String targetType,
+    Iterable<String> methodNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
       staticMethodQuery<HeimdallMember>(targetType, methodList, resolution: resolution, fromPackage: fromPackage).predicate(
@@ -30,7 +45,12 @@ extension MemberCallStaticMethodPredicateRules on MemberPredicateBuilder {
   }
 
   /// Selects executable members that call at least one method in [methodNames] on [targetType].
-  MemberPredicateBuilder callAnyStaticMethod(String targetType, Iterable<String> methodNames, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callAnyStaticMethod(
+    String targetType,
+    Iterable<String> methodNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
       staticMethodQuery<HeimdallMember>(targetType, methodList, resolution: resolution, fromPackage: fromPackage).predicate(
@@ -44,7 +64,12 @@ extension MemberCallStaticMethodPredicateRules on MemberPredicateBuilder {
   }
 
   /// Selects executable members that call none of [methodNames] on [targetType].
-  MemberPredicateBuilder callNoStaticMethods(String targetType, Iterable<String> methodNames, {TypeResolution? resolution, String? fromPackage}) {
+  MemberPredicateBuilder callNoStaticMethods(
+    String targetType,
+    Iterable<String> methodNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
       staticMethodQuery<HeimdallMember>(targetType, methodList, resolution: resolution, fromPackage: fromPackage).predicate(
@@ -62,12 +87,22 @@ extension MemberCallStaticMethodPredicateRules on MemberPredicateBuilder {
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberCallStaticMethodShouldRules on MemberShouldBuilder {
   /// Requires executable members to call [methodName] on [targetType].
-  HeimdallRule<HeimdallMember> callStaticMethod(String targetType, String methodName, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> callStaticMethod(
+    String targetType,
+    String methodName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(staticMethodQuery<HeimdallMember>(targetType, [methodName], resolution: resolution, fromPackage: fromPackage).requireMatch);
   }
 
   /// Requires members not to satisfy `callStaticMethod`.
-  HeimdallRule<HeimdallMember> notCallStaticMethod(String targetType, String methodName, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallMember> notCallStaticMethod(
+    String targetType,
+    String methodName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(
       memberPredicateCondition(
         staticMethodQuery<HeimdallMember>(targetType, [methodName], resolution: resolution, fromPackage: fromPackage).matches,
@@ -80,7 +115,7 @@ extension MemberCallStaticMethodShouldRules on MemberShouldBuilder {
   HeimdallRule<HeimdallMember> callAllStaticMethods(
     String targetType,
     Iterable<String> methodNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
@@ -96,7 +131,7 @@ extension MemberCallStaticMethodShouldRules on MemberShouldBuilder {
   HeimdallRule<HeimdallMember> callAnyStaticMethod(
     String targetType,
     Iterable<String> methodNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
@@ -112,7 +147,7 @@ extension MemberCallStaticMethodShouldRules on MemberShouldBuilder {
   HeimdallRule<HeimdallMember> callNoStaticMethods(
     String targetType,
     Iterable<String> methodNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final methodList = methodNames.toNonEmptyList('methodNames');

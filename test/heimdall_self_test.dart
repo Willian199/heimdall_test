@@ -284,6 +284,32 @@ void main() {
       }
     });
 
+    test('every rule with a package filter has a non-nullable resolution and a documented default', () {
+      var checked = 0;
+      for (final member in project.members) {
+        if (!member.owner.relativePath.startsWith('src/features/') || !member.owner.isExtension || member.name.startsWith('_')) {
+          continue;
+        }
+        final package = member.parameters.where((parameter) => parameter.name?.lexeme == 'fromPackage').singleOrNull;
+        final resolution = member.parameters.where((parameter) => parameter.name?.lexeme == 'resolution').singleOrNull;
+        if (package == null && resolution == null) {
+          continue;
+        }
+        final rule = '${member.ownerName}.${member.name}';
+        checked++;
+        expect(package?.type?.toSource(), 'String?', reason: rule);
+        expect(resolution?.type?.toSource(), 'TypeResolution', reason: rule);
+        final pattern = const ['StartingWith', 'EndingWith', 'Matching'].any(member.name.contains);
+        final expected = member.name.contains('Assignable')
+            ? TypeResolution.hierarchy
+            : pattern
+            ? TypeResolution.textual
+            : TypeResolution.direct;
+        expect(resolution?.defaultClause?.value.toSource(), expected.toString(), reason: rule);
+      }
+      expect(checked, greaterThan(0));
+    });
+
     test('keeps each enum in its own utility file', () {
       expect(project.enumDeclarations, isNotEmpty);
       for (final declaration in project.enumDeclarations) {

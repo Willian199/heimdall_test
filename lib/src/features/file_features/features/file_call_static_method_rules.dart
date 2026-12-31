@@ -7,17 +7,32 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension FileCallStaticMethodPredicateRules on FilePredicateBuilder {
   /// Selects files that call [methodName] on [targetType].
-  FilePredicateBuilder callStaticMethod(String targetType, String methodName, {TypeResolution? resolution, String? fromPackage}) {
+  FilePredicateBuilder callStaticMethod(
+    String targetType,
+    String methodName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(staticMethodQuery<HeimdallSourceFile>(targetType, [methodName], resolution: resolution, fromPackage: fromPackage).matches);
   }
 
   /// Selects files that do not call [methodName] on [targetType].
-  FilePredicateBuilder notCallStaticMethod(String targetType, String methodName, {TypeResolution? resolution, String? fromPackage}) {
+  FilePredicateBuilder notCallStaticMethod(
+    String targetType,
+    String methodName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(staticMethodQuery<HeimdallSourceFile>(targetType, [methodName], resolution: resolution, fromPackage: fromPackage).doesNotMatch);
   }
 
   /// Selects files that call every method in [methodNames] on [targetType].
-  FilePredicateBuilder callAllStaticMethods(String targetType, Iterable<String> methodNames, {TypeResolution? resolution, String? fromPackage}) {
+  FilePredicateBuilder callAllStaticMethods(
+    String targetType,
+    Iterable<String> methodNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
       staticMethodQuery<HeimdallSourceFile>(targetType, methodList, resolution: resolution, fromPackage: fromPackage).predicate(
@@ -30,7 +45,12 @@ extension FileCallStaticMethodPredicateRules on FilePredicateBuilder {
   }
 
   /// Selects files that call at least one method in [methodNames] on [targetType].
-  FilePredicateBuilder callAnyStaticMethod(String targetType, Iterable<String> methodNames, {TypeResolution? resolution, String? fromPackage}) {
+  FilePredicateBuilder callAnyStaticMethod(
+    String targetType,
+    Iterable<String> methodNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
       staticMethodQuery<HeimdallSourceFile>(targetType, methodList, resolution: resolution, fromPackage: fromPackage).predicate(
@@ -44,7 +64,12 @@ extension FileCallStaticMethodPredicateRules on FilePredicateBuilder {
   }
 
   /// Selects files that call no methods in [methodNames] on [targetType].
-  FilePredicateBuilder callNoStaticMethods(String targetType, Iterable<String> methodNames, {TypeResolution? resolution, String? fromPackage}) {
+  FilePredicateBuilder callNoStaticMethods(
+    String targetType,
+    Iterable<String> methodNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
     return satisfy(
       staticMethodQuery<HeimdallSourceFile>(targetType, methodList, resolution: resolution, fromPackage: fromPackage).predicate(
@@ -62,12 +87,22 @@ extension FileCallStaticMethodPredicateRules on FilePredicateBuilder {
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension FileCallStaticMethodShouldRules on FileShouldBuilder {
   /// Requires matching files to call [methodName] on [targetType].
-  HeimdallRule<HeimdallSourceFile> callStaticMethod(String targetType, String methodName, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallSourceFile> callStaticMethod(
+    String targetType,
+    String methodName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(staticMethodQuery<HeimdallSourceFile>(targetType, [methodName], resolution: resolution, fromPackage: fromPackage).requireMatch);
   }
 
   /// Requires matching files to not call [methodName] on [targetType].
-  HeimdallRule<HeimdallSourceFile> notCallStaticMethod(String targetType, String methodName, {TypeResolution? resolution, String? fromPackage}) {
+  HeimdallRule<HeimdallSourceFile> notCallStaticMethod(
+    String targetType,
+    String methodName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(_fileShouldNotCallStaticMethod(targetType, methodName, resolution: resolution, fromPackage: fromPackage));
   }
 
@@ -75,7 +110,7 @@ extension FileCallStaticMethodShouldRules on FileShouldBuilder {
   HeimdallRule<HeimdallSourceFile> callAllStaticMethods(
     String targetType,
     Iterable<String> methodNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
@@ -91,7 +126,7 @@ extension FileCallStaticMethodShouldRules on FileShouldBuilder {
   HeimdallRule<HeimdallSourceFile> callAnyStaticMethod(
     String targetType,
     Iterable<String> methodNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
@@ -107,7 +142,7 @@ extension FileCallStaticMethodShouldRules on FileShouldBuilder {
   HeimdallRule<HeimdallSourceFile> callNoStaticMethods(
     String targetType,
     Iterable<String> methodNames, {
-    TypeResolution? resolution,
+    TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) {
     final methodList = methodNames.toNonEmptyList('methodNames');
@@ -124,7 +159,7 @@ extension FileCallStaticMethodShouldRules on FileShouldBuilder {
 HeimdallCondition<HeimdallSourceFile> _fileShouldNotCallStaticMethod(
   String targetType,
   String methodName, {
-  TypeResolution? resolution,
+  TypeResolution resolution = TypeResolution.direct,
   String? fromPackage,
 }) {
   return HeimdallCondition('not call static method $targetType.$methodName'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {

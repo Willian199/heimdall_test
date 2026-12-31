@@ -9,7 +9,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithPredicateRules on Member
   /// Selects members declared in classes that extend type name starting with [prefix].
   MemberPredicateBuilder areDeclaredInClassesThatExtendTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return areDeclaredInClassesThat(classExtendsTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -18,7 +18,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithPredicateRules on Member
   /// Selects members that do not satisfy `areDeclaredInClassesThatExtendTypeNameStartingWith`.
   MemberPredicateBuilder areNotDeclaredInClassesThatExtendTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return satisfy(_memberDoesNotBeDeclaredInClassesThatExtendTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -27,7 +27,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithPredicateRules on Member
   /// Selects members declared in classes that extend type name starting with any value in [prefixes].
   MemberPredicateBuilder areDeclaredInClassesThatExtendTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -42,7 +42,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithPredicateRules on Member
   /// Selects members declared in classes that extend type name starting with every value in [prefixes].
   MemberPredicateBuilder areDeclaredInClassesThatExtendTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -57,7 +57,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithPredicateRules on Member
   /// Selects members declared in classes that extend type name starting with none of [prefixes].
   MemberPredicateBuilder areDeclaredInClassesThatExtendTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -77,7 +77,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
   /// Requires members to be declared in classes that extend type name starting with [prefix].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return beDeclaredInClassesThat(classExtendsTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -86,7 +86,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
   /// Requires members not to satisfy `beDeclaredInClassesThatExtendTypeNameStartingWith`.
   HeimdallRule<HeimdallMember> notBeDeclaredInClassesThatExtendTypeNameStartingWith(
     String prefix, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     return notBeDeclaredInClassesThat(classExtendsTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
@@ -95,7 +95,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
   /// Requires members to be declared in classes that extend type name starting with any value in [prefixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameStartingWithAnyOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -116,7 +116,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
   /// Requires members to be declared in classes that extend type name starting with every value in [prefixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameStartingWithAllOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
@@ -137,7 +137,7 @@ extension MemberDeclaredInClassesThatExtendsStartingWithShouldRules on MemberSho
   /// Requires members to be declared in classes that extend type name starting with none of [prefixes].
   HeimdallRule<HeimdallMember> beDeclaredInClassesThatExtendTypeNameStartingWithNoneOf(
     Iterable<String> prefixes, {
-    TypeResolution resolution = TypeResolution.hierarchy,
+    TypeResolution resolution = TypeResolution.textual,
     String? fromPackage,
   }) {
     final valueList = prefixes.toNonEmptyList('prefixes');

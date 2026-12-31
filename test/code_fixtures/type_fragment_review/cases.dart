@@ -16,6 +16,9 @@ class Shapes {
 
   int sum(int first, int second) => first + second;
   String text() => 'a; b';
+  String raw() => r'a /* b */ ; c';
+  String interpolate(int n) => 'sum = ${n + 1}';
+  int increment(int n) => n++;
 }
 
 T identity<T>(T value) => value;

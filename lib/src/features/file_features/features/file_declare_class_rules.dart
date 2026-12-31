@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/heimdall_source_file_extension.dart';
 
 /// Predicate-side DSL for declared class rules.
 extension FileDeclareClassPredicateRules on FilePredicateBuilder {
@@ -150,11 +149,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldNotDeclareClass(
           (declaration) => item.nodeFinding(
             declaration,
             'declares forbidden class $className',
-            offset: switch (declaration) {
-              ClassDeclaration() => declaration.namePart.typeName.offset,
-              ClassTypeAlias() => declaration.name.offset,
-              _ => declaration.offset,
-            },
+            offset: declaration.nameOffset,
           ),
         )
         .toList();

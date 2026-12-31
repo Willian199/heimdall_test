@@ -53,7 +53,7 @@ void main() {
 
   test('custom importer exclusions use the same fallback without generated suffixes', () {
     fixture = '$_root/custom_exclusion';
-    final project = importProject(options: [PathPredicateImportOption((path) => !pathMatches(path, '**/hidden/**'))]);
+    final project = importProject(options: [PathPredicateImportOption((path) => !PathMatcher.pathMatches(path, '**/hidden/**'))]);
     final files = project.files.toList();
     expect(project.fileByRelativePath('hidden/model.dart'), isNull);
     final report = domain()
@@ -298,7 +298,7 @@ void main() {
     expect(report.findings.single.line, 6);
     final source = project.fileByRelativePath('domain/user.dart')!;
     for (final directive in source.importDirectives.take(5)) {
-      expect(project.dependencyOf(directive).targetPath, isNull);
+      expect(project.resolveDirective(directive).targetPath, isNull);
     }
   });
 
@@ -309,8 +309,8 @@ void main() {
     expect(report.findings.single.message, 'Layer Domain may not access Generated via ../generated/valid.g.dart (import path fallback)');
     expect(report.findings.single.line, 8);
     final source = project.fileByRelativePath('domain/user.dart')!;
-    expect(project.dependencyOf(source.importDirectives.first).targetPath, isNull);
-    expect(project.dependencyOf(source.importDirectives[6]).targetPath, isNull);
+    expect(project.resolveDirective(source.importDirectives.first).targetPath, isNull);
+    expect(project.resolveDirective(source.importDirectives[6]).targetPath, isNull);
   }, testOn: 'windows');
 
   test('encoded filenames valid on Unix remain eligible fallback targets', () {

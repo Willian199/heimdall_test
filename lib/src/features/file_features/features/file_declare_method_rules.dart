@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/heimdall_source_file_extension.dart';
 
 /// Predicate-side DSL for declared method rules.
 extension FileDeclareMethodPredicateRules on FilePredicateBuilder {
@@ -103,13 +102,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldDeclareMethod(
   String methodName,
 ) {
   return HeimdallCondition('declare method $methodName', (item, _) {
-    final hasTopLevelFunction = item.topLevelFunctions.any(
-      (declaration) => declaration.name.lexeme == methodName,
-    );
-    final hasClassMethod = item.methods.any(
-      (member) => member.name.lexeme == methodName,
-    );
-    final findings = hasTopLevelFunction || hasClassMethod
+    final findings = _declaresMethod(item, methodName)
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -159,13 +152,8 @@ HeimdallPredicate<HeimdallSourceFile> _fileDoesNotDeclareMethod(
 }
 
 bool _declaresMethod(HeimdallSourceFile item, String methodName) {
-  final hasTopLevelFunction = item.topLevelFunctions.any(
-    (declaration) => declaration.name.lexeme == methodName,
-  );
-  final hasClassMethod = item.methods.any(
-    (member) => member.name.lexeme == methodName,
-  );
-  return hasTopLevelFunction || hasClassMethod;
+  return item.topLevelFunctions.any((declaration) => declaration.name.lexeme == methodName) ||
+      item.methods.any((member) => member.name.lexeme == methodName);
 }
 
 Iterable<({AstNode node, int offset})> _matchingMethods(

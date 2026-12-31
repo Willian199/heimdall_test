@@ -128,7 +128,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotReceiveParameter(
     final findings = _matchingParameters(item, parameterName).map(
       (match) {
         final location = item.sourceLocationAt(
-          match.parameter.offset,
+          match.offset,
         );
         return HeimdallValidationInfo(
           filePath: item.sourcePath,
@@ -166,36 +166,12 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotReceiveParameter(
 }
 
 bool _receivesParameter(HeimdallDeclaration item, String parameterName) {
-  if (item.node is ExtensionTypeDeclaration &&
-      (item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.formalParameters.parameters.any(
-        (parameter) => parameter.matchesPositionalOrRequiredNamedParameter(parameterName),
-      )) {
-    return true;
-  }
-
-  return item.constructors.any(
-    (constructor) => constructor.parameters.parameters.any(
-      (parameter) => parameter.matchesPositionalOrRequiredNamedParameter(parameterName),
-    ),
-  );
+  return _matchingParameters(item, parameterName).isNotEmpty;
 }
 
-Iterable<({AstNode constructor, FormalParameter parameter})> _matchingParameters(
+Iterable<FormalParameter> _matchingParameters(
   HeimdallDeclaration item,
   String parameterName,
-) sync* {
-  if (item.node is ExtensionTypeDeclaration) {
-    for (final parameter in (item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.formalParameters.parameters) {
-      if (parameter.matchesPositionalOrRequiredNamedParameter(parameterName)) {
-        yield (constructor: (item.node as ExtensionTypeDeclaration).extensionTypePrimaryConstructor, parameter: parameter);
-      }
-    }
-  }
-  for (final constructor in item.constructors) {
-    for (final parameter in constructor.parameters.parameters) {
-      if (parameter.matchesPositionalOrRequiredNamedParameter(parameterName)) {
-        yield (constructor: constructor, parameter: parameter);
-      }
-    }
-  }
-}
+) => item.writtenConstructors
+    .expand((constructor) => constructor.parameters.parameters)
+    .where((parameter) => parameter.matchesPositionalOrRequiredNamedParameter(parameterName));

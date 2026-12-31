@@ -4,8 +4,8 @@ import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
-import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
+import 'package:heimdall_test/src/util/extension/calls/heimdall_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
@@ -118,7 +118,7 @@ HeimdallCondition<HeimdallMember> _callMethodNameEndingWithCondition(String suff
 }
 
 bool _memberCallsMethodName(HeimdallMember item, String suffix) {
-  return item.node.hasMethodInvocationWhere((methodName) => methodName.endsWith(suffix));
+  return item.methodInvocationWhere((methodName) => methodName.endsWith(suffix)) != null;
 }
 
 HeimdallPredicate<HeimdallMember> _callMethodNameEndingWithPredicate(String suffix) {

@@ -1,4 +1,5 @@
-import 'package:widgets/widgets.dart' as ui;
+import 'widgets.dart';
+import 'widgets.dart' as ui;
 
 void topLevel() {
   print('top');

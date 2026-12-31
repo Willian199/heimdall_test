@@ -12,11 +12,11 @@ void main() {
     final member = first.memberOf(node);
 
     expect(member.node, same(node));
-    expect(member.declaration, same(first.declarationOf(node.owner)));
+    expect(member.owner, same(first.declarationOf(node.owner)));
     expect(first.memberOf(node), same(member));
     expect(() => second.memberOf(node), throwsStateError);
-    expect(member.sourcePath, member.declaration.file.absolutePath);
-    expect(member.location, member.declaration.file.lineInfo.getLocation(node.offset));
+    expect(member.sourcePath, member.owner.unit.absolutePath);
+    expect(member.location, member.owner.unit.lineInfo.getLocation(node.offset));
     expect(member.parameters.clear, throwsUnsupportedError);
     expect(member.executableExpressions.clear, throwsUnsupportedError);
   });
@@ -32,8 +32,8 @@ void main() {
     const targetUri = 'package:sample/src/domain/user.dart';
     final completeNode = completeSource.importDirectives.singleWhere((directive) => directive.targetUri == targetUri);
     final partialNode = partialSource.importDirectives.singleWhere((directive) => directive.targetUri == targetUri);
-    final completeDependency = complete.dependencyOf(completeNode);
-    final partialDependency = partial.dependencyOf(partialNode);
+    final completeDependency = complete.resolveDirective(completeNode);
+    final partialDependency = partial.resolveDirective(partialNode);
     final target = complete.fileByRelativePath('lib/src/domain/user.dart')!;
 
     expect(partialSource.absolutePath, completeSource.absolutePath);
@@ -46,15 +46,15 @@ void main() {
     expect(completeSource.resolvedImports(complete), contains(completeNode));
     expect(partialSource.unresolvedLocalImports(partial), contains(partialNode));
     expect(partialSource.resolvedImports(partial), isEmpty);
-    expect(() => complete.dependencyOf(partialNode), throwsStateError);
-    expect(() => partial.dependencyOf(completeNode), throwsStateError);
-    expect(complete.dependencyOf(completeNode).targetFile, same(target));
-    expect(partial.dependencyOf(partialNode).targetFile, isNull);
+    expect(() => complete.resolveDirective(partialNode), throwsStateError);
+    expect(() => partial.resolveDirective(completeNode), throwsStateError);
+    expect(complete.resolveDirective(completeNode).targetFile, same(target));
+    expect(partial.resolveDirective(partialNode).targetFile, isNull);
   });
 
   test('syntax helpers work on consultation nodes without imported context', () {
     final syntax = const HeimdallFileImporter(useCache: false).importPath('test/code_fixtures/context_ownership');
-    final unit = syntax.files.single.unit!;
+    final unit = syntax.files.single.unit;
     final directive = unit.directives.single;
     final declaration = unit.declarations.single;
     final field = declaration.fields.single;
@@ -68,6 +68,6 @@ void main() {
     expect(field.line, 4);
     expect(field.isFinal, isTrue);
     expect(() => project.memberOf(field), throwsStateError);
-    expect(() => project.dependencyOf(directive), throwsStateError);
+    expect(() => project.resolveDirective(directive), throwsStateError);
   });
 }

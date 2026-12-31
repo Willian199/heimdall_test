@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/calls/heimdall_member_extension.dart';
 
 /// Predicate-side DSL for executable method call rules.
 extension MemberCallMethodPredicateRules on MemberPredicateBuilder {
@@ -130,5 +130,5 @@ HeimdallPredicate<HeimdallMember> _memberMatchesCallMethod(String methodName) {
 
 /// Returns `true` when [member] calls [methodName].
 bool _memberCallsMethod(HeimdallMember member, String methodName, HeimdallProject project) {
-  return member.node.hasMethodInvocationWhere((name) => name == methodName, project: project);
+  return member.methodInvocationWhere((name) => name == methodName, project: project) != null;
 }

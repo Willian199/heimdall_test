@@ -10,13 +10,13 @@ void main() {
     final cases = <(String, HeimdallRule<HeimdallMember> Function(MemberShouldBuilder))>[
       ('access field logger', (b) => b.notAccessField('logger')),
       ('be annotated with Logger', (b) => b.notBeAnnotatedWith('Logger')),
-      ('be annotated with type name ending with Logger', (b) => b.notBeAnnotatedWithTypeNameEndingWith('Logger')),
-      ('be annotated with type name matching Logger', (b) => b.notBeAnnotatedWithTypeNameMatching(pattern)),
-      ('be annotated with type name starting with Logger', (b) => b.notBeAnnotatedWithTypeNameStartingWith('Logger')),
+      ('be annotated with type name ending with Logger (as written)', (b) => b.notBeAnnotatedWithTypeNameEndingWith('Logger')),
+      ('be annotated with type name matching Logger (as written)', (b) => b.notBeAnnotatedWithTypeNameMatching(pattern)),
+      ('be annotated with type name starting with Logger (as written)', (b) => b.notBeAnnotatedWithTypeNameStartingWith('Logger')),
       ('call constructor Logger', (b) => b.notCallConstructor('Logger')),
-      ('call constructor type name ending with Logger', (b) => b.notCallConstructorTypeNameEndingWith('Logger')),
-      ('call constructor type name matching Logger', (b) => b.notCallConstructorTypeNameMatching(pattern)),
-      ('call constructor type name starting with Logger', (b) => b.notCallConstructorTypeNameStartingWith('Logger')),
+      ('call constructor type name ending with Logger (as written)', (b) => b.notCallConstructorTypeNameEndingWith('Logger')),
+      ('call constructor type name matching Logger (as written)', (b) => b.notCallConstructorTypeNameMatching(pattern)),
+      ('call constructor type name starting with Logger (as written)', (b) => b.notCallConstructorTypeNameStartingWith('Logger')),
       ('call method load', (b) => b.notCallMethod('load')),
       ('call method name ending with load', (b) => b.notCallMethodNameEndingWith('load')),
       ('call method name matching Logger', (b) => b.notCallMethodNameMatching(pattern)),
@@ -34,32 +34,50 @@ void main() {
         (b) => b.notBeDeclaredInClassesAssignableToTypeNameStartingWith('Logger'),
       ),
       ('be declared in classes that extend Logger', (b) => b.notBeDeclaredInClassesThatExtend('Logger')),
-      ('be declared in classes that extend type name ending with Logger', (b) => b.notBeDeclaredInClassesThatExtendTypeNameEndingWith('Logger')),
-      ('be declared in classes that extend type name matching Logger', (b) => b.notBeDeclaredInClassesThatExtendTypeNameMatching(pattern)),
-      ('be declared in classes that extend type name starting with Logger', (b) => b.notBeDeclaredInClassesThatExtendTypeNameStartingWith('Logger')),
-      ('be declared in classes that mixin Logger', (b) => b.notBeDeclaredInClassesThatApplyMixin('Logger')),
-      ('be declared in classes that mixin type name ending with Logger', (b) => b.notBeDeclaredInClassesThatApplyMixinTypeNameEndingWith('Logger')),
-      ('be declared in classes that mixin type name matching Logger', (b) => b.notBeDeclaredInClassesThatApplyMixinTypeNameMatching(pattern)),
       (
-        'be declared in classes that mixin type name starting with Logger',
+        'be declared in classes that extend type name ending with Logger (as written)',
+        (b) => b.notBeDeclaredInClassesThatExtendTypeNameEndingWith('Logger'),
+      ),
+      (
+        'be declared in classes that extend type name matching Logger (as written)',
+        (b) => b.notBeDeclaredInClassesThatExtendTypeNameMatching(pattern),
+      ),
+      (
+        'be declared in classes that extend type name starting with Logger (as written)',
+        (b) => b.notBeDeclaredInClassesThatExtendTypeNameStartingWith('Logger'),
+      ),
+      ('be declared in classes that mixin Logger', (b) => b.notBeDeclaredInClassesThatApplyMixin('Logger')),
+      (
+        'be declared in classes that mixin type name ending with Logger (as written)',
+        (b) => b.notBeDeclaredInClassesThatApplyMixinTypeNameEndingWith('Logger'),
+      ),
+      (
+        'be declared in classes that mixin type name matching Logger (as written)',
+        (b) => b.notBeDeclaredInClassesThatApplyMixinTypeNameMatching(pattern),
+      ),
+      (
+        'be declared in classes that mixin type name starting with Logger (as written)',
         (b) => b.notBeDeclaredInClassesThatApplyMixinTypeNameStartingWith('Logger'),
       ),
       ('be declared in classes that implement Logger', (b) => b.notBeDeclaredInClassesThatImplement('Logger')),
       (
-        'be declared in classes that implement type name ending with Logger',
+        'be declared in classes that implement type name ending with Logger (as written)',
         (b) => b.notBeDeclaredInClassesThatImplementTypeNameEndingWith('Logger'),
       ),
-      ('be declared in classes that implement type name matching Logger', (b) => b.notBeDeclaredInClassesThatImplementTypeNameMatching(pattern)),
       (
-        'be declared in classes that implement type name starting with Logger',
+        'be declared in classes that implement type name matching Logger (as written)',
+        (b) => b.notBeDeclaredInClassesThatImplementTypeNameMatching(pattern),
+      ),
+      (
+        'be declared in classes that implement type name starting with Logger (as written)',
         (b) => b.notBeDeclaredInClassesThatImplementTypeNameStartingWith('Logger'),
       ),
       ('be declared in extensions on Logger', (b) => b.notBeDeclaredInExtensions('Logger')),
       ('have declared type assignable to Logger', (b) => b.notHaveDeclaredFieldTypeAssignableTo('Logger')),
       ('have declared type name Logger', (b) => b.notHaveDeclaredFieldTypeName('Logger')),
-      ('have declared type name ending with Logger', (b) => b.notHaveDeclaredFieldTypeNameEndingWith('Logger')),
-      ('have declared type name matching Logger', (b) => b.notHaveDeclaredFieldTypeNameMatching(pattern)),
-      ('have declared type name starting with Logger', (b) => b.notHaveDeclaredFieldTypeNameStartingWith('Logger')),
+      ('have declared type name ending with Logger (as written)', (b) => b.notHaveDeclaredFieldTypeNameEndingWith('Logger')),
+      ('have declared type name matching Logger (as written)', (b) => b.notHaveDeclaredFieldTypeNameMatching(pattern)),
+      ('have declared type name starting with Logger (as written)', (b) => b.notHaveDeclaredFieldTypeNameStartingWith('Logger')),
       ('have name load', (b) => b.haveNameDifferentFrom('load')),
       ('have name ending with load', (b) => b.notHaveNameEndingWith('load')),
       ('have name matching Logger', (b) => b.notHaveNameMatching(pattern)),
@@ -69,15 +87,15 @@ void main() {
       ('have required named parameter logger', (b) => b.haveNoRequiredNamedParameter('logger')),
       ('have required parameter logger', (b) => b.haveNoRequiredParameter('logger')),
       ('have raw return type Logger', (b) => b.notHaveReturnType('Logger')),
-      ('have return type name ending with Logger', (b) => b.notHaveReturnTypeNameEndingWith('Logger')),
-      ('have return type name matching Logger', (b) => b.notHaveReturnTypeNameMatching(pattern)),
-      ('have return type name starting with Logger', (b) => b.notHaveReturnTypeNameStartingWith('Logger')),
+      ('have return type name ending with Logger (as written)', (b) => b.notHaveReturnTypeNameEndingWith('Logger')),
+      ('have return type name matching Logger (as written)', (b) => b.notHaveReturnTypeNameMatching(pattern)),
+      ('have return type name starting with Logger (as written)', (b) => b.notHaveReturnTypeNameStartingWith('Logger')),
       ('be method', (b) => b.notBeOfKind(MemberKind.method)),
       ('receive parameter assignable to Logger', (b) => b.notReceiveParameterAssignableTo('Logger')),
       ('receive parameter type name Logger', (b) => b.notReceiveParameterTypeName('Logger')),
-      ('receive parameter type name ending with Logger', (b) => b.notReceiveParameterTypeNameEndingWith('Logger')),
-      ('receive parameter type name matching Logger', (b) => b.notReceiveParameterTypeNameMatching(pattern)),
-      ('receive parameter type name starting with Logger', (b) => b.notReceiveParameterTypeNameStartingWith('Logger')),
+      ('receive parameter type name ending with Logger (as written)', (b) => b.notReceiveParameterTypeNameEndingWith('Logger')),
+      ('receive parameter type name matching Logger (as written)', (b) => b.notReceiveParameterTypeNameMatching(pattern)),
+      ('receive parameter type name starting with Logger (as written)', (b) => b.notReceiveParameterTypeNameStartingWith('Logger')),
     ];
 
     for (final (description, build) in cases) {
@@ -168,6 +186,134 @@ void main() {
     final classRule = Heimdall.classes().should().not().haveTypeName('User');
     expect(classRule.description, 'classes should not (have type name User)');
     expect(classRule.check(project).description, classRule.description);
+  });
+
+  test('shouldNotExist respects the file selector inversion and the empty selection policy', () {
+    final forbidden = Heimdall.files().that().haveName('user.dart').shouldNotExist().check(project);
+    expect(forbidden.description, 'files that have name user.dart should not exist');
+    expect(forbidden.findings.single.message, 'should not exist');
+
+    final allowed = Heimdall.noFiles().that().haveName('user.dart').shouldNotExist().check(project);
+    expect(allowed.description, 'no files that have name user.dart should not exist');
+    expect(allowed.checkedCount, 1);
+    allowed.assertNoFindings();
+
+    final missing = Heimdall.noFiles().that().haveName('missing.dart').shouldNotExist();
+    expect(missing.check(project).findings, isNotEmpty);
+    missing.allowEmpty().check(project).assertNoFindings();
+  });
+
+  test('file constructor conditions, predicates and findings retain the class scope', () {
+    final rule = Heimdall.files().should().notDeclareConstructor(className: 'User');
+    final report = rule.check(project);
+    expect(report.description, 'files should not declare constructor new in User');
+    expect(report.findings.single.message, 'declares forbidden constructor new in User');
+    Heimdall.files().should().notDeclareConstructor(className: 'Logger').check(project).assertNoFindings();
+    expect(Heimdall.files().should().notDeclareConstructor().description, 'files should not declare constructor new');
+    expect(Heimdall.files().should().not().notDeclareConstructor(className: 'User').description, 'files should declare constructor new in User');
+    expect(Heimdall.files().should().notDeclareConstConstructor(className: 'User').description, 'files should not declare const constructor in User');
+    expect(
+      Heimdall.files().should().notDeclareFactoryConstructor(className: 'User').description,
+      'files should not declare factory constructor in User',
+    );
+    expect(
+      Heimdall.files().that().notDeclareConstructor(className: 'User').should().exist().description,
+      'files that not declare constructor new in User should exist',
+    );
+    expect(
+      Heimdall.files().that().declareAllConstructors(['new'], className: 'User').should().exist().description,
+      'files that declare all constructors new in User should exist',
+    );
+    final none = Heimdall.files().should().declareNoConstructors(['new', 'named'], className: 'User').check(project);
+    expect(none.description, 'files should declare no constructors new, named in User');
+    expect(none.findings.single.message, 'should not declare constructor new in User');
+  });
+
+  test('class and file prohibitions retain not in assertion headers', () {
+    for (final (rule, description) in [
+      (Heimdall.classes().should().notDeclareConstructor(), 'classes should not declare constructor new'),
+      (Heimdall.files().should().notImportUri('dart:io'), 'files should not import dart:io'),
+    ]) {
+      final report = rule.check(project);
+      expect(rule.description, description);
+      expect(report.description, description);
+      expect(report.findings, hasLength(1));
+      expect(
+        report.assertNoFindings,
+        throwsA(isA<StateError>().having((e) => e.message, 'header', startsWith('Heimdall saw rule breaches: $description\n'))),
+      );
+    }
+  });
+
+  test('member owner list conditions keep the class relationship in the rule and report', () {
+    MemberShouldBuilder members() => Heimdall.members().should();
+    final pairs = [
+      (members().beDeclaredInClassesAssignableToAllOf(['Logger']), members().beDeclaredInClassesAssignableToNoneOf(['Logger'])),
+      (
+        members().beDeclaredInClassesAssignableToTypeNameEndingWithAllOf(['Logger']),
+        members().beDeclaredInClassesAssignableToTypeNameEndingWithNoneOf(['Logger']),
+      ),
+      (
+        members().beDeclaredInClassesAssignableToTypeNameMatchingAllOf([pattern]),
+        members().beDeclaredInClassesAssignableToTypeNameMatchingNoneOf([pattern]),
+      ),
+      (
+        members().beDeclaredInClassesAssignableToTypeNameStartingWithAllOf(['Logger']),
+        members().beDeclaredInClassesAssignableToTypeNameStartingWithNoneOf(['Logger']),
+      ),
+      (members().beDeclaredInClassesMatchingAllOf([classPredicate]), members().beDeclaredInClassesMatchingNoneOf([classPredicate])),
+      (members().beDeclaredInClassesThatExtendAllOf(['Logger']), members().beDeclaredInClassesThatExtendNoneOf(['Logger'])),
+      (
+        members().beDeclaredInClassesThatExtendTypeNameEndingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatExtendTypeNameEndingWithNoneOf(['Logger']),
+      ),
+      (
+        members().beDeclaredInClassesThatExtendTypeNameMatchingAllOf([pattern]),
+        members().beDeclaredInClassesThatExtendTypeNameMatchingNoneOf([pattern]),
+      ),
+      (
+        members().beDeclaredInClassesThatExtendTypeNameStartingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatExtendTypeNameStartingWithNoneOf(['Logger']),
+      ),
+      (members().beDeclaredInClassesThatApplyMixinAllOf(['Logger']), members().beDeclaredInClassesThatApplyMixinNoneOf(['Logger'])),
+      (
+        members().beDeclaredInClassesThatApplyMixinTypeNameEndingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatApplyMixinTypeNameEndingWithNoneOf(['Logger']),
+      ),
+      (
+        members().beDeclaredInClassesThatApplyMixinTypeNameMatchingAllOf([pattern]),
+        members().beDeclaredInClassesThatApplyMixinTypeNameMatchingNoneOf([pattern]),
+      ),
+      (
+        members().beDeclaredInClassesThatApplyMixinTypeNameStartingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatApplyMixinTypeNameStartingWithNoneOf(['Logger']),
+      ),
+      (members().beDeclaredInClassesThatImplementAllOf(['Logger']), members().beDeclaredInClassesThatImplementNoneOf(['Logger'])),
+      (
+        members().beDeclaredInClassesThatImplementTypeNameEndingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatImplementTypeNameEndingWithNoneOf(['Logger']),
+      ),
+      (
+        members().beDeclaredInClassesThatImplementTypeNameMatchingAllOf([pattern]),
+        members().beDeclaredInClassesThatImplementTypeNameMatchingNoneOf([pattern]),
+      ),
+      (
+        members().beDeclaredInClassesThatImplementTypeNameStartingWithAllOf(['Logger']),
+        members().beDeclaredInClassesThatImplementTypeNameStartingWithNoneOf(['Logger']),
+      ),
+    ];
+    for (final (all, none) in pairs) {
+      expect(all.description, startsWith('members should be declared in classes that '));
+      expect(all.description, contains('all of '));
+      expect(none.description, startsWith('members should be declared in classes that '));
+      expect(none.description, contains('none of '));
+      expect(none.check(project).description, none.description);
+    }
+    final rule = members().beDeclaredInClassesThatExtendNoneOf(['Logger', 'Unused']);
+    expect(rule.description, 'members should be declared in classes that extend none of Logger, Unused');
+    final failure = members().beDeclaredInClassesMatchingNoneOf([HeimdallPredicate('are users', (item, _) => item.name == 'User')]).check(project);
+    expect(failure.description, 'members should be declared in classes that match none of are users');
+    expect(failure.findings.first.message, 'should not be declared in classes that are users');
   });
 
   test('composed conditions retain each prohibition in the description', () {

@@ -10,7 +10,9 @@ void main() {
     expect(project.parseErrors, isEmpty);
     expect(project.packageName, 'package_uri_escape_fixture');
     expect(consumer.sourceUris.single.isValid, isFalse);
-    expect(project.dependencyOf(dependency).targetFiles, isEmpty);
+    expect(consumer.sourceUris.single.relativeDestination, isNull);
+    expect(consumer.sourceUris.single.uri, same(consumer.sourceUris.single.uri));
+    expect(project.resolveDirective(dependency).targetFiles, isEmpty);
     expect(consumer.externalImports(project), contains(dependency));
   });
 }

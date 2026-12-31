@@ -88,7 +88,7 @@ Set<String> _publicTwoSidedFeatureMethodNames(
 }) {
   return project.files
       .where(
-        (file) => pathMatches(
+        (file) => PathMatcher.pathMatches(
           file.relativePath,
           'src/features/member_features/features/*.dart',
         ),

@@ -20,7 +20,7 @@ abstract final class _RegexPatterns {
   static final toUpper = RegExp('toUpper');
   static final helper = RegExp('Helper');
   static final tracked = RegExp('Tracked');
-  static final endsWithCubit = RegExp(r'Cubit$');
+  static final endsWithCubit = RegExp(r'Cubit\??$');
   static final missingType = RegExp('Missing');
   static final child = RegExp('Child');
   static final parent = RegExp('Parent');
@@ -496,21 +496,21 @@ void main() {
           .and()
           .receiveParameterTypeName('ParentCubit')
           .and()
-          .receiveParameterTypeNameEndingWithAnyOf(['Missing', 'Cubit'])
+          .receiveParameterTypeNameEndingWithAnyOf(['Missing', 'Cubit'], resolution: TypeResolution.direct)
           .and()
-          .receiveParameterTypeNameEndingWithAllOf(['Cubit'])
+          .receiveParameterTypeNameEndingWithAllOf(['Cubit'], resolution: TypeResolution.direct)
           .and()
-          .receiveParameterTypeNameStartingWithAnyOf(['Missing', 'Child'])
+          .receiveParameterTypeNameStartingWithAnyOf(['Missing', 'Child'], resolution: TypeResolution.direct)
           .and()
-          .receiveParameterTypeNameStartingWithAllOf(['Child', 'View', 'Parent'])
+          .receiveParameterTypeNameStartingWithAllOf(['Child', 'View', 'Parent'], resolution: TypeResolution.direct)
           .and()
-          .receiveParameterTypeNameMatching(_RegexPatterns.endsWithCubit)
+          .receiveParameterTypeNameMatching(_RegexPatterns.endsWithCubit, resolution: TypeResolution.direct)
           .and()
-          .receiveParameterTypeNameMatchingAnyOf([_RegexPatterns.missingType, _RegexPatterns.endsWithCubit])
+          .receiveParameterTypeNameMatchingAnyOf([_RegexPatterns.missingType, _RegexPatterns.endsWithCubit], resolution: TypeResolution.direct)
           .and()
-          .receiveParameterTypeNameMatchingAllOf([_RegexPatterns.child, _RegexPatterns.parent])
+          .receiveParameterTypeNameMatchingAllOf([_RegexPatterns.child, _RegexPatterns.parent], resolution: TypeResolution.direct)
           .and()
-          .receiveParameterTypeNameStartingWithNoneOf(['Missing'])
+          .receiveParameterTypeNameStartingWithNoneOf(['Missing'], resolution: TypeResolution.direct)
           .check(project);
       final cubitAssignableConstructorParameters = Heimdall.constructors()
           .that()
@@ -548,13 +548,16 @@ void main() {
           .that()
           .haveName('_nullableAction')
           .should()
-          .notReceiveParameterAssignableTo('Cubit')
+          .notReceiveParameterAssignableTo('Cubit!')
           .check(project);
+      // The fixture writes ExternalWidget without declaring or importing it.
       final externalParameterMethods = Heimdall.methods()
           .that()
           .haveName('_externalAction')
+          .and()
+          .receiveParameterTypeName('ExternalWidget', resolution: TypeResolution.textual)
           .should()
-          .receiveParameterAssignableTo('ExternalWidget')
+          .notReceiveParameterAssignableTo('ExternalWidget')
           .check(project);
       final cubitFields = Heimdall.fields()
           .that()
@@ -567,7 +570,7 @@ void main() {
           .and()
           .haveDeclaredFieldTypeNameEqualToAnyOf(['ChildCubit', 'ViewCubit'])
           .and()
-          .haveDeclaredFieldTypeNameEndingWith('Cubit')
+          .haveDeclaredFieldTypeNameEndingWithAnyOf(['Cubit', 'Cubit?'])
           .and()
           .haveDeclaredFieldTypeNameStartingWithAnyOf(['Child', 'View'])
           .and()
@@ -577,11 +580,11 @@ void main() {
           .check(project);
       final assignableCubitFields = Heimdall.fields()
           .that()
-          .haveDeclaredFieldTypeAssignableTo('Cubit')
+          .haveDeclaredFieldTypeAssignableTo('Cubit!')
           .and()
-          .haveDeclaredFieldTypeAssignableToAnyOf(['Missing', 'Cubit'])
+          .haveDeclaredFieldTypeAssignableToAnyOf(['Missing', 'Cubit!'])
           .and()
-          .haveDeclaredFieldTypeAssignableToAllOf(['Cubit'])
+          .haveDeclaredFieldTypeAssignableToAllOf(['Cubit!'])
           .and()
           .haveDeclaredFieldTypeAssignableToNoneOf(['Missing'])
           .should()
@@ -596,7 +599,7 @@ void main() {
             ),
           )
           .should()
-          .haveDeclaredFieldTypeAssignableTo('Cubit')
+          .haveDeclaredFieldTypeAssignableTo('Cubit!')
           .check(project);
       final multiCubitFields = Heimdall.fields()
           .that()
@@ -607,8 +610,10 @@ void main() {
       final externalFields = Heimdall.fields()
           .that()
           .haveName('externalWidget')
+          .and()
+          .haveDeclaredFieldTypeName('ExternalWidget', resolution: TypeResolution.textual)
           .should()
-          .haveDeclaredFieldTypeAssignableTo('ExternalWidget')
+          .notHaveDeclaredFieldTypeAssignableTo('ExternalWidget')
           .check(project);
       final objectFields = Heimdall.fields().that().haveName('childCubit').should().haveDeclaredFieldTypeAssignableTo('Object').check(project);
 
@@ -635,6 +640,7 @@ void main() {
       expect(dynamicParameterMethods.findings, isEmpty);
       expect(neverParameterMethods.findings, isEmpty);
       expect(nullableParameterMethods.findings, isEmpty);
+      expect(externalParameterMethods.checkedCount, 1);
       expect(externalParameterMethods.findings, isEmpty);
       expect(cubitFields.checkedCount, 5);
       expect(cubitFields.findings, isEmpty);
@@ -644,6 +650,7 @@ void main() {
       expect(widgetCubitFields.findings, hasLength(1));
       expect(widgetCubitFields.findings.single.message, contains('optionalCubit'));
       expect(multiCubitFields.findings, isEmpty);
+      expect(externalFields.checkedCount, 1);
       expect(externalFields.findings, isEmpty);
       expect(objectFields.findings, isEmpty);
     });

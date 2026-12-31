@@ -1,17 +1,19 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/helpers/syntax_condition.dart';
-import 'package:heimdall_test/src/util/analysis/executable_syntax_queries.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side call constructor rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBuilder {
   /// Matches the specified syntax.
   MemberPredicateBuilder callConstructorWithArguments(
     String typeName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) => satisfy(
     _matches(
       typeName,
@@ -19,18 +21,20 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
-      strictNullability: strictNullability,
+      resolution: resolution,
+      fromPackage: fromPackage,
     ),
   );
 
   /// Rejects the specified syntax.
   MemberPredicateBuilder notCallConstructorWithArguments(
     String typeName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) => satisfy(
     _matches(
       typeName,
@@ -38,19 +42,21 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
-      strictNullability: strictNullability,
       prohibited: true,
+      resolution: resolution,
+      fromPackage: fromPackage,
     ),
   );
 
   /// Matches all of [typeNames], using the same argument filters.
   MemberPredicateBuilder callAllConstructorsWithArguments(
     Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -62,7 +68,8 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
-            strictNullability: strictNullability,
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
       ),
@@ -72,11 +79,12 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
   /// Matches any of [typeNames], using the same argument filters.
   MemberPredicateBuilder callAnyConstructorWithArguments(
     Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -88,7 +96,8 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
-            strictNullability: strictNullability,
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
       ),
@@ -98,11 +107,12 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
   /// Matches none of [typeNames], using the same argument filters.
   MemberPredicateBuilder callNoConstructorsWithArguments(
     Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -114,7 +124,8 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
-            strictNullability: strictNullability,
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
       ),
@@ -123,15 +134,17 @@ extension MemberCallConstructorWithArgumentsPredicateRules on MemberPredicateBui
 }
 
 /// Should-side call constructor rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
   /// Matches the specified syntax.
   HeimdallRule<HeimdallMember> callConstructorWithArguments(
     String typeName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) => satisfy(
     _requires(
       typeName,
@@ -139,18 +152,20 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
-      strictNullability: strictNullability,
+      resolution: resolution,
+      fromPackage: fromPackage,
     ),
   );
 
   /// Rejects the specified syntax.
   HeimdallRule<HeimdallMember> notCallConstructorWithArguments(
     String typeName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) => satisfy(
     _requires(
       typeName,
@@ -158,19 +173,21 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
       namedArguments: namedArguments,
       positionalArguments: positionalArguments,
       exactArguments: exactArguments,
-      strictNullability: strictNullability,
       prohibited: true,
+      resolution: resolution,
+      fromPackage: fromPackage,
     ),
   );
 
   /// Matches all of [typeNames], using the same argument filters.
   HeimdallRule<HeimdallMember> callAllConstructorsWithArguments(
     Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -182,7 +199,8 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
-            strictNullability: strictNullability,
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
       ),
@@ -192,11 +210,12 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
   /// Matches any of [typeNames], using the same argument filters.
   HeimdallRule<HeimdallMember> callAnyConstructorWithArguments(
     Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -208,7 +227,8 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
-            strictNullability: strictNullability,
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
       ),
@@ -218,11 +238,12 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
   /// Matches none of [typeNames], using the same argument filters.
   HeimdallRule<HeimdallMember> callNoConstructorsWithArguments(
     Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
     String constructorName = '',
     Map<String, String> namedArguments = const {},
     List<String>? positionalArguments,
     bool exactArguments = false,
-    bool strictNullability = false,
   }) {
     final values = typeNames.toNonEmptyList('typeNames');
     return satisfy(
@@ -234,7 +255,8 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
             namedArguments: namedArguments,
             positionalArguments: positionalArguments,
             exactArguments: exactArguments,
-            strictNullability: strictNullability,
+            resolution: resolution,
+            fromPackage: fromPackage,
           ),
         ),
       ),
@@ -244,48 +266,55 @@ extension MemberCallConstructorWithArgumentsShouldRules on MemberShouldBuilder {
 
 HeimdallPredicate<HeimdallMember> _matches(
   String typeName, {
+  TypeResolution resolution = TypeResolution.direct,
+  String? fromPackage,
   String constructorName = '',
   Map<String, String> namedArguments = const {},
   List<String>? positionalArguments,
   bool exactArguments = false,
-  bool strictNullability = false,
   bool prohibited = false,
 }) {
-  final match = invocationMatcher(
+  final match = ExecutableSyntaxProcessor.invocationMatcher(
     typeName,
     constructor: true,
     constructorName: constructorName,
     namedArguments: namedArguments,
     positionalArguments: positionalArguments,
     exactArguments: exactArguments,
-    strictNullability: strictNullability,
+    resolution: resolution,
+    fromPackage: fromPackage,
   );
   return HeimdallPredicate(
-    '${prohibited ? 'not ' : ''}call constructor $typeName.$constructorName with arguments $positionalArguments $namedArguments (exact: $exactArguments)',
-    (item, project) => prohibited ? !hasSyntaxMatch(item, project, match) : hasSyntaxMatch(item, project, match),
+    '${prohibited ? 'not ' : ''}call constructor $typeName.$constructorName with arguments $positionalArguments $namedArguments (exact: $exactArguments)'
+        .withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) =>
+        prohibited ? !ExecutableSyntaxProcessor.hasSyntaxMatch(item, project, match) : ExecutableSyntaxProcessor.hasSyntaxMatch(item, project, match),
   );
 }
 
 HeimdallCondition<HeimdallMember> _requires(
   String typeName, {
+  TypeResolution resolution = TypeResolution.direct,
+  String? fromPackage,
   String constructorName = '',
   Map<String, String> namedArguments = const {},
   List<String>? positionalArguments,
   bool exactArguments = false,
-  bool strictNullability = false,
   bool prohibited = false,
 }) {
-  final match = invocationMatcher(
+  final match = ExecutableSyntaxProcessor.invocationMatcher(
     typeName,
     constructor: true,
     constructorName: constructorName,
     namedArguments: namedArguments,
     positionalArguments: positionalArguments,
     exactArguments: exactArguments,
-    strictNullability: strictNullability,
+    resolution: resolution,
+    fromPackage: fromPackage,
   );
   return syntaxCondition(
-    '${prohibited ? 'not ' : ''}call constructor $typeName.$constructorName with arguments $positionalArguments $namedArguments (exact: $exactArguments)',
+    '${prohibited ? 'not ' : ''}call constructor $typeName.$constructorName with arguments $positionalArguments $namedArguments (exact: $exactArguments)'
+        .withPackageOrigin(fromPackage, resolution: resolution),
     match,
     prohibited: prohibited,
   );

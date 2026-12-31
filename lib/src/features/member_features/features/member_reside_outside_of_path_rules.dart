@@ -53,12 +53,12 @@ extension MemberResideOutsideOfPathShouldRules on MemberShouldBuilder {
 }
 
 HeimdallPredicate<HeimdallMember> _memberResideOutsideOfPath(String pattern) {
-  return HeimdallPredicate('reside outside of path $pattern', (item, _) => !pathMatches(item.relativePath, pattern));
+  return HeimdallPredicate('reside outside of path $pattern', (item, _) => !PathMatcher.pathMatches(item.relativePath, pattern));
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldResideOutsideOfPath(String pattern) {
   return HeimdallCondition('reside outside of path $pattern', (item, _) {
-    final findings = !pathMatches(item.relativePath, pattern)
+    final findings = !PathMatcher.pathMatches(item.relativePath, pattern)
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

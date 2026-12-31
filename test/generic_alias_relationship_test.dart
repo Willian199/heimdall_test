@@ -7,8 +7,20 @@ void main() {
       'test/generic_alias_relationship_fixtures/lib',
     );
 
-    final report = Heimdall.classes().that().haveTypeName('ChildThroughAlias').should().extend('GenericParent<int>').check(project);
+    final report = Heimdall.classes()
+        .that()
+        .haveTypeName('ChildThroughAlias')
+        .should()
+        .extend('ParentAlias<int>')
+        .and()
+        .notExtend('GenericParent<int>')
+        .and()
+        .extend('GenericParent<int>', resolution: TypeResolution.hierarchy)
+        .and()
+        .notExtend('GenericParent<String>', resolution: TypeResolution.hierarchy)
+        .check(project);
 
+    expect(report.checkedCount, 1);
     expect(report.findings, isEmpty);
   });
 }

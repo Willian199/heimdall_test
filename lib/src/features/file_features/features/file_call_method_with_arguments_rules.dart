@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/helpers/syntax_condition.dart';
-import 'package:heimdall_test/src/util/analysis/executable_syntax_queries.dart';
 
 /// Predicate-side call method rules.
 extension FileCallMethodWithArgumentsPredicateRules on FilePredicateBuilder {
@@ -230,7 +229,7 @@ HeimdallPredicate<HeimdallSourceFile> _matches(
   bool exactArguments = false,
   bool prohibited = false,
 }) {
-  final match = invocationMatcher(
+  final match = ExecutableSyntaxProcessor.invocationMatcher(
     methodName,
     constructor: false,
     receiver: receiver,
@@ -240,7 +239,8 @@ HeimdallPredicate<HeimdallSourceFile> _matches(
   );
   return HeimdallPredicate(
     '${prohibited ? 'not ' : ''}call method $methodName with arguments $positionalArguments $namedArguments (receiver: $receiver, exact: $exactArguments)',
-    (item, project) => prohibited ? !hasSyntaxMatch(item, project, match) : hasSyntaxMatch(item, project, match),
+    (item, project) =>
+        prohibited ? !ExecutableSyntaxProcessor.hasSyntaxMatch(item, project, match) : ExecutableSyntaxProcessor.hasSyntaxMatch(item, project, match),
   );
 }
 
@@ -252,7 +252,7 @@ HeimdallCondition<HeimdallSourceFile> _requires(
   bool exactArguments = false,
   bool prohibited = false,
 }) {
-  final match = invocationMatcher(
+  final match = ExecutableSyntaxProcessor.invocationMatcher(
     methodName,
     constructor: false,
     receiver: receiver,

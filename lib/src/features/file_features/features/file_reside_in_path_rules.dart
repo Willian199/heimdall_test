@@ -66,13 +66,13 @@ extension FileResideInPathShouldRules on FileShouldBuilder {
 HeimdallPredicate<HeimdallSourceFile> _fileResideInPath(String pattern) {
   return HeimdallPredicate(
     'reside in path $pattern',
-    (item, _) => pathMatches(item.relativePath, pattern),
+    (item, _) => PathMatcher.pathMatches(item.relativePath, pattern),
   );
 }
 
 HeimdallCondition<HeimdallSourceFile> _fileShouldResideInPath(String pattern) {
   return HeimdallCondition('reside in path $pattern', (item, _) {
-    final findings = pathMatches(item.relativePath, pattern)
+    final findings = PathMatcher.pathMatches(item.relativePath, pattern)
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

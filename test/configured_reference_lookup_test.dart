@@ -106,7 +106,7 @@ void main() {
     });
   }
 
-  test('configured references share cached read-only source declarations', () {
+  test('configured references reuse source models while recomputing lookup results', () {
     final first = HeimdallFileImporter(referenceOptions: options).importPath(_root);
     final second = HeimdallFileImporter(
       referenceOptions: ReferenceImportOptions(sdkLibraries: ['dart:async', 'dart:core', 'dart:core']),
@@ -114,8 +114,9 @@ void main() {
     expect(second, same(first));
     final source = _declaration(first, 'ImplicitConsumer');
     final declarations = first.referenceTypes.visible(source, 'DateTime');
-    expect(first.referenceTypes.visible(source, 'DateTime'), same(declarations));
-    expect(declarations.clear, throwsUnsupportedError);
+    expect(first.referenceTypes.visible(source, 'DateTime'), equals(declarations));
+    expect(first.referenceTypes.visible(source, 'DateTime'), isNot(same(declarations)));
+    expect(first.referenceLibraries.library('dart:core'), equals(declarations.single.library));
     expect(first.referenceLibraries.library('dart:core'), same(declarations.single.library));
   });
 }

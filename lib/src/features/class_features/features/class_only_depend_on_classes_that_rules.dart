@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
 
 /// Predicate-side DSL for exclusive class declaration dependency rules.
 ///
@@ -138,7 +137,7 @@ HeimdallPredicate<HeimdallDeclaration> _classOnlyDependsOnClassesThat(
   return HeimdallPredicate(
     description ?? 'only depend on classes that ${targetPredicate.description}',
     (item, project) {
-      final targets = targetDeclarations(item, project).toList();
+      final targets = DeclarationDependencyProcessor.targetDeclarations(item, project);
       return targets.isNotEmpty && targets.every((target) => targetPredicate.test(target, project));
     },
   );
@@ -150,7 +149,7 @@ HeimdallPredicate<HeimdallDeclaration> _classDoesNotOnlyDependOnClassesThat(
   return HeimdallPredicate(
     'not only depend on classes that ${targetPredicate.description}',
     (item, project) {
-      final targets = targetDeclarations(item, project).toList();
+      final targets = DeclarationDependencyProcessor.targetDeclarations(item, project);
       return targets.isEmpty || targets.any((target) => !targetPredicate.test(target, project));
     },
   );
@@ -162,7 +161,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldOnlyDependOnClassesThat(
 }) {
   final desc = description ?? 'only depend on classes that ${targetPredicate.description}';
   return HeimdallCondition(desc, (item, project) {
-    final targets = targetDeclarations(item, project).toList();
+    final targets = DeclarationDependencyProcessor.targetDeclarations(item, project);
     final findings = targets.isEmpty
         ? [
             HeimdallValidationInfo(
@@ -193,7 +192,7 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotOnlyDependOnClassesThat(
   HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
   return HeimdallCondition('not only depend on classes that ${targetPredicate.description}', (item, project) {
-    final targets = targetDeclarations(item, project).toList();
+    final targets = DeclarationDependencyProcessor.targetDeclarations(item, project);
     final findings = targets.isEmpty || targets.any((target) => !targetPredicate.test(target, project))
         ? const <HeimdallValidationInfo>[]
         : [

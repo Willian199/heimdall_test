@@ -18,6 +18,36 @@ HeimdallProject _loadProject({bool useCache = false, String root = 'consumer/lib
 void main() {
   tearDown(HeimdallFileImporter.clearCache);
 
+  test('standalone readers reject denied URIs before reading the package configuration', () {
+    final reader = ReferenceSourceReader(
+      '$_root/consumer',
+      ReferenceImportOptions(sdkLibraries: [], packages: [_package], packageConfigPath: '$_root/missing.json'),
+    );
+
+    expect(reader.library('package:other/other.dart'), isNull);
+    expect(reader.libraries(['dart:core', 'package:other/other.dart']), isEmpty);
+    expect(() => reader.library(_definitions), throwsA(isA<Exception>()));
+  });
+
+  test('reader and project permissions both apply to individual and batched reads', () {
+    final project = _loadProject(options: ReferenceImportOptions(packageLibraries: [_definitions]));
+    final reader = ReferenceSourceReader(
+      project.packageRootPath,
+      ReferenceImportOptions(sdkLibraries: [], packages: [_package]),
+      project: project,
+    );
+    final allowed = project.referenceLibraries.library(_definitions)!;
+    expect(project.referenceLibraries.sourceFiles('dart:core'), isNotEmpty);
+    for (final denied in ['dart:core', _queries]) {
+      expect(reader.library(denied), isNull);
+      expect(reader.sourceFiles(denied), isEmpty);
+      expect(reader.readSources(denied), isEmpty);
+      expect(reader.unitsFor(denied), isEmpty);
+    }
+    expect(reader.libraries([_queries, _definitions, 'dart:core']), [same(allowed)]);
+    expect(reader.readSources(_definitions).first.unit, same(allowed.units.first));
+  });
+
   group('one project shared across tests without lifecycle calls', () {
     late HeimdallProject project;
     late List<CompilationUnit> originalUnits;
@@ -28,13 +58,15 @@ void main() {
 
     test('reads reference data in the first test', () {
       final library = project.referenceLibraries.library(_definitions)!;
-      expect(library.units, same(originalUnits));
+      expect(library.units.first, same(originalUnits.first));
+      expect(library.units, orderedEquals(originalUnits));
       expect(library.types, contains('PrimaryOnly'));
     });
 
     test('reads another library after the preceding test clears the cache', () {
       final reader = project.referenceLibraries;
-      expect(reader.library(_definitions)!.units, same(originalUnits));
+      expect(reader.library(_definitions)!.units.first, same(originalUnits.first));
+      expect(reader.library(_definitions)!.units, orderedEquals(originalUnits));
       expect(reader.library('package:review_reference/second.dart')!.types, contains('PrimarySecond'));
       final origin = project.classDeclarations.single.node;
       expect(project.referenceTypes.visible(origin, 'PublicToken', prefix: 'reference').single.library!.uri, _definitions);
@@ -42,14 +74,16 @@ void main() {
     });
   });
 
-  test('reference libraries retain their AST identity across batches and queries', () {
+  test('reference libraries reuse canonical ASTs across content queries', () {
     final project = _loadProject();
     final reader = project.referenceLibraries;
     final first = reader.library(_definitions)!;
     final units = first.units;
     expect(reader.library('package:review_reference/second.dart')!.types, contains('PrimarySecond'));
     expect(reader.library(_definitions), same(first));
-    expect(first.units, same(units));
+    expect(reader.library(_definitions), equals(first));
+    expect(first.units.first, same(units.first));
+    expect(first.units, orderedEquals(units));
     expect(first.types, contains('PrimaryOnly'));
   });
 
@@ -72,22 +106,23 @@ void main() {
     expect(_loadProject(useCache: true), isNot(same(project)));
   });
 
-  test('nested packages retain distinct reference configuration across later batches', () {
+  test('nested sources share the primary application dependency graph', () {
     final project = _loadProject(root: 'consumer');
     final primary = project.referenceLibraries;
     final nestedFile = project.fileByRelativePath('packages/other/lib/consumer.dart')!;
     final nested = project.referenceLibrariesFor(nestedFile);
-    expect(nested, isNot(same(primary)));
+    expect(nested.project, same(primary.project));
+    expect(nested.library(_definitions), same(primary.library(_definitions)));
     expect(primary.library(_definitions)!.types, contains('PrimaryOnly'));
-    expect(nested.library(_definitions)!.types, contains('AlternativeOnly'));
+    expect(nested.library(_definitions)!.types, contains('PrimaryOnly'));
     HeimdallFileImporter.clearCache();
     expect(primary.library('package:review_reference/second.dart')!.types, contains('PrimarySecond'));
-    expect(nested.library('package:review_reference/second.dart')!.types, contains('AlternativeSecond'));
+    expect(nested.library('package:review_reference/second.dart')!.types, contains('PrimarySecond'));
   });
 
   test('standalone readers support source trees without a pubspec or manual cleanup', () {
     final project = _loadProject(root: 'bare');
-    final reader = ReferenceLibraryImporter(project.rootPath, const ReferenceImportOptions.defaults());
+    final reader = ReferenceSourceReader(project.rootPath, const ReferenceImportOptions.defaults());
     expect(reader.library('dart:core')!.types, contains('int'));
     HeimdallFileImporter.clearCache();
     expect(reader.library('dart:async')!.types, contains('Future'));
@@ -148,16 +183,16 @@ void main() {
         }
         expect(project.referenceTypes.inLibrary(queries, 'PublicToken', prefix: prefix).single.library!.uri, _definitions);
         expect(first.clear, throwsUnsupportedError);
-        expect(project.referenceTypes.inLibrary(queries, 'CycleFirst', prefix: prefix), same(first));
+        expect(project.referenceTypes.inLibrary(queries, 'CycleFirst', prefix: prefix), equals(first));
       }
     });
   }
 
-  test('export indexes deduplicate diamonds and preserve conditional homonyms and local precedence', () {
+  test('export traversals deduplicate diamonds and preserve conditional homonyms and local precedence', () {
     final project = _loadProject();
     final queries = project.referenceLibraries.library(_queries)!;
     final public = project.referenceTypes.inLibrary(queries, 'PublicToken', prefix: 'graph');
-    expect(public.single.declaration, same(project.referenceLibraries.library(_definitions)!.types['PublicToken']!.declaration));
+    expect(public.single.declaration, same(project.referenceLibraries.library(_definitions)!.typeNamed('PublicToken')));
     expect(project.referenceTypes.inLibrary(queries, 'OwnType', prefix: 'graph').single.library!.uri, _graph);
     final variants = project.referenceTypes.inLibrary(queries, 'Variant', prefix: 'graph');
     expect(
@@ -169,7 +204,7 @@ void main() {
     );
     final missing = project.referenceTypes.inLibrary(queries, 'Missing', prefix: 'graph');
     expect(missing, isEmpty);
-    expect(project.referenceTypes.inLibrary(queries, 'Missing', prefix: 'graph'), same(missing));
+    expect(project.referenceTypes.inLibrary(queries, 'Missing', prefix: 'graph'), equals(missing));
     expect(variants.clear, throwsUnsupportedError);
   });
 

@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/heimdall_source_file_extension.dart';
 
 /// Predicate-side DSL for basic source-file content rules.
 extension FileBasicContentPredicateRules on FilePredicateBuilder {
@@ -61,14 +60,10 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldHaveDocumentationComment() {
 
 HeimdallCondition<HeimdallSourceFile> _fileShouldHaveNoDocumentationComment() {
   return HeimdallCondition('not have documentation comment', (item, _) {
-    final documentedNodes = _documentationTargets(item).where(_hasComment).toList();
-    final findings = documentedNodes.isEmpty
-        ? const <HeimdallValidationInfo>[]
-        : documentedNodes
-              .map(
-                (node) => item.nodeFinding(node, 'has a documentation comment', offset: node.documentationComment!.offset),
-              )
-              .toList();
+    final findings = [
+      for (final node in _documentationTargets(item))
+        if (_hasComment(node)) item.nodeFinding(node, 'has a documentation comment', offset: node.documentationComment!.offset),
+    ];
     return HeimdallFindings(
       subject: item,
       passed: findings.isEmpty,
@@ -81,8 +76,9 @@ bool _hasDocumentationComment(HeimdallSourceFile file) {
   return _documentationTargets(file).any(_hasComment);
 }
 
-List<AnnotatedNode> _documentationTargets(HeimdallSourceFile file) {
-  return [...file.directives, ...file.declarations];
+Iterable<AnnotatedNode> _documentationTargets(HeimdallSourceFile file) sync* {
+  yield* file.directives;
+  yield* file.declarations;
 }
 
 bool _hasComment(AnnotatedNode node) {

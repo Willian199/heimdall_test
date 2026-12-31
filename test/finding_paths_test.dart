@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/core/freeze/finding_paths.dart';
+import 'package:heimdall_test/src/core/freeze/freeze_store.dart';
 import 'package:test/test.dart';
 
 import 'code_fixtures/finding_paths/cases.dart';
@@ -90,6 +91,28 @@ void main() {
       final resolved = paths.resolve(path, findSource: true);
       expect(resolved.path, 'legacy.dart');
       expect(resolved.file, same(file));
+    }
+  });
+
+  test('scope and finding paths share the imported spelling for nested sources', () {
+    final nested = importer.importPath('test/importer_fixtures/freeze/with_extra/lib');
+    final paths = FindingPaths(nested);
+    final scope = FreezeScope.fromProject(nested, paths);
+    expect(scope.root, 'lib');
+    expect(scope.files, {'legacy.dart', 'extra/other.dart'});
+    expect(scope.files.clear, throwsUnsupportedError);
+    final other = nested.fileByRelativePath('extra/other.dart')!;
+    for (final input in [other.absolutePath, other.relativePath, other.file.uri.toString(), r'extra\..\extra\other.dart']) {
+      expect(paths.resolve(input, findSource: true), (path: 'extra/other.dart', file: other));
+      expect(paths.resolve(input, findSource: false), (path: 'extra/other.dart', file: null));
+    }
+  });
+
+  test('project lookups keep relative paths anchored to the scan root', () {
+    final paths = FindingPaths(project);
+    const relativeToWorkingDirectory = '$fixture/lib/legacy.dart';
+    for (final input in [relativeToWorkingDirectory, 'missing.dart']) {
+      expect(paths.resolve(input, findSource: true), (path: input, file: null));
     }
   });
 

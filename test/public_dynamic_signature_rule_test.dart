@@ -1,6 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/type_syntax/compilation_unit_member_extension.dart';
-import 'package:heimdall_test/src/util/extension/type_syntax/named_type_extension.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -365,14 +363,12 @@ void main() {
     final project = importer.importPath('$fixture/mixin_inference/matrix');
     final owner = project.declarations.singleWhere((declaration) => declaration.name == 'Access').node;
     final method = owner.methods.singleWhere((method) => method.name.lexeme == 'shadow');
-    final syntax = project.typeSyntax;
     final outer = owner.declaredTypeParameters;
     final inner = method.declaredTypeParameters;
 
     expect(outer.single.name.lexeme, 'T');
     expect(inner.single.name.lexeme, 'T');
     expect(inner.single, isNot(same(outer.single)));
-    expect(syntax.parameterOf(method.returnType! as NamedType), same(inner.single));
     expect((method.returnType! as NamedType).lexicalTypeParameter, same(inner.single));
     expect(owner.declaredTypeParameterNamed('T'), same(outer.single));
     expect(method.declaredTypeParameterNamed('Missing'), isNull);
@@ -382,14 +378,13 @@ void main() {
     expect(inner.clear, throwsUnsupportedError);
   });
 
-  test('signature caches keep rule options and project snapshots independent', () {
+  test('signature processing keeps rule options and project snapshots independent', () {
     final first = importer.importPath('$fixture/generic');
     final second = importer.importPath('$fixture/generic');
     final strict = Heimdall.code().publicSignaturesShouldNotUseDynamic();
     final ignored = Heimdall.code().publicSignaturesShouldNotUseDynamic(ignoredTypes: {'Future'});
 
     expect(second, isNot(same(first)));
-    expect(second.typeSyntax, isNot(same(first.typeSyntax)));
     final expected = strict.check(first).findings.map((finding) => finding.message).toList();
     expect(expected, hasLength(1));
     expect(ignored.check(first).findings, isEmpty);
@@ -421,12 +416,12 @@ void main() {
       expect(memberParents.map((type) => type.toSource()), entry.lookup, reason: entry.name);
       expect(parents.clear, throwsUnsupportedError);
       expect(memberParents.clear, throwsUnsupportedError);
-      final cachedParents = project.typeSyntax.parentsOf(declaration);
-      final cachedMemberParents = project.typeSyntax.memberParentsOf(declaration);
-      expect(cachedParents, orderedEquals(parents));
-      expect(cachedMemberParents, orderedEquals(memberParents));
-      expect(project.typeSyntax.parentsOf(declaration), same(cachedParents));
-      expect(project.typeSyntax.memberParentsOf(declaration), same(cachedMemberParents));
+      final queriedParents = declaration.declaredParentTypes;
+      final queriedMemberParents = declaration.memberLookupParentTypes;
+      expect(queriedParents, orderedEquals(parents));
+      expect(queriedMemberParents, orderedEquals(memberParents));
+      expect(declaration.declaredParentTypes, isNot(same(queriedParents)));
+      expect(declaration.memberLookupParentTypes, isNot(same(queriedMemberParents)));
     }
   });
 

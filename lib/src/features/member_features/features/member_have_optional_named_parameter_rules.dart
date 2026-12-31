@@ -4,7 +4,7 @@ import 'package:heimdall_test/src/core/heimdall_predicate.dart';
 import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dart';
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for executable parameter rules.
@@ -16,7 +16,7 @@ extension MemberHaveOptionalNamedParameterPredicateRules on MemberPredicateBuild
 
   /// Selects members that do not satisfy `haveOptionalNamedParameter`.
   MemberPredicateBuilder haveNoOptionalNamedParameter(String parameterName) {
-    return satisfy(_memberDoesNotHaveOptionalNamedParameter(parameterName));
+    return satisfy(negativeMemberPredicate(_hasOptionalNamedParameterPredicate(parameterName)));
   }
 
   /// Selects executable members that have optional named parameter every value in [parameterNames].
@@ -62,7 +62,7 @@ extension MemberHaveOptionalNamedParameterShouldRules on MemberShouldBuilder {
 
   /// Requires members not to satisfy `haveOptionalNamedParameter`.
   HeimdallRule<HeimdallMember> haveNoOptionalNamedParameter(String parameterName) {
-    return satisfy(_memberShouldNotHaveOptionalNamedParameter(parameterName));
+    return satisfy(_hasOptionalNamedParameterCondition(parameterName, prohibited: true));
   }
 
   /// Requires executable members to have optional named parameter every value in [parameterNames].
@@ -99,40 +99,10 @@ extension MemberHaveOptionalNamedParameterShouldRules on MemberShouldBuilder {
   }
 }
 
-HeimdallCondition<HeimdallMember> _hasOptionalNamedParameterCondition(String value) {
-  return memberCondition(
-    'have optional named parameter $value',
-    (item, _) => _memberHasOptionalNamedParameter(item, value),
-  );
-}
+HeimdallCondition<HeimdallMember> _hasOptionalNamedParameterCondition(String name, {bool prohibited = false}) =>
+    memberPredicateCondition(_hasOptionalNamedParameterPredicate(name), prohibited: prohibited);
 
-HeimdallCondition<HeimdallMember> _memberShouldNotHaveOptionalNamedParameter(String parameterName) {
-  return prohibitedMemberCondition(
-    'have optional named parameter $parameterName',
-    (item, _) => _memberHasOptionalNamedParameter(item, parameterName),
-  );
-}
-
-HeimdallPredicate<HeimdallMember> _hasOptionalNamedParameterPredicate(String value) {
-  return HeimdallPredicate(
-    'have optional named parameter $value',
-    (item, project) => _memberHasOptionalNamedParameter(item, value),
-  );
-}
-
-HeimdallPredicate<HeimdallMember> _memberDoesNotHaveOptionalNamedParameter(String parameterName) {
-  return HeimdallPredicate(
-    'not have optional named parameter $parameterName',
-    (item, project) => !_memberHasOptionalNamedParameter(item, parameterName),
-  );
-}
-
-/// Returns `true` when [member] declares an optional named parameter.
-bool _memberHasOptionalNamedParameter(
-  HeimdallMember member,
-  String parameterName,
-) {
-  return member.parameters.any(
-    (parameter) => parameter.name?.lexeme == parameterName && parameter.isOptionalNamed,
-  );
-}
+HeimdallPredicate<HeimdallMember> _hasOptionalNamedParameterPredicate(String name) => HeimdallPredicate(
+  'have optional named parameter $name',
+  (member, _) => member.parameters.any((parameter) => parameter.name?.lexeme == name && parameter.isOptionalNamed),
+);

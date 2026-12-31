@@ -1,19 +1,22 @@
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_declaration.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
+import 'package:heimdall_test/src/util/analysis/function_type_syntax.dart';
 import 'package:heimdall_test/src/util/extension/type_annotation_extension.dart';
 
 /// Shared queries for [FormalParameter] nodes.
 extension FormalParameterExtension on FormalParameter {
   /// Written parameter type, falling back to a field formal's field annotation.
-  TypeAnnotation? inferenceAnnotation(CompilationUnitMember source) {
+  TypeAnnotation? inferenceAnnotation(CompilationUnitMember source, {HeimdallDeclaration? owner}) {
     if (type != null || this is! FieldFormalParameter) {
       return type;
     }
-    for (final field in source.fields) {
+
+    for (final field in owner?.fields ?? source.fields) {
       if (field.fields.variables.any((variable) => variable.name.lexeme == name?.lexeme)) {
         return field.fields.type;
       }
     }
+
     return null;
   }
 
@@ -22,7 +25,7 @@ extension FormalParameterExtension on FormalParameter {
   /// Returns `null` when the type is omitted and must be inferred.
   String? get declaredTypeName {
     final suffix = functionTypedSuffix;
-    return suffix == null ? type.typeName : 'Function${suffix.question == null ? '' : '?'}';
+    return suffix == null ? type.typeName : FunctionTypeSyntax.name(nullable: suffix.question != null);
   }
 
   /// Whether [parameterName] names a positional or required named parameter.

@@ -51,7 +51,12 @@ void main() {
   ]) {
     test('$name resolves its static type $type', () {
       expect(compilerType, type, reason: 'The expected type must match Dart static inference.');
-      final rule = Heimdall.fields().that().haveName(name).should().haveDeclaredFieldTypeName(type, strictNullability: true);
+      final query = switch (type) {
+        'List<Object>' => 'List<Object!>!',
+        'List<int>' => 'List<int!>!',
+        _ => type.endsWith('?') ? type : '$type!',
+      };
+      final rule = Heimdall.fields().that().haveName(name).should().haveDeclaredFieldTypeName(query);
       final report = rule.check(project);
       expect(report.checkedCount, 1);
       report.assertNoFindings();

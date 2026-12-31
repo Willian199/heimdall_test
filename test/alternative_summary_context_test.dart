@@ -128,7 +128,8 @@ void main() {
           .applyMixinTypeNameEndingWithAnyOf(names),
     };
     for (final entry in rules.entries) {
-      expect(entry.value.check(project).findings.single.message, 'User should ${entry.key} MissingA, MissingB');
+      final suffix = entry.key.contains('type name') ? ' (as written)' : '';
+      expect(entry.value.check(project).findings.single.message, 'User should ${entry.key} MissingA, MissingB$suffix');
     }
   });
 

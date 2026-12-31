@@ -1,152 +1,151 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for class mixin prefix rules.
+/// Use [TypeResolution.textual] for the written clause alone. In resolved
+/// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassMixinTypeNameStartingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that mix in a type whose name starts with [prefix].
-  ClassPredicateBuilder applyMixinTypeNameStartingWith(String prefix) {
-    return satisfy(classMixesInTypeNameStartingWith(prefix));
+  ClassPredicateBuilder applyMixinTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+    return satisfy(classMixesInTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects classes that do not mix in a type whose name starts with [prefix].
-  ClassPredicateBuilder notApplyMixinTypeNameStartingWith(String prefix) {
-    return satisfy(_classDoesNotMixinTypeNameStartingWith(prefix));
+  ClassPredicateBuilder notApplyMixinTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
+    return satisfy(
+      negativeTypePredicate(
+        relationshipDescription('not apply a mixin with type name starting with $prefix', resolution, fromPackage),
+        classMixesInTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage),
+      ),
+    );
   }
 
   /// Selects classes that mix in a type name starting with at least one prefix in [prefixes].
-  ClassPredicateBuilder applyMixinTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  ClassPredicateBuilder applyMixinTypeNameStartingWithAnyOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.anyOf(
-        prefixList.map(classMixesInTypeNameStartingWith),
-        description: 'apply a mixin with type name starting with any of ${prefixList.join(', ')}',
+        prefixList.map((value) => classMixesInTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('apply a mixin with type name starting with any of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 
   /// Selects classes that mix in type names starting with every prefix in [prefixes].
-  ClassPredicateBuilder applyMixinTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  ClassPredicateBuilder applyMixinTypeNameStartingWithAllOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.allOf(
-        prefixList.map(classMixesInTypeNameStartingWith),
-        description: 'apply mixins with type names starting with all of ${prefixList.join(', ')}',
+        prefixList.map((value) => classMixesInTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('apply mixins with type names starting with all of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 
   /// Selects classes that mix in no type name starting with [prefixes].
-  ClassPredicateBuilder applyMixinTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  ClassPredicateBuilder applyMixinTypeNameStartingWithNoneOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.noneOf(
-        prefixList.map(classMixesInTypeNameStartingWith),
-        description: 'apply a mixin with type name starting with none of ${prefixList.join(', ')}',
+        prefixList.map((value) => classMixesInTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('apply a mixin with type name starting with none of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 }
 
 /// Condition-side DSL for class mixin prefix rules.
+/// Use [TypeResolution.textual] for the written clause alone. In resolved
+/// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassMixinTypeNameStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in a type whose name starts with [prefix].
-  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameStartingWith(String prefix) {
-    return satisfy(_classShouldMixinTypeNameStartingWith(prefix));
+  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
+    return satisfy(_classShouldMixinTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires matching classes to not mix in a type whose name starts with [prefix].
-  HeimdallRule<HeimdallDeclaration> notApplyMixinTypeNameStartingWith(String prefix) {
-    return satisfy(_classShouldNotMixinTypeNameStartingWith(prefix));
+  HeimdallRule<HeimdallDeclaration> notApplyMixinTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
+    return satisfy(_classShouldMixinTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage, negated: true));
   }
 
   /// Requires matching classes to mix in a type name starting with at least one prefix in [prefixes].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameStartingWithAnyOf(
-    Iterable<String> prefixes,
-  ) {
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
-        prefixList.map(_classShouldMixinTypeNameStartingWith),
-        description: 'apply a mixin with type name starting with any of ${prefixList.join(', ')}',
+        prefixList.map((value) => _classShouldMixinTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('apply a mixin with type name starting with any of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 
   /// Requires matching classes to mix in type names starting with every prefix in [prefixes].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameStartingWithAllOf(
-    Iterable<String> prefixes,
-  ) {
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
-        prefixList.map(_classShouldMixinTypeNameStartingWith),
-        description: 'apply mixins with type names starting with all of ${prefixList.join(', ')}',
+        prefixList.map((value) => _classShouldMixinTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('apply mixins with type names starting with all of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 
   /// Requires matching classes to mix in no type name starting with [prefixes].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameStartingWithNoneOf(
-    Iterable<String> prefixes,
-  ) {
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
-        prefixList.map(_classShouldMixinTypeNameStartingWith),
-        description: 'apply a mixin with type name starting with none of ${prefixList.join(', ')}',
+        prefixList.map((value) => _classShouldMixinTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('apply a mixin with type name starting with none of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classDoesNotMixinTypeNameStartingWith(
-  String prefix,
-) {
-  return HeimdallPredicate(
-    'not apply a mixin with type name starting with $prefix',
-    (item, project) => !item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
-  );
-}
-
 HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameStartingWith(
-  String prefix,
-) {
-  return HeimdallCondition('apply a mixin with type name starting with $prefix', (item, project) {
-    final findings = item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should apply a mixin with type name starting with $prefix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotMixinTypeNameStartingWith(
-  String prefix,
-) {
-  return HeimdallCondition('not apply a mixin with type name starting with $prefix', (item, project) {
-    final findings = !item.node.mixesInTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should not apply a mixin with type name starting with $prefix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
+  String prefix, {
+  required TypeResolution resolution,
+  required String? fromPackage,
+  bool negated = false,
+}) => classTypeCondition(
+  classMixesInTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage),
+  description: relationshipDescription('apply a mixin with type name starting with $prefix', resolution, fromPackage),
+  negated: negated,
+);

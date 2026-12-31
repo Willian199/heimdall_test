@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/analysis/extension_reference_index.dart';
 import 'package:heimdall_test/src/util/type_assignability.dart';
 import 'package:test/test.dart';
 
@@ -85,7 +84,7 @@ void main() {
   test('SDK hierarchy is shared by field, parameter and class rules', () {
     Heimdall.methods().that().haveName('consume').should().receiveParameterAssignableTo('Iterable<num>').check(project).assertNoFindings();
     Heimdall.classes().that().haveTypeName('IntegerList').should().beAssignableTo('Iterable<num>').check(project).assertNoFindings();
-    Heimdall.classes().that().haveTypeName('IntegerList').should().implement('List<int>').check(project).assertNoFindings();
+    Heimdall.classes().that().haveTypeName('IntegerList').should().beAssignableTo('List<int>').check(project).assertNoFindings();
     Heimdall.classes()
         .that()
         .haveTypeName('IntegerList')
@@ -93,7 +92,15 @@ void main() {
         .beAssignableToTypeNameMatching(_RegexPatterns.iterable)
         .check(project)
         .assertNoFindings();
-    Heimdall.classes().that().haveTypeName('IntegerList').should().implementTypeNameMatching(_RegexPatterns.list).check(project).assertNoFindings();
+    Heimdall.classes()
+        .that()
+        .haveTypeName('IntegerList')
+        .should()
+        .notImplementTypeNameMatching(_RegexPatterns.list)
+        .and()
+        .beAssignableToTypeNameMatching(_RegexPatterns.list)
+        .check(project)
+        .assertNoFindings();
   });
 
   test('generic extensions infer SDK ancestor arguments and enforce their bounds', () {

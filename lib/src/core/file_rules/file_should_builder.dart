@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/core/rule_chain.dart';
-import 'package:heimdall_test/src/features/file_features/helpers/public_class_name_mismatch.dart';
 import 'package:meta/meta.dart';
 
 /// Fluent condition builder for source-file rules.
@@ -70,11 +69,6 @@ final class FileShouldBuilder {
   ) {
     _chain.add(condition);
     return _build();
-  }
-
-  /// Requires matching files to declare at most one public class.
-  HeimdallRule<HeimdallSourceFile> haveAtMostOnePublicClass() {
-    return satisfy(fileShouldHaveAtMostOnePublicClass());
   }
 
   HeimdallRule<HeimdallSourceFile> _build() {

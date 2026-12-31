@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/helpers/syntax_condition.dart';
-import 'package:heimdall_test/src/util/analysis/executable_syntax_queries.dart';
 
 /// Predicate-side contain expression rules.
 extension MemberContainExpressionPredicateRules on MemberPredicateBuilder {
@@ -60,10 +59,11 @@ HeimdallPredicate<HeimdallMember> _matches(
   String expression, {
   bool prohibited = false,
 }) {
-  final match = expressionMatcher(expression);
+  final match = ExecutableSyntaxProcessor.expressionMatcher(expression);
   return HeimdallPredicate(
     '${prohibited ? 'not ' : ''}contain expression $expression',
-    (item, project) => prohibited ? !hasSyntaxMatch(item, project, match) : hasSyntaxMatch(item, project, match),
+    (item, project) =>
+        prohibited ? !ExecutableSyntaxProcessor.hasSyntaxMatch(item, project, match) : ExecutableSyntaxProcessor.hasSyntaxMatch(item, project, match),
   );
 }
 
@@ -71,6 +71,6 @@ HeimdallCondition<HeimdallMember> _requires(
   String expression, {
   bool prohibited = false,
 }) {
-  final match = expressionMatcher(expression);
+  final match = ExecutableSyntaxProcessor.expressionMatcher(expression);
   return syntaxCondition('${prohibited ? 'not ' : ''}contain expression $expression', match, prohibited: prohibited);
 }

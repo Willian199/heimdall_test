@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/heimdall_source_file_extension.dart';
+import 'package:heimdall_test/src/features/helpers/constructor_rule.dart';
 
 /// Predicate-side DSL for declared constructor rules.
 extension FileDeclareConstructorPredicateRules on FilePredicateBuilder {
@@ -8,7 +8,7 @@ extension FileDeclareConstructorPredicateRules on FilePredicateBuilder {
     String name = 'new',
     String? className,
   }) {
-    return satisfy(_fileDeclaresConstructor(name: name, className: className));
+    return satisfy(ConstructorRule.named(name).filePredicate(className: className));
   }
 
   /// Selects files that do not declare a constructor named [name].
@@ -16,9 +16,7 @@ extension FileDeclareConstructorPredicateRules on FilePredicateBuilder {
     String name = 'new',
     String? className,
   }) {
-    return satisfy(
-      _fileDoesNotDeclareConstructor(name: name, className: className),
-    );
+    return satisfy(ConstructorRule.named(name).filePredicate(className: className, prohibited: true));
   }
 
   /// Selects files that declare every constructor in [names].
@@ -29,13 +27,8 @@ extension FileDeclareConstructorPredicateRules on FilePredicateBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallPredicate.allOf(
-        nameList.map(
-          (name) => _fileDeclaresConstructor(
-            name: name,
-            className: className,
-          ),
-        ),
-        description: 'declare all constructors ${nameList.join(', ')}',
+        nameList.map((name) => ConstructorRule.named(name).filePredicate(className: className)),
+        description: 'declare all constructors ${nameList.join(', ')}${ConstructorRule.fileScope(className)}',
       ),
     );
   }
@@ -48,13 +41,8 @@ extension FileDeclareConstructorPredicateRules on FilePredicateBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallPredicate.anyOf(
-        nameList.map(
-          (name) => _fileDeclaresConstructor(
-            name: name,
-            className: className,
-          ),
-        ),
-        description: 'declare any constructor ${nameList.join(', ')}${className == null ? '' : ' in $className'}',
+        nameList.map((name) => ConstructorRule.named(name).filePredicate(className: className)),
+        description: 'declare any constructor ${nameList.join(', ')}${ConstructorRule.fileScope(className)}',
       ),
     );
   }
@@ -67,13 +55,8 @@ extension FileDeclareConstructorPredicateRules on FilePredicateBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallPredicate.noneOf(
-        nameList.map(
-          (name) => _fileDeclaresConstructor(
-            name: name,
-            className: className,
-          ),
-        ),
-        description: 'declare no constructors ${nameList.join(', ')}',
+        nameList.map((name) => ConstructorRule.named(name).filePredicate(className: className)),
+        description: 'declare no constructors ${nameList.join(', ')}${ConstructorRule.fileScope(className)}',
       ),
     );
   }
@@ -86,9 +69,7 @@ extension FileDeclareConstructorShouldRules on FileShouldBuilder {
     String name = 'new',
     String? className,
   }) {
-    return satisfy(
-      _fileShouldDeclareConstructor(name: name, className: className),
-    );
+    return satisfy(ConstructorRule.named(name).fileCondition(className: className));
   }
 
   /// Requires matching files to not declare a constructor named [name].
@@ -96,9 +77,7 @@ extension FileDeclareConstructorShouldRules on FileShouldBuilder {
     String name = 'new',
     String? className,
   }) {
-    return satisfy(
-      _fileShouldNotDeclareConstructor(name: name, className: className),
-    );
+    return satisfy(ConstructorRule.named(name).fileCondition(className: className, prohibited: true));
   }
 
   /// Requires matching files to declare every constructor in [names].
@@ -109,13 +88,8 @@ extension FileDeclareConstructorShouldRules on FileShouldBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.allOf(
-        nameList.map(
-          (name) => _fileShouldDeclareConstructor(
-            name: name,
-            className: className,
-          ),
-        ),
-        description: 'declare all constructors ${nameList.join(', ')}',
+        nameList.map((name) => ConstructorRule.named(name).fileCondition(className: className)),
+        description: 'declare all constructors ${nameList.join(', ')}${ConstructorRule.fileScope(className)}',
       ),
     );
   }
@@ -128,13 +102,8 @@ extension FileDeclareConstructorShouldRules on FileShouldBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.anyOf(
-        nameList.map(
-          (name) => _fileShouldDeclareConstructor(
-            name: name,
-            className: className,
-          ),
-        ),
-        description: 'declare any constructor ${nameList.join(', ')}${className == null ? '' : ' in $className'}',
+        nameList.map((name) => ConstructorRule.named(name).fileCondition(className: className)),
+        description: 'declare any constructor ${nameList.join(', ')}${ConstructorRule.fileScope(className)}',
       ),
     );
   }
@@ -147,93 +116,9 @@ extension FileDeclareConstructorShouldRules on FileShouldBuilder {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.noneOf(
-        nameList.map(
-          (name) => _fileShouldDeclareConstructor(
-            name: name,
-            className: className,
-          ),
-        ),
-        description: 'declare no constructors ${nameList.join(', ')}',
+        nameList.map((name) => ConstructorRule.named(name).fileCondition(className: className)),
+        description: 'declare no constructors ${nameList.join(', ')}${ConstructorRule.fileScope(className)}',
       ),
     );
   }
-}
-
-HeimdallCondition<HeimdallSourceFile> _fileShouldDeclareConstructor({
-  String name = 'new',
-  String? className,
-}) {
-  return HeimdallCondition('declare constructor $name${className == null ? '' : ' in $className'}', (item, _) {
-    final hasConstructor = item
-        .constructorsForClass(className: className)
-        .any(
-          (constructor) => _constructorName(constructor) == name,
-        );
-    final findings = hasConstructor
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.absolutePath,
-              message: 'does not declare constructor $name${className == null ? '' : ' in $className'}',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallPredicate<HeimdallSourceFile> _fileDeclaresConstructor({
-  String name = 'new',
-  String? className,
-}) {
-  return HeimdallPredicate(
-    'declare constructor $name',
-    (item, _) => item
-        .constructorsForClass(className: className)
-        .any(
-          (constructor) => _constructorName(constructor) == name,
-        ),
-  );
-}
-
-HeimdallCondition<HeimdallSourceFile> _fileShouldNotDeclareConstructor({
-  String name = 'new',
-  String? className,
-}) {
-  return HeimdallCondition('not declare constructor $name', (item, _) {
-    final findings = item
-        .constructorsForClass(className: className)
-        .where((constructor) => _constructorName(constructor) == name)
-        .map(
-          (constructor) =>
-              item.nodeFinding(constructor, 'declares forbidden constructor $name', offset: constructor.name?.offset ?? constructor.codeOffset),
-        )
-        .toList();
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallPredicate<HeimdallSourceFile> _fileDoesNotDeclareConstructor({
-  String name = 'new',
-  String? className,
-}) {
-  return HeimdallPredicate(
-    'not declare constructor $name',
-    (item, _) => !item
-        .constructorsForClass(className: className)
-        .any(
-          (constructor) => _constructorName(constructor) == name,
-        ),
-  );
-}
-
-String _constructorName(ConstructorDeclaration constructor) {
-  return constructor.name?.lexeme ?? 'new';
 }

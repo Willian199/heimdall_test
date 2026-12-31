@@ -1,31 +1,74 @@
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/analysis/type_name_query.dart';
 import 'package:heimdall_test/src/util/extension/expression_extension.dart';
-import 'package:heimdall_test/src/util/extension/lookup/compilation_unit_member_extension.dart';
-import 'package:heimdall_test/src/util/extension/sdk/compilation_unit_member_extension.dart';
+import 'package:heimdall_test/src/util/type_use.dart';
 
-/// Calls queries for [AstNode] nodes.
+/// Call queries for [AstNode] nodes.
 extension AstNodeCallsExtension on AstNode {
-  /// Returns calls shaped as `Target.method()` inside this node.
-  List<AstNode> staticMethodInvocations(
+  /// Matches this invocation without traversing its descendants again.
+  String? matchingStaticMethod(
     String targetType,
-    String methodName,
+    Set<String> requested,
     HeimdallProject project,
-  ) {
-    final visitor = StaticMethodInvocationVisitor(targetType, methodName, project);
-    accept(visitor);
-    return visitor.matches;
-  }
+    HeimdallDeclaration owner, {
+    Set<String>? found,
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
+    final node = this;
+    final String name;
+    final String? reference;
+    switch (node) {
+      case MethodInvocation():
+        name = node.methodName.name;
+        if (!requested.contains(name) || (found?.contains(name) ?? false)) {
+          return null;
+        }
+        if (node.realTarget == null) {
+          final binding = StaticValueLookup(project, subject: owner).lookup(name, node, owner.node)?.node;
+          if (binding is! MethodDeclaration || !binding.isStatic || binding.isGetter || !owner.methods.contains(binding)) {
+            return null;
+          }
+          reference = owner.name;
+        } else {
+          reference = node.target.qualifiedName;
+        }
+      case FunctionExpressionInvocation():
+        final function = node.function.qualifiedName;
+        final dot = function?.lastIndexOf('.') ?? -1;
+        if (function == null || dot < 1) {
+          return null;
+        }
+        name = function.substring(dot + 1);
+        if (!requested.contains(name) || (found?.contains(name) ?? false)) {
+          return null;
+        }
+        reference = function.substring(0, dot);
+      default:
+        return null;
+    }
+    if (reference == null) {
+      return null;
+    }
+    if (resolution == TypeResolution.textual) {
+      return reference == targetType || reference.endsWith('.$targetType') ? name : null;
+    }
+    final query = TypeNameQuery(project, resolution, fromPackage, includeTypeArguments: false);
+    if (!(node is MethodInvocation && node.realTarget == null) && node.hasValueReceiver(reference, project, owner: owner)) {
+      return null;
+    }
 
-  /// Returns whether this node contains a call shaped as `Target.method()`.
-  bool hasStaticMethodInvocation(
-    String targetType,
-    String methodName,
-    HeimdallProject project,
-  ) {
-    final visitor = _HasStaticMethodInvocationVisitor(targetType, methodName, project);
-    accept(visitor);
-    return visitor.found;
+    bool declaresMethod(HeimdallDeclaration type) =>
+        type.methods.any((method) => method.name.lexeme == name && method.isStatic && !method.isGetter && !method.isSetter) &&
+        !type.writtenConstructorNames.contains(name);
+
+    final receiver = TypeUse(name: reference, source: owner.node);
+    final resolved = query.resolve(receiver, (value) => value == targetType);
+    final type = query.callOwner(resolved)?.reference?.model;
+    if (type == null || !declaresMethod(type)) {
+      return null;
+    }
+    return query.names(receiver, resolved: resolved).contains(targetType) ? name : null;
   }
 
   /// Returns the source offset of the static method name in this node.
@@ -40,138 +83,4 @@ extension AstNodeCallsExtension on AstNode {
       _ => offset,
     };
   }
-}
-
-/// AST visitor that finds calls shaped as `Target.method()`.
-final class StaticMethodInvocationVisitor extends RecursiveAstVisitor<void> {
-  /// Creates a visitor that finds [methodName] calls on [targetType].
-  StaticMethodInvocationVisitor(this.targetType, this.methodName, this.project);
-
-  /// Expected invocation target, such as `HeimdallPredicate`.
-  final String targetType;
-
-  /// Expected static method name.
-  final String methodName;
-
-  /// Imported project used to distinguish constructors from methods.
-  final HeimdallProject project;
-
-  /// Matching invocations.
-  final List<AstNode> matches = [];
-
-  @override
-  void visitMethodInvocation(MethodInvocation node) {
-    if (_matchesStaticMethodInvocation(node, targetType, methodName, project)) {
-      matches.add(node);
-    }
-    super.visitMethodInvocation(node);
-  }
-
-  @override
-  void visitFunctionExpressionInvocation(FunctionExpressionInvocation node) {
-    if (_matchesStaticFunctionInvocation(node, targetType, methodName, project)) {
-      matches.add(node);
-    }
-    super.visitFunctionExpressionInvocation(node);
-  }
-}
-
-final class _HasStaticMethodInvocationVisitor extends RecursiveAstVisitor<void> {
-  _HasStaticMethodInvocationVisitor(this.targetType, this.methodName, this.project);
-
-  final String targetType;
-  final String methodName;
-  final HeimdallProject project;
-  bool found = false;
-
-  @override
-  void visitMethodInvocation(MethodInvocation node) {
-    if (found) {
-      return;
-    }
-    if (_matchesStaticMethodInvocation(node, targetType, methodName, project)) {
-      found = true;
-      return;
-    }
-    super.visitMethodInvocation(node);
-  }
-
-  @override
-  void visitFunctionExpressionInvocation(FunctionExpressionInvocation node) {
-    if (found) {
-      return;
-    }
-    if (_matchesStaticFunctionInvocation(node, targetType, methodName, project)) {
-      found = true;
-      return;
-    }
-    super.visitFunctionExpressionInvocation(node);
-  }
-}
-
-bool _matchesStaticMethodInvocation(
-  MethodInvocation node,
-  String targetType,
-  String methodName,
-  HeimdallProject project,
-) {
-  return node.methodName.name == methodName &&
-      _matchesTargetType(node, node.target, targetType, project) &&
-      !node.hasValueReceiver(targetType, project) &&
-      _isStaticMethod(node, node.target.qualifiedName ?? targetType, methodName, project) &&
-      !_isNamedConstructorReference(node, targetType, methodName, project);
-}
-
-bool _matchesStaticFunctionInvocation(
-  FunctionExpressionInvocation node,
-  String targetType,
-  String methodName,
-  HeimdallProject project,
-) {
-  return _matchesTargetType(node, node.function, '$targetType.$methodName', project) &&
-      !node.hasValueReceiver(targetType, project) &&
-      !_isNamedConstructorReference(node, targetType, methodName, project);
-}
-
-bool _matchesTargetType(AstNode invocation, Expression? target, String expected, HeimdallProject project) {
-  final actual = target.qualifiedName;
-  if (actual == expected) {
-    return true;
-  }
-  if (actual == null || !actual.endsWith('.$expected')) {
-    return false;
-  }
-  for (var ancestor = invocation.parent; ancestor != null; ancestor = ancestor.parent) {
-    if (ancestor is CompilationUnitMember) {
-      final typeReference = invocation is MethodInvocation ? actual : actual.substring(0, actual.lastIndexOf('.'));
-      return ancestor.declarationNamed(project, typeReference) != null || ancestor.sdkTypeName(typeReference, project) != null;
-    }
-  }
-  return false;
-}
-
-bool _isStaticMethod(AstNode node, String reference, String name, HeimdallProject project) {
-  final owner = node.thisOrAncestorOfType<CompilationUnitMember>();
-  if (owner == null) {
-    return false;
-  }
-  final type = owner.declarationNamed(project, reference);
-  return type == null || type.methods.any((method) => method.name.lexeme == name && method.isStatic && !method.isGetter && !method.isSetter);
-}
-
-bool _isNamedConstructorReference(
-  AstNode node,
-  String targetType,
-  String methodName,
-  HeimdallProject project,
-) {
-  for (var ancestor = node.parent; ancestor != null; ancestor = ancestor.parent) {
-    if (ancestor is CompilationUnitMember) {
-      final declaration = ancestor.declarationNamed(project, targetType);
-      return declaration != null &&
-          declaration.isTypeDeclaration &&
-          declaration.constructors.any((constructor) => constructor.name?.lexeme == methodName);
-    }
-  }
-  return false;
 }

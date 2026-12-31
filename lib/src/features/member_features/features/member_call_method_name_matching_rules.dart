@@ -1,6 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/calls/class_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/calls/heimdall_member_extension.dart';
 
 /// Predicate-side DSL for member pattern rules.
 extension MemberCallMethodNameMatchingPredicateRules on MemberPredicateBuilder {
@@ -96,7 +96,7 @@ extension MemberCallMethodNameMatchingShouldRules on MemberShouldBuilder {
 
 HeimdallCondition<HeimdallMember> _callMethodNameMatchingCondition(RegExp pattern) {
   return HeimdallCondition('call method name matching ${pattern.displayPattern}', (item, _) {
-    final invocation = item.node.methodInvocationWhere((methodName) => pattern.hasMatch(methodName));
+    final invocation = item.methodInvocationWhere(pattern.hasMatch);
     final passed = invocation != null;
     final location = invocation == null
         ? (
@@ -122,7 +122,7 @@ HeimdallCondition<HeimdallMember> _callMethodNameMatchingCondition(RegExp patter
 }
 
 bool _memberCallsMethodName(HeimdallMember item, RegExp pattern) {
-  return item.node.hasMethodInvocationWhere((methodName) => pattern.hasMatch(methodName));
+  return item.methodInvocationWhere(pattern.hasMatch) != null;
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldNotCallMethodNameMatching(RegExp pattern) {

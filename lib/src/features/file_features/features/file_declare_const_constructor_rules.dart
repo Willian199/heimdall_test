@@ -1,16 +1,16 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/heimdall_source_file_extension.dart';
+import 'package:heimdall_test/src/features/helpers/constructor_rule.dart';
 
 /// Predicate-side DSL for const constructor rules.
 extension FileDeclareConstConstructorPredicateRules on FilePredicateBuilder {
   /// Selects files that declare a `const` constructor.
   FilePredicateBuilder declareConstConstructor({String? className}) {
-    return satisfy(_fileDeclaresConstConstructor(className: className));
+    return satisfy(ConstructorRule.constant().filePredicate(className: className));
   }
 
   /// Selects files that do not declare a `const` constructor.
   FilePredicateBuilder notDeclareConstConstructor({String? className}) {
-    return satisfy(_fileDoesNotDeclareConstConstructor(className: className));
+    return satisfy(ConstructorRule.constant().filePredicate(className: className, prohibited: true));
   }
 
   /// Selects files that declare a `const` constructor for every class in [classNames].
@@ -20,9 +20,7 @@ extension FileDeclareConstConstructorPredicateRules on FilePredicateBuilder {
     final classList = classNames.toNonEmptyList('classNames');
     return satisfy(
       HeimdallPredicate.allOf(
-        classList.map(
-          (className) => _fileDeclaresConstConstructor(className: className),
-        ),
+        classList.map((className) => ConstructorRule.constant().filePredicate(className: className)),
         description: 'declare all const constructors ${classList.join(', ')}',
       ),
     );
@@ -35,9 +33,7 @@ extension FileDeclareConstConstructorPredicateRules on FilePredicateBuilder {
     final classList = classNames.toNonEmptyList('classNames');
     return satisfy(
       HeimdallPredicate.anyOf(
-        classList.map(
-          (className) => _fileDeclaresConstConstructor(className: className),
-        ),
+        classList.map((className) => ConstructorRule.constant().filePredicate(className: className)),
         description: 'declare a const constructor in any of ${classList.join(', ')}',
       ),
     );
@@ -50,9 +46,7 @@ extension FileDeclareConstConstructorPredicateRules on FilePredicateBuilder {
     final classList = classNames.toNonEmptyList('classNames');
     return satisfy(
       HeimdallPredicate.noneOf(
-        classList.map(
-          (className) => _fileDeclaresConstConstructor(className: className),
-        ),
+        classList.map((className) => ConstructorRule.constant().filePredicate(className: className)),
         description: 'declare no const constructors ${classList.join(', ')}',
       ),
     );
@@ -65,16 +59,14 @@ extension FileDeclareConstConstructorShouldRules on FileShouldBuilder {
   HeimdallRule<HeimdallSourceFile> declareConstConstructor({
     String? className,
   }) {
-    return satisfy(_fileShouldDeclareConstConstructor(className: className));
+    return satisfy(ConstructorRule.constant().fileCondition(className: className));
   }
 
   /// Requires matching files to not declare a `const` constructor.
   HeimdallRule<HeimdallSourceFile> notDeclareConstConstructor({
     String? className,
   }) {
-    return satisfy(
-      _fileShouldNotDeclareConstConstructor(className: className),
-    );
+    return satisfy(ConstructorRule.constant().fileCondition(className: className, prohibited: true));
   }
 
   /// Requires matching files to declare a `const` constructor for every class in [classNames].
@@ -84,11 +76,7 @@ extension FileDeclareConstConstructorShouldRules on FileShouldBuilder {
     final classList = classNames.toNonEmptyList('classNames');
     return satisfy(
       HeimdallCondition.allOf(
-        classList.map(
-          (className) => _fileShouldDeclareConstConstructor(
-            className: className,
-          ),
-        ),
+        classList.map((className) => ConstructorRule.constant().fileCondition(className: className)),
         description: 'declare all const constructors ${classList.join(', ')}',
       ),
     );
@@ -101,11 +89,7 @@ extension FileDeclareConstConstructorShouldRules on FileShouldBuilder {
     final classList = classNames.toNonEmptyList('classNames');
     return satisfy(
       HeimdallCondition.anyOf(
-        classList.map(
-          (className) => _fileShouldDeclareConstConstructor(
-            className: className,
-          ),
-        ),
+        classList.map((className) => ConstructorRule.constant().fileCondition(className: className)),
         description: 'declare a const constructor in any of ${classList.join(', ')}',
       ),
     );
@@ -118,71 +102,9 @@ extension FileDeclareConstConstructorShouldRules on FileShouldBuilder {
     final classList = classNames.toNonEmptyList('classNames');
     return satisfy(
       HeimdallCondition.noneOf(
-        classList.map(
-          (className) => _fileShouldDeclareConstConstructor(
-            className: className,
-          ),
-        ),
+        classList.map((className) => ConstructorRule.constant().fileCondition(className: className)),
         description: 'declare no const constructors ${classList.join(', ')}',
       ),
     );
   }
-}
-
-HeimdallPredicate<HeimdallSourceFile> _fileDeclaresConstConstructor({
-  String? className,
-}) {
-  return HeimdallPredicate(
-    'declare const constructor',
-    (item, _) => item.constructorsForClass(className: className).any((constructor) => constructor.isConst),
-  );
-}
-
-HeimdallCondition<HeimdallSourceFile> _fileShouldDeclareConstConstructor({
-  String? className,
-}) {
-  return HeimdallCondition('declare const constructor${className == null ? '' : ' in $className'}', (item, _) {
-    final hasConstructor = item.constructorsForClass(className: className).any((constructor) => constructor.isConst);
-    final findings = hasConstructor
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.absolutePath,
-              message: 'does not declare a const constructor${className == null ? '' : ' in $className'}',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallPredicate<HeimdallSourceFile> _fileDoesNotDeclareConstConstructor({
-  String? className,
-}) {
-  return HeimdallPredicate(
-    'not declare const constructor',
-    (item, _) => !item.constructorsForClass(className: className).any((constructor) => constructor.isConst),
-  );
-}
-
-HeimdallCondition<HeimdallSourceFile> _fileShouldNotDeclareConstConstructor({
-  String? className,
-}) {
-  return HeimdallCondition('not declare const constructor', (item, _) {
-    final findings = item
-        .constructorsForClass(className: className)
-        .where((constructor) => constructor.isConst)
-        .map(
-          (constructor) => item.nodeFinding(constructor, 'declares forbidden const constructor', offset: constructor.constKeyword?.offset),
-        )
-        .toList();
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
 }

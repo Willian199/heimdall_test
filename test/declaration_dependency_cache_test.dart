@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
 import 'package:test/test.dart';
 
 const _fixtureRoot = 'test/architecture_fixtures/layer_issues';
@@ -11,14 +10,15 @@ HeimdallLayers _layers() => Heimdall.layers().layer('UI').definedBy(['ui/**']).l
 void main() {
   tearDown(HeimdallFileImporter.clearCache);
 
-  test('cached local type lookups cannot be changed by callers', () {
+  test('local type lookups return fresh immutable results', () {
     final project = _import('multiple_types');
     final item = project.typeDeclarations.first;
     final references = project.referenceTypes.visible(item.node, item.name);
 
     expect(references.map((reference) => reference.declaration), contains(item.node));
     expect(references.clear, throwsUnsupportedError);
-    expect(project.referenceTypes.visible(item.node, item.name), same(references));
+    expect(project.referenceTypes.visible(item.node, item.name), equals(references));
+    expect(project.referenceTypes.visible(item.node, item.name), isNot(same(references)));
     expect(project.referenceTypes.visible(item.node, item.name).map((reference) => reference.declaration), contains(item.node));
   });
 
@@ -61,117 +61,168 @@ void main() {
     expect(ui.expressionsInDeclaration(ui.declarations.single), isNotEmpty);
   });
 
-  test('type and value dependency results are immutable and reused separately', () {
+  test('type and value dependency results are immutable and computed separately', () {
     final project = _import('function_target');
     final profile = project.fileByRelativePath('ui/profile.dart')!.declarations.single;
-    final types = declarationDependenciesFrom(project.declarationOf(profile), project);
-    final all = allDeclarationDependenciesFrom(project.declarationOf(profile), project);
+    final types = DeclarationDependencyProcessor.declarationDependenciesFrom(project.declarationOf(profile), project);
+    final all = DeclarationDependencyProcessor.allDeclarationDependenciesFrom(project.declarationOf(profile), project);
     expect(types, isEmpty);
     expect(all, hasLength(1));
     expect(all.single.target.name, 'answer');
-    expect(declarationDependenciesFrom(project.declarationOf(profile), project), same(types));
-    expect(allDeclarationDependenciesFrom(project.declarationOf(profile), project), same(all));
+    expect(DeclarationDependencyProcessor.declarationDependenciesFrom(project.declarationOf(profile), project), orderedEquals(types));
+    expect(DeclarationDependencyProcessor.allDeclarationDependenciesFrom(project.declarationOf(profile), project), orderedEquals(all));
+    expect(DeclarationDependencyProcessor.allDeclarationDependenciesFrom(project.declarationOf(profile), project), isNot(same(all)));
     expect(types.clear, throwsUnsupportedError);
     expect(all.clear, throwsUnsupportedError);
   });
 
-  test('declarations in one file share immutable library scope information', () {
+  test('declarations in one file compute equivalent immutable library scopes', () {
     final project = _import('independent_sources');
     final file = project.fileByRelativePath('ui/profile.dart')!;
-    final first = project.libraryScopes.scopeOf(project.declarationOf(file.declarations.first).file);
-    final second = project.libraryScopes.scopeOf(project.declarationOf(file.declarations.last).file);
+    final first = project.declarationOf(file.declarations.first).unit;
+    final second = project.declarationOf(file.declarations.last).unit;
     expect(first, same(second));
-    expect(first.typeNames, unorderedEquals(['Profile', 'Header']));
-    expect(first.names, same(second.names));
-    expect(first.files.clear, throwsUnsupportedError);
-    expect(first.dependencies.clear, throwsUnsupportedError);
-    expect(first.typeNames.clear, throwsUnsupportedError);
-    expect(first.valueNames.clear, throwsUnsupportedError);
-    expect(first.names.clear, throwsUnsupportedError);
+    expect(first.libraryUnits, orderedEquals(second.libraryUnits));
+    expect(first.libraryTypeNames, unorderedEquals(['Profile', 'Header']));
+    expect(first.libraryNames, equals(second.libraryNames));
+    expect(first.libraryUnits.clear, throwsUnsupportedError);
+    expect(first.libraryDependencies.clear, throwsUnsupportedError);
+    expect(first.libraryTypeNames.clear, throwsUnsupportedError);
+    expect(first.libraryValueNames.clear, throwsUnsupportedError);
+    expect(first.libraryNames.clear, throwsUnsupportedError);
   });
 
-  test('cached part ownership keeps independent libraries separate', () {
+  test('part ownership keeps independent libraries separate without retaining scopes', () {
     final project = _import('two_owners');
     final header = project.fileByRelativePath('ui/header.dart')!.declarations.single;
     final footer = project.fileByRelativePath('ui/footer.dart')!.declarations.single;
-    final headerScope = project.libraryScopes.scopeOf(project.declarationOf(header).file);
-    final footerScope = project.libraryScopes.scopeOf(project.declarationOf(footer).file);
-    expect(headerScope.files.map((file) => file.relativePath), unorderedEquals(['ui/header.dart', 'ui/profile.dart']));
-    expect(footerScope.files.map((file) => file.relativePath), unorderedEquals(['ui/footer.dart', 'ui/other.dart']));
-    expect(project.libraryScopes.scopeOf(project.declarationOf(header).file), same(headerScope));
+    final headerScope = project.declarationOf(header).unit;
+    final footerScope = project.declarationOf(footer).unit;
+    expect(headerScope.libraryUnits.map((file) => file.relativePath), unorderedEquals(['ui/header.dart', 'ui/profile.dart']));
+    expect(footerScope.libraryUnits.map((file) => file.relativePath), unorderedEquals(['ui/footer.dart', 'ui/other.dart']));
+    expect(project.declarationOf(header).unit.libraryUnits, orderedEquals(headerScope.libraryUnits));
     expect(
-      project.dependencyOf(headerScope.dependencies.whereType<ImportDirective>().single).originPath,
+      project.resolveDirective(headerScope.libraryDependencies.whereType<ImportDirective>().single).originPath,
       project.fileByRelativePath('ui/profile.dart')!.absolutePath,
     );
     expect(
-      project.dependencyOf(footerScope.dependencies.whereType<ImportDirective>().single).originPath,
+      project.resolveDirective(footerScope.libraryDependencies.whereType<ImportDirective>().single).originPath,
       project.fileByRelativePath('ui/other.dart')!.absolutePath,
     );
   });
 
-  test('namespace caches preserve individual visibility and resolved branches', () {
+  test('namespace queries preserve individual visibility and resolved branches', () {
     final project = _import('target_variable_show');
     final file = project.fileByRelativePath('ui/profile.dart')!;
     final directive = file.importDirectives.single;
-    final target = project.dependencyOf(directive).targetFiles.single;
+    final target = project.resolveDirective(directive).targetFiles.single;
     final index = project.declarationNamespace;
     final visible = index.visibleSymbols(directive, target);
     expect(visible.map((symbol) => symbol.name), ['answer']);
     expect(index.exportedSymbols(target).map((symbol) => symbol.name), unorderedEquals(['other', 'answer']));
-    expect(index.visibleSymbols(directive, target), same(visible));
-    expect(index.declaredSymbols(target), same(index.declaredSymbols(target)));
+    expect(index.visibleSymbols(directive, target), equals(visible));
+    expect(index.visibleSymbols(directive, target), isNot(same(visible)));
+    final declared = index.declaredSymbols(target);
+    final repeated = index.declaredSymbols(target);
+    expect(repeated, isNot(same(declared)));
+    expect(
+      repeated.map((symbol) => (symbol.name, symbol.kind, symbol.declaration.node)),
+      orderedEquals(declared.map((symbol) => (symbol.name, symbol.kind, symbol.declaration.node))),
+    );
+    expect(declared.clear, throwsUnsupportedError);
     expect(visible.clear, throwsUnsupportedError);
 
     final conditional = _import('conditional_types');
     final import = conditional.fileByRelativePath('ui/profile.dart')!.importDirectives.single;
-    final primary = conditional.declarationNamespace.visibleSymbols(import, conditional.dependencyOf(import).resolvedTargets.first.file);
-    final alternative = conditional.declarationNamespace.visibleSymbols(import, conditional.dependencyOf(import).resolvedTargets.last.file);
-    expect(primary.every((symbol) => conditional.declarationOf(symbol.declaration.node).file.relativePath == 'domain/model.dart'), isTrue);
-    expect(alternative.every((symbol) => conditional.declarationOf(symbol.declaration.node).file.relativePath == 'domain/web.dart'), isTrue);
+    final primary = conditional.declarationNamespace.visibleSymbols(import, conditional.resolveDirective(import).resolvedTargets.first.file);
+    final alternative = conditional.declarationNamespace.visibleSymbols(import, conditional.resolveDirective(import).resolvedTargets.last.file);
+    expect(primary.every((symbol) => conditional.declarationOf(symbol.declaration.node).unit.relativePath == 'domain/model.dart'), isTrue);
+    expect(alternative.every((symbol) => conditional.declarationOf(symbol.declaration.node).unit.relativePath == 'domain/web.dart'), isTrue);
     expect(primary, isNot(same(alternative)));
   });
 
-  test('exported and visible type projections reuse project caches', () {
+  test('named namespace queries match full queries through cycles, parts and filters', () {
+    for (final fixture in [
+      'value_export_cycle',
+      'value_export_diamond',
+      'barrel_types',
+      'target_variable_show',
+      'review_exported_part',
+      'conditional_types',
+    ]) {
+      final project = _import(fixture);
+      final namespace = project.declarationNamespace;
+      for (final file in project.files) {
+        final exported = namespace.exportedSymbols(file);
+        for (final name in {'missingName', ...exported.map((symbol) => symbol.name)}) {
+          expect(namespace.exportedSymbols(file, name: name), unorderedEquals(exported.where((symbol) => symbol.name == name)));
+        }
+        for (final directive in file.libraryDependencies) {
+          for (final branch in project.resolveDirective(directive).resolvedTargets) {
+            final visible = namespace.visibleSymbols(directive, branch.file);
+            for (final name in {'missingName', ...visible.map((symbol) => symbol.name)}) {
+              expect(namespace.visibleSymbols(directive, branch.file, name: name), unorderedEquals(visible.where((symbol) => symbol.name == name)));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test('filtered usage queries preserve dependencies and competing allowed extensions', () {
+    for (final fixture in ['method', 'specific', 'local', 'hidden']) {
+      final project = const HeimdallFileImporter(useCache: false).importPath('test/architecture_fixtures/extension_access/$fixture/lib');
+      final consumer = project.fileByRelativePath('repositories/consumer.dart')!.members.singleWhere((declaration) => declaration.name == 'Consumer');
+      bool isForbidden(HeimdallDeclaration target) => target.relativePath.startsWith('extensions/');
+      final all = DeclarationDependencyProcessor.allDeclarationDependenciesFrom(consumer, project);
+      final filtered = DeclarationDependencyProcessor.allDeclarationDependenciesFrom(consumer, project, whereTarget: isForbidden);
+      expect(filtered, orderedEquals(all.where((dependency) => isForbidden(dependency.target))), reason: fixture);
+      expect(filtered, hasLength(fixture == 'method' ? 1 : 0), reason: fixture);
+    }
+  });
+
+  test('exported and visible type projections are fresh and immutable', () {
     final project = _import('barrel_types');
     final directive = project.fileByRelativePath('ui/profile.dart')!.importDirectives.single;
-    final target = project.dependencyOf(directive).targetFiles.single;
+    final target = project.resolveDirective(directive).targetFiles.single;
     final exported = project.exportedTypeDeclarationsOf(target);
     final branch = project.visibleTypeDeclarationsThroughTarget(directive, target);
     final visible = project.visibleTypeDeclarationsThrough(directive);
     expect(exported.map((declaration) => declaration.name), unorderedEquals(['User', 'Address']));
-    expect(project.exportedTypeDeclarationsOf(target), same(exported));
-    expect(project.visibleTypeDeclarationsThroughTarget(directive, target), same(branch));
-    expect(project.visibleTypeDeclarationsThrough(directive), same(visible));
+    expect(project.exportedTypeDeclarationsOf(target), orderedEquals(exported));
+    expect(project.visibleTypeDeclarationsThroughTarget(directive, target), orderedEquals(branch));
+    expect(project.visibleTypeDeclarationsThrough(directive), orderedEquals(visible));
     expect(exported.clear, throwsUnsupportedError);
     expect(branch.clear, throwsUnsupportedError);
     expect(visible.clear, throwsUnsupportedError);
   });
 
-  test('import cache clearing and useCache false create independent derived caches', () {
+  test('only imported source snapshots are reused by the project cache', () {
     HeimdallFileImporter.clearCache();
     const importer = HeimdallFileImporter();
     const root = '$_fixtureRoot/mixed_crossings/lib';
     final first = importer.importPath(root);
     final originalItem = first.fileByRelativePath('ui/profile.dart')!.declarations.first;
-    final edges = allDeclarationDependenciesFrom(first.declarationOf(originalItem), first);
+    final edges = DeclarationDependencyProcessor.allDeclarationDependenciesFrom(first.declarationOf(originalItem), first);
     final reused = importer.importPath(root);
     expect(reused, same(first));
-    expect(allDeclarationDependenciesFrom(first.declarationOf(originalItem), reused), same(edges));
+    expect(DeclarationDependencyProcessor.allDeclarationDependenciesFrom(first.declarationOf(originalItem), reused), orderedEquals(edges));
+    expect(DeclarationDependencyProcessor.allDeclarationDependenciesFrom(first.declarationOf(originalItem), reused), isNot(same(edges)));
 
     HeimdallFileImporter.clearCache();
     final fresh = importer.importPath(root);
     final uncached = const HeimdallFileImporter(useCache: false).importPath(root);
     for (final snapshot in [fresh, uncached]) {
       final item = snapshot.fileByRelativePath('ui/profile.dart')!.declarations.first;
-      final newEdges = allDeclarationDependenciesFrom(snapshot.declarationOf(item), snapshot);
+      final newEdges = DeclarationDependencyProcessor.allDeclarationDependenciesFrom(snapshot.declarationOf(item), snapshot);
       expect(snapshot, isNot(same(first)));
       expect(snapshot.declarationNamespace, isNot(same(first.declarationNamespace)));
-      expect(snapshot.libraryScopes, isNot(same(first.libraryScopes)));
+      expect(snapshot.files.first.libraryUnits, isNot(same(first.files.first.libraryUnits)));
       expect(newEdges, isNot(same(edges)));
       expect(newEdges.single.target, isNot(same(edges.single.target)));
       expect(newEdges.single.target.name, edges.single.target.name);
     }
-    expect(allDeclarationDependenciesFrom(first.declarationOf(originalItem), first), same(edges));
+    expect(DeclarationDependencyProcessor.allDeclarationDependenciesFrom(first.declarationOf(originalItem), first), orderedEquals(edges));
   });
 
   test('warm dependency caches do not retain the constraints of a previous rule', () {

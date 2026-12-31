@@ -182,7 +182,7 @@ HeimdallPredicate<HeimdallDeclaration> _classHasOnlyPublicFields() {
 HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveOnlyPublicFields() {
   return HeimdallPredicate(
     'not have only public fields',
-    (item, project) {
+    (item, _) {
       final fieldVariables = item.fieldVariables;
       return fieldVariables.isEmpty || fieldVariables.any(_isPrivateFieldVariable);
     },
@@ -199,9 +199,7 @@ HeimdallPredicate<HeimdallDeclaration> _classHasPublicField(
 }
 
 bool _hasPublicField(HeimdallDeclaration item, String fieldName) {
-  return item.fieldVariables.any(
-    (variable) => variable.name.lexeme == fieldName && !fieldName.startsWith('_'),
-  );
+  return !fieldName.startsWith('_') && item.fieldVariables.any((variable) => variable.name.lexeme == fieldName);
 }
 
 bool _isPrivateFieldVariable(VariableDeclaration variable) => variable.name.lexeme.startsWith('_');

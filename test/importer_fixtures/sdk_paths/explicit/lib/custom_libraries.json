@@ -1,0 +1,8 @@
+{
+  "vm": {
+    "libraries": {
+      "sample": {"uri": "sample.dart"},
+      "hidden": {"uri": "hidden.dart"}
+    }
+  }
+}

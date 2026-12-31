@@ -100,25 +100,39 @@ extension ClassHaveStaticMembersShouldRules on ClassShouldBuilder {
 
 HeimdallCondition<HeimdallDeclaration> _classShouldHaveOnlyStaticMembers() {
   return HeimdallCondition('have only static members', (item, project) {
-    final members = item.members.where(_isStaticEligibleMember).toList();
-    final findings = members.isEmpty
-        ? [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} declares no fields or methods',
-            ),
-          ]
-        : members
-              .where((member) => !member.isStatic)
-              .map(
-                (member) => HeimdallValidationInfo(
-                  filePath: item.sourcePath,
-                  line: member.line,
-                  message: '${item.name}.${member.name} is not static',
-                ),
-              )
-              .toList();
+    final findings = <HeimdallValidationInfo>[];
+    var hasEligibleMember = false;
+
+    for (final member in item.syntaxMembers) {
+      if (!_isStaticEligibleMember(member)) {
+        continue;
+      }
+
+      hasEligibleMember = true;
+
+      if (member.isStatic) {
+        continue;
+      }
+
+      findings.add(
+        HeimdallValidationInfo(
+          filePath: item.sourcePath,
+          line: member.line,
+          message: '${item.name}.${member.name} is not static',
+        ),
+      );
+    }
+
+    if (!hasEligibleMember) {
+      findings.add(
+        HeimdallValidationInfo(
+          filePath: item.sourcePath,
+          line: item.line,
+          message: '${item.name} declares no fields or methods',
+        ),
+      );
+    }
+
     return HeimdallFindings(
       subject: item,
       passed: findings.isEmpty,
@@ -129,8 +143,8 @@ HeimdallCondition<HeimdallDeclaration> _classShouldHaveOnlyStaticMembers() {
 
 HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveOnlyStaticMembers() {
   return HeimdallCondition('not have only static members', (item, project) {
-    final members = item.members.where(_isStaticEligibleMember).toList();
-    final findings = members.isEmpty || members.any((member) => !member.isStatic)
+    final passed = !_hasOnlyStaticMembers(item);
+    final findings = passed
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(
@@ -139,9 +153,10 @@ HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveOnlyStaticMembers() {
               message: '${item.name} declares only static members',
             ),
           ];
+
     return HeimdallFindings(
       subject: item,
-      passed: findings.isEmpty,
+      passed: passed,
       findings: findings,
     );
   });
@@ -171,20 +186,14 @@ HeimdallCondition<HeimdallDeclaration> _classShouldHaveStaticMember(
 HeimdallPredicate<HeimdallDeclaration> _classHasOnlyStaticMembers() {
   return HeimdallPredicate(
     'have only static members',
-    (item, project) {
-      final members = item.members.where(_isStaticEligibleMember);
-      return members.isNotEmpty && members.every((member) => member.isStatic);
-    },
+    (item, project) => _hasOnlyStaticMembers(item),
   );
 }
 
 HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveOnlyStaticMembers() {
   return HeimdallPredicate(
     'not have only static members',
-    (item, project) {
-      final members = item.members.where(_isStaticEligibleMember);
-      return members.isEmpty || members.any((member) => !member.isStatic);
-    },
+    (item, project) => !_hasOnlyStaticMembers(item),
   );
 }
 
@@ -198,7 +207,7 @@ HeimdallPredicate<HeimdallDeclaration> _classHasStaticMember(
 }
 
 bool _hasStaticMember(HeimdallDeclaration item, String memberName) {
-  return item.members.where(_isStaticEligibleMember).any(
+  return item.syntaxMembers.where(_isStaticEligibleMember).any(
     (member) {
       if (!member.isStatic) {
         return false;
@@ -215,6 +224,24 @@ bool _hasStaticMember(HeimdallDeclaration item, String memberName) {
       );
     },
   );
+}
+
+bool _hasOnlyStaticMembers(HeimdallDeclaration item) {
+  var hasEligibleMember = false;
+
+  for (final member in item.syntaxMembers) {
+    if (!_isStaticEligibleMember(member)) {
+      continue;
+    }
+
+    if (!member.isStatic) {
+      return false;
+    }
+
+    hasEligibleMember = true;
+  }
+
+  return hasEligibleMember;
 }
 
 bool _isStaticEligibleMember(ClassMember member) => member.isField || member.isMethod;

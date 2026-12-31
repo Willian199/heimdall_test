@@ -40,14 +40,17 @@ final class HeimdallCondition<T> {
       (item, project) {
         final failedFindings = <HeimdallValidationInfo>[];
         final passedFindings = <HeimdallValidationInfo>[];
+
         for (final condition in conditionList) {
           final result = condition.evaluate(item, project);
+
           if (result.passed) {
             passedFindings.addAll(result.findings);
           } else {
             failedFindings.addAll(condition.findingsFrom(result));
           }
         }
+
         return HeimdallFindings(
           subject: item,
           passed: failedFindings.isEmpty,
@@ -91,8 +94,10 @@ final class HeimdallCondition<T> {
       desc,
       (item, project) {
         final violations = <HeimdallValidationInfo>[];
+
         for (final condition in conditionList) {
           final result = condition.evaluate(item, project);
+
           if (result.passed) {
             // Child passed but should not have; preserve child match location.
             violations.addAll(
@@ -103,6 +108,7 @@ final class HeimdallCondition<T> {
             );
           }
         }
+
         return HeimdallFindings(
           subject: item,
           passed: violations.isEmpty,
@@ -137,6 +143,7 @@ final class HeimdallCondition<T> {
   ///    location, so the finding always has file, line and column.
   List<HeimdallValidationInfo> check(T item, HeimdallProject project) {
     final result = evaluate(item, project);
+
     return findingsFrom(result);
   }
 
@@ -146,10 +153,12 @@ final class HeimdallCondition<T> {
     if (result.passed) {
       return const [];
     }
+
     // Prefer detailed findings from children; fall back to generic with location.
     if (result.findings.isNotEmpty) {
       return result.findings;
     }
+
     return [
       HeimdallValidationInfo.forSubject(
         result.subject,
@@ -167,11 +176,13 @@ final class HeimdallCondition<T> {
     if (!result.passed) {
       return const [];
     }
+
     if (result.findings.isNotEmpty) {
       return [
         for (final finding in result.findings) finding.withMessage(message),
       ];
     }
+
     return [
       HeimdallValidationInfo.forSubject(
         result.subject,
@@ -188,6 +199,7 @@ final class HeimdallCondition<T> {
         final result = evaluate(item, project);
         final otherResult = other.evaluate(item, project);
         final passed = result.passed && otherResult.passed;
+
         return HeimdallFindings(
           subject: item,
           passed: passed,
@@ -221,14 +233,16 @@ final class HeimdallCondition<T> {
   HeimdallCondition<T> not() {
     return HeimdallCondition(description.negateDescription(), (item, project) {
       final result = evaluate(item, project);
+
       if (!result.passed) {
-        // Original failed → not() passes.
+        // Retain each match location and its alternatives for a later inversion.
         return HeimdallFindings(
-          subject: item,
+          subject: result.subject,
           passed: true,
+          findings: result.findings,
         );
       }
-      // Original passed → not() fails. Subject always has location here.
+
       return HeimdallFindings(
         subject: item,
         passed: false,
@@ -248,13 +262,17 @@ HeimdallCondition<T> _alternativeCondition<T>(
 }) {
   return HeimdallCondition(description, (item, project) {
     final alternatives = <HeimdallFindingAlternative>[];
+
     for (final condition in conditions) {
       final result = condition.evaluate(item, project);
+
       if (result.passed) {
         return HeimdallFindings(subject: item, passed: true, findings: result.findings);
       }
+
       alternatives.add(HeimdallFindingAlternative(description: condition.description, findings: condition.findingsFrom(result)));
     }
+
     final name = switch (item) {
       HeimdallDeclaration() => item.name,
       HeimdallMember() => '${item.ownerName}.${item.name}',
@@ -278,8 +296,10 @@ List<HeimdallCondition<T>> _nonEmptyConditions<T>(
   Iterable<HeimdallCondition<T>> conditions,
 ) {
   final conditionList = conditions.toList();
+
   if (conditionList.isEmpty) {
     throw ArgumentError.value(conditions, 'conditions', 'must not be empty');
   }
+
   return conditionList;
 }

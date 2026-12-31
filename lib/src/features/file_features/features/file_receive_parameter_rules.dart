@@ -1,6 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/extension/formal_parameter_extension.dart';
-import 'package:heimdall_test/src/util/extension/heimdall_source_file_extension.dart';
 
 /// Predicate-side DSL for received parameter rules.
 extension FileReceiveParameterPredicateRules on FilePredicateBuilder {
@@ -104,7 +103,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldReceiveParameter(
   String parameterName,
 ) {
   return HeimdallCondition('receive parameter $parameterName', (item, _) {
-    final hasParameter = _executableParameters(item).any(
+    final hasParameter = item.signatureParameters.any(
       (parameter) => parameter.matchesPositionalOrRequiredNamedParameter(parameterName),
     );
     final findings = hasParameter
@@ -128,7 +127,7 @@ HeimdallPredicate<HeimdallSourceFile> _fileReceivesParameter(
 ) {
   return HeimdallPredicate(
     'receive parameter $parameterName',
-    (item, _) => _executableParameters(item).any(
+    (item, _) => item.signatureParameters.any(
       (parameter) => parameter.matchesPositionalOrRequiredNamedParameter(parameterName),
     ),
   );
@@ -138,7 +137,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldNotReceiveParameter(
   String parameterName,
 ) {
   return HeimdallCondition('not receive parameter $parameterName', (item, _) {
-    final findings = _executableParameters(item)
+    final findings = item.signatureParameters
         .where(
           (parameter) => parameter.matchesPositionalOrRequiredNamedParameter(parameterName),
         )
@@ -159,24 +158,8 @@ HeimdallPredicate<HeimdallSourceFile> _fileDoesNotReceiveParameter(
 ) {
   return HeimdallPredicate(
     'not receive parameter $parameterName',
-    (item, _) => !_executableParameters(item).any(
+    (item, _) => !item.signatureParameters.any(
       (parameter) => parameter.matchesPositionalOrRequiredNamedParameter(parameterName),
     ),
   );
-}
-
-Iterable<FormalParameter> _executableParameters(HeimdallSourceFile item) sync* {
-  for (final declaration in item.declarations) {
-    if (declaration is FunctionDeclaration) {
-      yield* declaration.functionExpression.parameters?.parameters ?? const [];
-    }
-  }
-  for (final member in item.classMembers) {
-    if (member is MethodDeclaration) {
-      yield* member.parameters?.parameters ?? const [];
-    }
-    if (member is ConstructorDeclaration) {
-      yield* member.parameters.parameters;
-    }
-  }
 }

@@ -18,17 +18,17 @@ void main() {
   });
 
   for (final (name, expected) in [
-    ('aliasMember', 'int'),
-    ('shadowedGeneric', 'String'),
-    ('dynamicCall', 'dynamic'),
-    ('callbackParameter', 'int'),
-    ('decimal', 'double'),
-    ('conditionalCollection', 'List<int>'),
-    ('siblings', 'Root'),
-    ('forwardBounds', 'ForwardBounds<num, num>'),
+    ('aliasMember', 'int!'),
+    ('shadowedGeneric', 'String!'),
+    ('dynamicCall', 'dynamic!'),
+    ('callbackParameter', 'int!'),
+    ('decimal', 'double!'),
+    ('conditionalCollection', 'List<int!>!'),
+    ('siblings', 'Root!'),
+    ('forwardBounds', 'ForwardBounds<num!, num!>!'),
   ]) {
     test('$name retains its static type $expected', () {
-      field(name).should().haveDeclaredFieldTypeName(expected, strictNullability: true).check(project).assertNoFindings();
+      field(name).should().haveDeclaredFieldTypeName(expected).check(project).assertNoFindings();
     });
   }
 
@@ -56,7 +56,7 @@ void main() {
 
   test('await preserves nullable futures and unwraps Future implementations', () {
     field('nullableAwait').should().haveDeclaredFieldTypeAssignableTo('async.Future<int?>').check(project).assertNoFindings();
-    field('nullableAwait').should().notHaveDeclaredFieldTypeAssignableTo('async.Future<int>').check(project).assertNoFindings();
+    field('nullableAwait').should().notHaveDeclaredFieldTypeAssignableTo('async.Future<int!>').check(project).assertNoFindings();
     field('subtypeAwait').should().haveDeclaredFieldTypeAssignableTo('async.Future<int>').check(project).assertNoFindings();
   });
 

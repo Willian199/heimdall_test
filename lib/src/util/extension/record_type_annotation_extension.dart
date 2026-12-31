@@ -11,7 +11,14 @@ extension RecordTypeAnnotationExtension on RecordTypeAnnotation {
 
   String? _name({required bool preserveFunctionSignatures}) {
     String? nameOf(TypeAnnotation type) => preserveFunctionSignatures ? type.signatureTypeName : type.typeName;
-    final positional = positionalFields.map((field) => nameOf(field.type)).toList();
+    final positional = <String>[];
+    for (final field in positionalFields) {
+      final name = nameOf(field.type);
+      if (name == null) {
+        return null;
+      }
+      positional.add(name);
+    }
     final named = <String>[];
     for (final field in namedFields?.fields ?? <RecordTypeAnnotationNamedField>[]) {
       final name = nameOf(field.type);
@@ -20,10 +27,7 @@ extension RecordTypeAnnotationExtension on RecordTypeAnnotation {
       }
       named.add('$name ${field.name.lexeme}');
     }
-    if (positional.contains(null)) {
-      return null;
-    }
-    final fields = <String>[...positional.cast<String>(), if (named.isNotEmpty) '{${named.join(', ')}}'];
+    final fields = <String>[...positional, if (named.isNotEmpty) '{${named.join(', ')}}'];
     final comma = positional.length == 1 && named.isEmpty ? ',' : '';
     return '(${fields.join(', ')}$comma)${question == null ? '' : '?'}';
   }

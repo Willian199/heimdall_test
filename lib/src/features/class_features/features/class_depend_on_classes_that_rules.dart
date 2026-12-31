@@ -1,5 +1,5 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/analysis/declaration_dependency_queries.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_dependency_rule_helpers.dart';
 
 /// Predicate-side DSL for positive class declaration dependency rules.
 extension ClassDependOnClassesThatPredicateRules on ClassPredicateBuilder {
@@ -15,12 +15,9 @@ extension ClassDependOnClassesThatPredicateRules on ClassPredicateBuilder {
     HeimdallPredicate<HeimdallDeclaration> targetPredicate,
   ) {
     return satisfy(
-      HeimdallPredicate(
-        'not depend on classes that ${targetPredicate.description}',
-        (item, project) => !declarationDependenciesFrom(
-          item,
-          project,
-        ).any((dependency) => targetPredicate.test(dependency.target, project)),
+      classDoesNotDependOnTarget(
+        targetPredicate,
+        description: 'not depend on classes that ${targetPredicate.description}',
       ),
     );
   }
@@ -124,58 +121,26 @@ extension ClassDependOnClassesThatShouldRules on ClassShouldBuilder {
 HeimdallPredicate<HeimdallDeclaration> _classDependsOnClassesThat(
   HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
-  return HeimdallPredicate(
-    'depend on classes that ${targetPredicate.description}',
-    (item, project) => targetDeclarations(
-      item,
-      project,
-    ).any((target) => targetPredicate.test(target, project)),
+  return classDependsOnTarget(
+    targetPredicate,
+    description: 'depend on classes that ${targetPredicate.description}',
   );
 }
 
 HeimdallCondition<HeimdallDeclaration> _classShouldDependOnClassesThat(
   HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
-  return HeimdallCondition('depend on classes that ${targetPredicate.description}', (item, project) {
-    final matches = targetDeclarations(
-      item,
-      project,
-    ).where((target) => targetPredicate.test(target, project)).toList();
-    final findings = matches.isNotEmpty
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} does not depend on a matching class',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
+  return classShouldDependOnTarget(
+    targetPredicate,
+    description: 'depend on classes that ${targetPredicate.description}',
+  );
 }
 
 HeimdallCondition<HeimdallDeclaration> _classShouldNotDependOnClassesThat(
   HeimdallPredicate<HeimdallDeclaration> targetPredicate,
 ) {
-  return HeimdallCondition('not depend on classes that ${targetPredicate.description}', (item, project) {
-    final findings = declarationDependenciesFrom(item, project)
-        .where((dependency) => targetPredicate.test(dependency.target, project))
-        .map(
-          (dependency) => HeimdallValidationInfo(
-            filePath: item.sourcePath,
-            line: dependency.directive.line,
-            message: '${item.name} depends on forbidden ${dependency.target.name}',
-          ),
-        )
-        .toList();
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
+  return classShouldNotDependOnTarget(
+    targetPredicate,
+    description: 'not depend on classes that ${targetPredicate.description}',
+  );
 }

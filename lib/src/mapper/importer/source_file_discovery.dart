@@ -1,41 +1,89 @@
+/// @docImport 'package:heimdall_test/src/mapper/importer/source_file_discovery.dart';
+library;
+
 import 'dart:collection';
 import 'dart:io';
 
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:path/path.dart' as p;
 
-/// Discovers accepted Dart files with their own package and language context.
+/// A selected Dart file paired with the package that supplies its configuration.
+///
+/// Discovery produces this record before reading the file's contents. The parser
+/// uses the record's `package` for language features and assembly retains
+/// the same package instance as the source's owner.
+typedef DiscoveredDartSource = ({File file, HeimdallPackage package});
+
+/// Traverses a source tree and selects Dart files before parsing begins.
+///
+/// Directory options prune traversal before nested metadata is read. File
+/// options then decide whether each discovered `.dart` file is accepted.
+/// Entering a directory with its own `pubspec.yaml` establishes a new package
+/// owner and parser configuration for that subtree.
+///
+/// The importer reads selected files and manifests. Discovery guards against
+/// ancestor symlink cycles while listing directories.
 final class SourceFileDiscovery {
-  /// Uses directory filters for traversal and all file filters before parsing.
-  const SourceFileDiscovery(this._options);
+  /// Creates discovery using the supplied import filters.
+  ///
+  /// Every applicable option must accept a directory or file. Keep [_options]
+  /// stable while enumerating [discover]. No files are visited at construction.
+  const SourceFileDiscovery(this._options, this._readPackage);
+
+  final HeimdallPackage Function(String root, File manifest) _readPackage;
 
   final List<ImportOption> _options;
 
-  /// Walks a scan root without following directory symlink cycles.
-  Iterable<({File file, ImportPackageContext context})> discover(String root, ImportPackageContext context) =>
-      _includesDirectory(root) ? _walk(Directory(root), context, HashSet(equals: p.equals, hashCode: p.hash)) : const [];
+  /// Lazily enumerates accepted files below the absolute directory [root].
+  ///
+  /// [package] owns the root. Nested manifests replace that owner for their
+  /// subtrees. Package-relative filters receive paths from that package's root,
+  /// while ordinary file filters receive absolute paths. A pruned root yields
+  /// no files, and a directory already in the current ancestor chain is skipped.
+  ///
+  /// Results follow filesystem traversal order. `ProjectAssembler` orders the
+  /// final snapshot by relative path. Each enumeration repeats discovery, and
+  /// filesystem or package-metadata errors propagate during enumeration.
+  Iterable<DiscoveredDartSource> discover(String root, HeimdallPackage package) sync* {
+    if (!_includesDirectory(root)) {
+      return;
+    }
+
+    final ancestors = HashSet<String>(equals: p.equals, hashCode: p.hash);
+    yield* _walk(Directory(root), package, ancestors);
+  }
 
   bool _includesDirectory(String path) => _options.whereType<DirectoryImportOption>().every((option) => option.includesDirectory(path));
 
-  Iterable<({File file, ImportPackageContext context})> _walk(
+  Iterable<DiscoveredDartSource> _walk(
     Directory directory,
-    ImportPackageContext context,
+    HeimdallPackage package,
     Set<String> ancestors,
   ) sync* {
     final canonicalPath = directory.resolveSymbolicLinksSync();
+
     if (!ancestors.add(canonicalPath)) {
       return;
     }
+
     try {
       for (final entry in directory.listSync()) {
         if (entry is Directory) {
           if (!_includesDirectory(entry.path)) {
             continue;
           }
-          final childContext = File(p.join(entry.path, 'pubspec.yaml')).existsSync() ? ImportPackageContext.resolve(entry.path) : context;
-          yield* _walk(entry, childContext, ancestors);
-        } else if (entry is File && entry.path.endsWith('.dart') && _includes(entry, context)) {
-          yield (file: entry, context: context);
+
+          final childPackage = _packageForDirectory(entry, package);
+          yield* _walk(entry, childPackage, ancestors);
+          continue;
+        }
+
+        if (entry is! File || !entry.path.endsWith('.dart')) {
+          continue;
+        }
+
+        if (_includesFile(entry, package)) {
+          yield (file: entry, package: package);
         }
       }
     } finally {
@@ -43,10 +91,24 @@ final class SourceFileDiscovery {
     }
   }
 
-  bool _includes(File file, ImportPackageContext context) {
-    final relativePath = normalizePath(p.relative(file.path, from: context.packageRootPath));
+  HeimdallPackage _packageForDirectory(Directory directory, HeimdallPackage parentPackage) {
+    final manifest = File(p.join(directory.path, 'pubspec.yaml'));
+
+    if (!manifest.existsSync()) {
+      return parentPackage;
+    }
+
+    return _readPackage(directory.path, manifest);
+  }
+
+  bool _includesFile(File file, HeimdallPackage package) {
+    late final relativePath = PathMatcher.normalizePath(p.relative(file.path, from: package.rootPath));
     return _options.every((option) {
-      return option is PackageRelativeImportOption ? option.includesRelativePath(relativePath) : option.includes(file.path);
+      if (option is PackageRelativeImportOption) {
+        return option.includesRelativePath(relativePath);
+      }
+
+      return option.includes(file.path);
     });
   }
 }

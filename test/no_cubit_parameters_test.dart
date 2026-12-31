@@ -62,8 +62,8 @@ void main() {
     final file = Heimdall.files().that().haveName('nullable_generic.dart');
     file.should().receiveParameterTypeName('Cubit<List<int>>').check(fixtures).assertNoFindings();
     file.should().notReceiveParameterTypeName('Cubit<List<String>>').check(fixtures).assertNoFindings();
-    file.should().notReceiveParameterTypeName('Cubit<List<int>>', strictNullability: true).check(fixtures).assertNoFindings();
-    file.should().receiveParameterTypeName('Cubit<List<int?>?>?', strictNullability: true).check(fixtures).assertNoFindings();
+    file.should().notReceiveParameterTypeName('Cubit<List<int!>!>!').check(fixtures).assertNoFindings();
+    file.should().receiveParameterTypeName('Cubit<List<int?>?>?').check(fixtures).assertNoFindings();
   });
 
   test('variantes de listas preservam a mesma comparacao', () {

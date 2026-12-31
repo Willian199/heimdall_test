@@ -36,7 +36,7 @@ void main() {
       (path: 'data/User.dart', pattern: 'data/user.dart', matches: false),
     ]) {
       test('${scenario.path} against ${scenario.pattern}', () {
-        expect(pathMatches(scenario.path, scenario.pattern), scenario.matches);
+        expect(PathMatcher.pathMatches(scenario.path, scenario.pattern), scenario.matches);
       });
     }
   });
@@ -53,7 +53,35 @@ void main() {
       'domain/user.dart',
       'Data/user.dart',
     ]) {
-      expect(pathMatches(path, 'data'), pathMatches(path, '..data..'), reason: path);
+      expect(PathMatcher.pathMatches(path, 'data'), PathMatcher.pathMatches(path, '..data..'), reason: path);
+    }
+  });
+
+  group('Compound wildcards and slice captures', () {
+    for (final scenario in [
+      (path: 'features/data/internal/service/user.dart', pattern: '..data..service..', matches: true),
+      (path: 'features/data/service/user.dart', pattern: '..data..service..', matches: true),
+      (path: 'features/service/internal/data/user.dart', pattern: '..data..service..', matches: false),
+      (path: 'features/data/internal/service/user.dart', pattern: '..data/service..', matches: false),
+      (path: 'features/data/service/user.dart', pattern: '..data/service..', matches: true),
+      (path: 'features/login/user.dart', pattern: 'features/(*)', matches: false),
+      (path: 'features/login/user.dart', pattern: 'features/(*)/*.dart', matches: true),
+    ]) {
+      test('${scenario.path} against ${scenario.pattern}', () {
+        expect(PathMatcher.pathMatches(scenario.path, scenario.pattern), scenario.matches);
+      });
+    }
+
+    for (final scenario in <({String path, String pattern, String? slice})>[
+      (path: 'features/login/user.dart', pattern: 'features/(*)', slice: 'login'),
+      (path: 'src/features/login/domain/user.dart', pattern: '(**)/features/(*)/(*)/*.dart', slice: 'login'),
+      (path: 'features/login/domain/user.dart', pattern: 'features/(*)/(*)/*.dart', slice: 'login'),
+      (path: 'src/features/login/user.dart', pattern: '/features/(*)', slice: 'login'),
+      (path: 'features/login/nested/user.dart', pattern: 'features/(*)/*.dart', slice: null),
+    ]) {
+      test('capture ${scenario.path} against ${scenario.pattern}', () {
+        expect(PathMatcher.captureSlicePathSegment(scenario.path, scenario.pattern), scenario.slice);
+      });
     }
   });
 
@@ -75,7 +103,7 @@ void main() {
       (path: 'features/login/data/repository/user_repository.dart', pattern: '**/data/repository/**', matches: true),
     ]) {
       test('${scenario.path} against ${scenario.pattern}', () {
-        expect(pathMatches(scenario.path, scenario.pattern), scenario.matches);
+        expect(PathMatcher.pathMatches(scenario.path, scenario.pattern), scenario.matches);
       });
     }
   });

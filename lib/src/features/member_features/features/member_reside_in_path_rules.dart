@@ -43,12 +43,12 @@ extension MemberResideInPathShouldRules on MemberShouldBuilder {
 }
 
 HeimdallPredicate<HeimdallMember> _memberResideInPath(String pattern) {
-  return HeimdallPredicate('reside in path $pattern', (item, _) => pathMatches(item.relativePath, pattern));
+  return HeimdallPredicate('reside in path $pattern', (item, _) => PathMatcher.pathMatches(item.relativePath, pattern));
 }
 
 HeimdallCondition<HeimdallMember> _memberShouldResideInPath(String pattern) {
   return HeimdallCondition('reside in path $pattern', (item, _) {
-    final findings = pathMatches(item.relativePath, pattern)
+    final findings = PathMatcher.pathMatches(item.relativePath, pattern)
         ? const <HeimdallValidationInfo>[]
         : [
             HeimdallValidationInfo(

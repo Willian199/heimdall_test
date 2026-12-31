@@ -159,12 +159,12 @@ HeimdallPredicate<HeimdallDeclaration> _classDeclaresMethod(
 }
 
 bool _declaresMethod(HeimdallDeclaration item, String methodName) {
-  return item.methods.cast<ClassMember>().any((member) => member.name == methodName);
+  return _matchingMethods(item, methodName).isNotEmpty;
 }
 
 Iterable<MethodDeclaration> _matchingMethods(
   HeimdallDeclaration item,
   String methodName,
 ) {
-  return item.methods.where((member) => (member as ClassMember).name == methodName);
+  return item.methods.where((member) => member.name.lexeme == methodName);
 }

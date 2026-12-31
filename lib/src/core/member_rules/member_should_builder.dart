@@ -94,6 +94,12 @@ final class MemberShouldBuilder {
   /// Requires not final fields.
   HeimdallRule<HeimdallMember> notBeFinal() => satisfy(_memberFlagCondition('be not final', (item, _) => item.isField && !item.isFinal));
 
+  /// Requires fields to have the `late` modifier, including `late final` fields.
+  HeimdallRule<HeimdallMember> beLate() => satisfy(_memberFlagCondition('be late', (item, _) => item.isLate));
+
+  /// Requires fields without the `late` modifier; executable members fail.
+  HeimdallRule<HeimdallMember> notBeLate() => satisfy(_memberFlagCondition('be not late', (item, _) => item.isField && !item.isLate));
+
   /// Requires const fields.
   HeimdallRule<HeimdallMember> beConst() => satisfy(_memberFlagCondition('be const', (item, _) => item.isField && item.isConst));
 
@@ -148,12 +154,27 @@ final class MemberShouldBuilder {
 
   Iterable<HeimdallMember> _selector(HeimdallProject project) {
     return switch (selection) {
-      MemberSelection.members => project.classMembers.expand(project.membersOf),
-      MemberSelection.fields => project.fields.expand(project.membersOf),
-      MemberSelection.methods => project.methods.map(project.memberOf),
-      MemberSelection.constructors => project.constructors.map(project.memberOf),
-      MemberSelection.codeUnits => project.codeUnits.map(project.memberOf),
+      MemberSelection.members => project.members,
+      MemberSelection.fields => project.members.where((member) => member.isField),
+      MemberSelection.methods => project.members.where((member) => member.isMethod),
+      MemberSelection.constructors => project.members.where((member) => member.isConstructor),
+      MemberSelection.codeUnits => project.files.expand(_codeUnitsInFile),
     };
+  }
+
+  // Match the AST projection's per-file order even for interleaved declarations.
+  static Iterable<HeimdallMember> _codeUnitsInFile(HeimdallSourceFile file) sync* {
+    final constructors = <HeimdallMember>[];
+    for (final declaration in file.members) {
+      for (final member in declaration.members) {
+        if (member.isMethod) {
+          yield member;
+        } else if (member.isConstructor) {
+          constructors.add(member);
+        }
+      }
+    }
+    yield* constructors;
   }
 
   /// Creates a member condition from a boolean [test].

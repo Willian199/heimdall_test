@@ -62,7 +62,7 @@ final class HeimdallCodeSight {
   /// Rejects every imported file matching [pathPattern] or its descendants.
   ///
   /// For example, `legacy` rejects `legacy/model.dart` and nested files under
-  /// `legacy/`. Patterns use [pathMatches] relative to the imported root.
+  /// `legacy/`. Patterns use [PathMatcher.pathMatches] relative to the imported root.
   /// Produces one finding per matching file, rather than checking declarations.
   ///
   /// No matching files is a successful result, even with the default global
@@ -350,14 +350,14 @@ final class HeimdallCodeSight {
       selector: (project) => project.files,
       predicate: HeimdallPredicate(
         'barrel files matching $barrelPattern',
-        (item, _) => pathMatches(item.relativePath, barrelPattern),
+        (item, _) => PathMatcher.pathMatches(item.relativePath, barrelPattern),
       ),
       condition: HeimdallCondition('only export allowed targets', (item, _) {
         final findings = [
           for (final directive in item.exportDirectives)
             for (final target in directive.targetUris)
               if (!allowedExportPatterns.any(
-                (pattern) => pathMatches(target, pattern),
+                (pattern) => PathMatcher.pathMatches(target, pattern),
               ))
                 HeimdallValidationInfo(
                   filePath: item.absolutePath,
@@ -379,7 +379,7 @@ HeimdallRule<HeimdallSourceFile> _emptyPathRule(
   String pathPattern, {
   required String description,
 }) {
-  final normalizedPattern = normalizePath(pathPattern);
+  final normalizedPattern = PathMatcher.normalizePath(pathPattern);
   final childPattern = normalizedPattern.endsWith('/') ? '$normalizedPattern**' : '$normalizedPattern/**';
   return HeimdallRule(
     customDescription: description,
@@ -387,7 +387,7 @@ HeimdallRule<HeimdallSourceFile> _emptyPathRule(
     selector: (project) => project.files,
     predicate: HeimdallPredicate(
       'reside in path $pathPattern',
-      (item, _) => pathMatches(item.relativePath, normalizedPattern) || pathMatches(item.relativePath, childPattern),
+      (item, _) => PathMatcher.pathMatches(item.relativePath, normalizedPattern) || PathMatcher.pathMatches(item.relativePath, childPattern),
     ),
     condition: HeimdallCondition('not exist', (item, _) {
       final findings = [

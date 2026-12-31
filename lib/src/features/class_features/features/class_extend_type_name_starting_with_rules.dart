@@ -1,152 +1,147 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
 import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
 
 /// Predicate-side DSL for class superclass prefix rules.
+/// Use [TypeResolution.textual] for the written clause alone. In resolved
+/// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassExtendTypeNameStartingWithPredicateRules on ClassPredicateBuilder {
   /// Selects classes that extend a type whose name starts with [prefix].
-  ClassPredicateBuilder extendTypeNameStartingWith(String prefix) {
-    return satisfy(classExtendsTypeNameStartingWith(prefix));
+  ClassPredicateBuilder extendTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+    return satisfy(classExtendsTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects classes that do not extend a type whose name starts with [prefix].
-  ClassPredicateBuilder notExtendTypeNameStartingWith(String prefix) {
-    return satisfy(_classDoesNotExtendTypeNameStartingWith(prefix));
+  ClassPredicateBuilder notExtendTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+    return satisfy(
+      negativeTypePredicate(
+        relationshipDescription('not extend type name starting with $prefix', resolution, fromPackage),
+        classExtendsTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage),
+      ),
+    );
   }
 
   /// Selects classes that extend a type name starting with at least one prefix in [prefixes].
-  ClassPredicateBuilder extendTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  ClassPredicateBuilder extendTypeNameStartingWithAnyOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.anyOf(
-        prefixList.map(classExtendsTypeNameStartingWith),
-        description: 'extend type name starting with any of ${prefixList.join(', ')}',
+        prefixList.map((value) => classExtendsTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('extend type name starting with any of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 
   /// Selects classes that extend type names starting with every prefix in [prefixes].
-  ClassPredicateBuilder extendTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  ClassPredicateBuilder extendTypeNameStartingWithAllOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.allOf(
-        prefixList.map(classExtendsTypeNameStartingWith),
-        description: 'extend type names starting with all of ${prefixList.join(', ')}',
+        prefixList.map((value) => classExtendsTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('extend type names starting with all of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 
   /// Selects classes that extend no type name starting with [prefixes].
-  ClassPredicateBuilder extendTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  ClassPredicateBuilder extendTypeNameStartingWithNoneOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.noneOf(
-        prefixList.map(classExtendsTypeNameStartingWith),
-        description: 'extend type name starting with none of ${prefixList.join(', ')}',
+        prefixList.map((value) => classExtendsTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('extend type name starting with none of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 }
 
 /// Condition-side DSL for class superclass prefix rules.
+/// Use [TypeResolution.textual] for the written clause alone. In resolved
+/// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassExtendTypeNameStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to extend a type whose name starts with [prefix].
-  HeimdallRule<HeimdallDeclaration> extendTypeNameStartingWith(String prefix) {
-    return satisfy(_classShouldExtendTypeNameStartingWith(prefix));
+  HeimdallRule<HeimdallDeclaration> extendTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
+    return satisfy(_classShouldExtendTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires matching classes to not extend a type whose name starts with [prefix].
-  HeimdallRule<HeimdallDeclaration> notExtendTypeNameStartingWith(String prefix) {
-    return satisfy(_classShouldNotExtendTypeNameStartingWith(prefix));
+  HeimdallRule<HeimdallDeclaration> notExtendTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
+    return satisfy(_classShouldExtendTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage, negated: true));
   }
 
   /// Requires matching classes to extend a type name starting with at least one prefix in [prefixes].
   HeimdallRule<HeimdallDeclaration> extendTypeNameStartingWithAnyOf(
-    Iterable<String> prefixes,
-  ) {
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
-        prefixList.map(_classShouldExtendTypeNameStartingWith),
-        description: 'extend type name starting with any of ${prefixList.join(', ')}',
+        prefixList.map((value) => _classShouldExtendTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('extend type name starting with any of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 
   /// Requires matching classes to extend type names starting with every prefix in [prefixes].
   HeimdallRule<HeimdallDeclaration> extendTypeNameStartingWithAllOf(
-    Iterable<String> prefixes,
-  ) {
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
-        prefixList.map(_classShouldExtendTypeNameStartingWith),
-        description: 'extend type names starting with all of ${prefixList.join(', ')}',
+        prefixList.map((value) => _classShouldExtendTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('extend type names starting with all of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 
   /// Requires matching classes to extend no type name starting with [prefixes].
   HeimdallRule<HeimdallDeclaration> extendTypeNameStartingWithNoneOf(
-    Iterable<String> prefixes,
-  ) {
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
-        prefixList.map(_classShouldExtendTypeNameStartingWith),
-        description: 'extend type name starting with none of ${prefixList.join(', ')}',
+        prefixList.map((value) => _classShouldExtendTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription('extend type name starting with none of ${prefixList.join(', ')}', resolution, fromPackage),
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classDoesNotExtendTypeNameStartingWith(
-  String prefix,
-) {
-  return HeimdallPredicate(
-    'not extend type name starting with $prefix',
-    (item, project) => !item.node.extendsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
-  );
-}
-
 HeimdallCondition<HeimdallDeclaration> _classShouldExtendTypeNameStartingWith(
-  String prefix,
-) {
-  return HeimdallCondition('extend type name starting with $prefix', (item, project) {
-    final findings = item.node.extendsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should extend a type name starting with $prefix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotExtendTypeNameStartingWith(
-  String prefix,
-) {
-  return HeimdallCondition('not extend type name starting with $prefix', (item, project) {
-    final findings = !item.node.extendsTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix))
-        ? const <HeimdallValidationInfo>[]
-        : [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: item.line,
-              message: '${item.name} should not extend a type name starting with $prefix',
-            ),
-          ];
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
+  String prefix, {
+  required TypeResolution resolution,
+  required String? fromPackage,
+  bool negated = false,
+}) => classTypeCondition(
+  classExtendsTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage),
+  failureRequirement: relationshipDescription('extend a type name starting with $prefix', resolution, fromPackage),
+  negated: negated,
+);

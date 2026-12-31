@@ -12,40 +12,34 @@ void main() {
           ({
             String name,
             bool negative,
-            ClassPredicateBuilder Function(ClassPredicateBuilder, bool?) select,
-            HeimdallRule<HeimdallDeclaration> Function(ClassShouldBuilder, bool?) require,
+            ClassPredicateBuilder Function(ClassPredicateBuilder, String) select,
+            HeimdallRule<HeimdallDeclaration> Function(ClassShouldBuilder, String) require,
           })
         >[
           (
             name: 'referenceType / referenceType',
             negative: false,
-            select: (b, strict) =>
-                strict == null ? b.referenceType('State<List<model.Tipo>>') : b.referenceType('State<List<model.Tipo>>', strictNullability: strict),
-            require: (b, strict) =>
-                strict == null ? b.referenceType('State<List<model.Tipo>>') : b.referenceType('State<List<model.Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.referenceType('State<List<model.Tipo$marker>>'),
+            require: (b, marker) => b.referenceType('State<List<model.Tipo$marker>>'),
           ),
           (
             name: 'notReferenceType / notReferenceType',
             negative: true,
-            select: (b, strict) => strict == null
-                ? b.notReferenceType('State<List<model.Tipo>>')
-                : b.notReferenceType('State<List<model.Tipo>>', strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.notReferenceType('State<List<model.Tipo>>')
-                : b.notReferenceType('State<List<model.Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.notReferenceType('State<List<model.Tipo$marker>>'),
+            require: (b, marker) => b.notReferenceType('State<List<model.Tipo$marker>>'),
           ),
         ];
     for (final rule in cases) {
-      for (final strict in <bool?>[null, true, false]) {
-        test('${rule.name}, strictNullability=$strict', () {
-          final matches = rule.negative ? strict == true : strict != true;
+      for (final marker in ['', '?', '!']) {
+        test('${rule.name}, marker "$marker"', () {
+          final matches = rule.negative == (marker == '!');
           final selected = rule
-              .select(Heimdall.classes().that().haveTypeName('ReferenceSubject').and(), strict)
+              .select(Heimdall.classes().that().haveTypeName('ReferenceSubject').and(), marker)
               .should()
               .haveTypeName('ReferenceSubject')
               .allowEmpty()
               .check(project);
-          final checked = rule.require(Heimdall.classes().that().haveTypeName('ReferenceSubject').should(), strict).check(project);
+          final checked = rule.require(Heimdall.classes().that().haveTypeName('ReferenceSubject').should(), marker).check(project);
           expect(selected.checkedCount, matches ? 1 : 0);
           selected.assertNoFindings();
           expect(checked.checkedCount, 1);
@@ -60,68 +54,52 @@ void main() {
           ({
             String name,
             bool negative,
-            ClassPredicateBuilder Function(ClassPredicateBuilder, bool?) select,
-            HeimdallRule<HeimdallDeclaration> Function(ClassShouldBuilder, bool?) require,
+            ClassPredicateBuilder Function(ClassPredicateBuilder, String) select,
+            HeimdallRule<HeimdallDeclaration> Function(ClassShouldBuilder, String) require,
           })
         >[
           (
             name: 'areAnnotatedWith / beAnnotatedWith',
             negative: false,
-            select: (b, strict) =>
-                strict == null ? b.areAnnotatedWith('Mark<List<Tipo>>') : b.areAnnotatedWith('Mark<List<Tipo>>', strictNullability: strict),
-            require: (b, strict) =>
-                strict == null ? b.beAnnotatedWith('Mark<List<Tipo>>') : b.beAnnotatedWith('Mark<List<Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.areAnnotatedWith('Mark<List<Tipo$marker>>'),
+            require: (b, marker) => b.beAnnotatedWith('Mark<List<Tipo$marker>>'),
           ),
           (
             name: 'areNotAnnotatedWith / notBeAnnotatedWith',
             negative: true,
-            select: (b, strict) =>
-                strict == null ? b.areNotAnnotatedWith('Mark<List<Tipo>>') : b.areNotAnnotatedWith('Mark<List<Tipo>>', strictNullability: strict),
-            require: (b, strict) =>
-                strict == null ? b.notBeAnnotatedWith('Mark<List<Tipo>>') : b.notBeAnnotatedWith('Mark<List<Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.areNotAnnotatedWith('Mark<List<Tipo$marker>>'),
+            require: (b, marker) => b.notBeAnnotatedWith('Mark<List<Tipo$marker>>'),
           ),
           (
             name: 'areAnnotatedWithAnyOf / beAnnotatedWithAnyOf',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.areAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo>>'])
-                : b.areAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.beAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo>>'])
-                : b.beAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.areAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo$marker>>']),
+            require: (b, marker) => b.beAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo$marker>>']),
           ),
           (
             name: 'areAnnotatedWithAllOf / beAnnotatedWithAllOf',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.areAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo>>'])
-                : b.areAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.beAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo>>'])
-                : b.beAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.areAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo$marker>>']),
+            require: (b, marker) => b.beAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo$marker>>']),
           ),
           (
             name: 'areAnnotatedWithNoneOf / beAnnotatedWithNoneOf',
             negative: true,
-            select: (b, strict) => strict == null
-                ? b.areAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo>>'])
-                : b.areAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.beAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo>>'])
-                : b.beAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.areAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo$marker>>']),
+            require: (b, marker) => b.beAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo$marker>>']),
           ),
         ];
     for (final rule in cases) {
-      for (final strict in <bool?>[null, true, false]) {
-        test('${rule.name}, strictNullability=$strict', () {
-          final matches = rule.negative ? strict == true : strict != true;
+      for (final marker in ['', '?', '!']) {
+        test('${rule.name}, marker "$marker"', () {
+          final matches = rule.negative == (marker == '!');
           final selected = rule
-              .select(Heimdall.classes().that().haveTypeName('AnnotatedSubject').and(), strict)
+              .select(Heimdall.classes().that().haveTypeName('AnnotatedSubject').and(), marker)
               .should()
               .haveTypeName('AnnotatedSubject')
               .allowEmpty()
               .check(project);
-          final checked = rule.require(Heimdall.classes().that().haveTypeName('AnnotatedSubject').should(), strict).check(project);
+          final checked = rule.require(Heimdall.classes().that().haveTypeName('AnnotatedSubject').should(), marker).check(project);
           expect(selected.checkedCount, matches ? 1 : 0);
           selected.assertNoFindings();
           expect(checked.checkedCount, 1);
@@ -136,68 +114,52 @@ void main() {
           ({
             String name,
             bool negative,
-            MemberPredicateBuilder Function(MemberPredicateBuilder, bool?) select,
-            HeimdallRule<HeimdallMember> Function(MemberShouldBuilder, bool?) require,
+            MemberPredicateBuilder Function(MemberPredicateBuilder, String) select,
+            HeimdallRule<HeimdallMember> Function(MemberShouldBuilder, String) require,
           })
         >[
           (
             name: 'areAnnotatedWith / beAnnotatedWith',
             negative: false,
-            select: (b, strict) =>
-                strict == null ? b.areAnnotatedWith('Mark<List<Tipo>>') : b.areAnnotatedWith('Mark<List<Tipo>>', strictNullability: strict),
-            require: (b, strict) =>
-                strict == null ? b.beAnnotatedWith('Mark<List<Tipo>>') : b.beAnnotatedWith('Mark<List<Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.areAnnotatedWith('Mark<List<Tipo$marker>>'),
+            require: (b, marker) => b.beAnnotatedWith('Mark<List<Tipo$marker>>'),
           ),
           (
             name: 'areNotAnnotatedWith / notBeAnnotatedWith',
             negative: true,
-            select: (b, strict) =>
-                strict == null ? b.areNotAnnotatedWith('Mark<List<Tipo>>') : b.areNotAnnotatedWith('Mark<List<Tipo>>', strictNullability: strict),
-            require: (b, strict) =>
-                strict == null ? b.notBeAnnotatedWith('Mark<List<Tipo>>') : b.notBeAnnotatedWith('Mark<List<Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.areNotAnnotatedWith('Mark<List<Tipo$marker>>'),
+            require: (b, marker) => b.notBeAnnotatedWith('Mark<List<Tipo$marker>>'),
           ),
           (
             name: 'areAnnotatedWithAnyOf / beAnnotatedWithAnyOf',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.areAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo>>'])
-                : b.areAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.beAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo>>'])
-                : b.beAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.areAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo$marker>>']),
+            require: (b, marker) => b.beAnnotatedWithAnyOf(['Missing', 'Mark<List<Tipo$marker>>']),
           ),
           (
             name: 'areAnnotatedWithAllOf / beAnnotatedWithAllOf',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.areAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo>>'])
-                : b.areAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.beAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo>>'])
-                : b.beAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.areAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo$marker>>']),
+            require: (b, marker) => b.beAnnotatedWithAllOf(['Mark', 'Mark<List<Tipo$marker>>']),
           ),
           (
             name: 'areAnnotatedWithNoneOf / beAnnotatedWithNoneOf',
             negative: true,
-            select: (b, strict) => strict == null
-                ? b.areAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo>>'])
-                : b.areAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.beAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo>>'])
-                : b.beAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.areAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo$marker>>']),
+            require: (b, marker) => b.beAnnotatedWithNoneOf(['Missing', 'Mark<List<Tipo$marker>>']),
           ),
         ];
     for (final rule in cases) {
-      for (final strict in <bool?>[null, true, false]) {
-        test('${rule.name}, strictNullability=$strict', () {
-          final matches = rule.negative ? strict == true : strict != true;
+      for (final marker in ['', '?', '!']) {
+        test('${rule.name}, marker "$marker"', () {
+          final matches = rule.negative == (marker == '!');
           final selected = rule
-              .select(Heimdall.methods().that().haveName('tagged').and(), strict)
+              .select(Heimdall.methods().that().haveName('tagged').and(), marker)
               .should()
               .haveName('tagged')
               .allowEmpty()
               .check(project);
-          final checked = rule.require(Heimdall.methods().that().haveName('tagged').should(), strict).check(project);
+          final checked = rule.require(Heimdall.methods().that().haveName('tagged').should(), marker).check(project);
           expect(selected.checkedCount, matches ? 1 : 0);
           selected.assertNoFindings();
           expect(checked.checkedCount, 1);
@@ -212,70 +174,52 @@ void main() {
           ({
             String name,
             bool negative,
-            FilePredicateBuilder Function(FilePredicateBuilder, bool?) select,
-            HeimdallRule<HeimdallSourceFile> Function(FileShouldBuilder, bool?) require,
+            FilePredicateBuilder Function(FilePredicateBuilder, String) select,
+            HeimdallRule<HeimdallSourceFile> Function(FileShouldBuilder, String) require,
           })
         >[
           (
             name: 'declareExtensionOn / declareExtensionOn',
             negative: false,
-            select: (b, strict) =>
-                strict == null ? b.declareExtensionOn('State<List<Tipo>>') : b.declareExtensionOn('State<List<Tipo>>', strictNullability: strict),
-            require: (b, strict) =>
-                strict == null ? b.declareExtensionOn('State<List<Tipo>>') : b.declareExtensionOn('State<List<Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.declareExtensionOn('State<List<Tipo$marker>>'),
+            require: (b, marker) => b.declareExtensionOn('State<List<Tipo$marker>>'),
           ),
           (
             name: 'notDeclareExtensionOn / notDeclareExtensionOn',
             negative: true,
-            select: (b, strict) => strict == null
-                ? b.notDeclareExtensionOn('State<List<Tipo>>')
-                : b.notDeclareExtensionOn('State<List<Tipo>>', strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.notDeclareExtensionOn('State<List<Tipo>>')
-                : b.notDeclareExtensionOn('State<List<Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.notDeclareExtensionOn('State<List<Tipo$marker>>'),
+            require: (b, marker) => b.notDeclareExtensionOn('State<List<Tipo$marker>>'),
           ),
           (
             name: 'declareAnyExtensionOn / declareAnyExtensionOn',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.declareAnyExtensionOn(['Missing', 'State<List<Tipo>>'])
-                : b.declareAnyExtensionOn(['Missing', 'State<List<Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.declareAnyExtensionOn(['Missing', 'State<List<Tipo>>'])
-                : b.declareAnyExtensionOn(['Missing', 'State<List<Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.declareAnyExtensionOn(['Missing', 'State<List<Tipo$marker>>']),
+            require: (b, marker) => b.declareAnyExtensionOn(['Missing', 'State<List<Tipo$marker>>']),
           ),
           (
             name: 'declareAllExtensionsOn / declareAllExtensionsOn',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.declareAllExtensionsOn(['State', 'State<List<Tipo>>'])
-                : b.declareAllExtensionsOn(['State', 'State<List<Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.declareAllExtensionsOn(['State', 'State<List<Tipo>>'])
-                : b.declareAllExtensionsOn(['State', 'State<List<Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.declareAllExtensionsOn(['State', 'State<List<Tipo$marker>>']),
+            require: (b, marker) => b.declareAllExtensionsOn(['State', 'State<List<Tipo$marker>>']),
           ),
           (
             name: 'declareNoExtensionsOn / declareNoExtensionsOn',
             negative: true,
-            select: (b, strict) => strict == null
-                ? b.declareNoExtensionsOn(['Missing', 'State<List<Tipo>>'])
-                : b.declareNoExtensionsOn(['Missing', 'State<List<Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.declareNoExtensionsOn(['Missing', 'State<List<Tipo>>'])
-                : b.declareNoExtensionsOn(['Missing', 'State<List<Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.declareNoExtensionsOn(['Missing', 'State<List<Tipo$marker>>']),
+            require: (b, marker) => b.declareNoExtensionsOn(['Missing', 'State<List<Tipo$marker>>']),
           ),
         ];
     for (final rule in cases) {
-      for (final strict in <bool?>[null, true, false]) {
-        test('${rule.name}, strictNullability=$strict', () {
-          final matches = rule.negative ? strict == true : strict != true;
+      for (final marker in ['', '?', '!']) {
+        test('${rule.name}, marker "$marker"', () {
+          final matches = rule.negative == (marker == '!');
           final selected = rule
-              .select(Heimdall.files().that().haveName('extensions.dart').and(), strict)
+              .select(Heimdall.files().that().haveName('extensions.dart').and(), marker)
               .should()
               .haveName('extensions.dart')
               .allowEmpty()
               .check(project);
-          final checked = rule.require(Heimdall.files().that().haveName('extensions.dart').should(), strict).check(project);
+          final checked = rule.require(Heimdall.files().that().haveName('extensions.dart').should(), marker).check(project);
           expect(selected.checkedCount, matches ? 1 : 0);
           selected.assertNoFindings();
           expect(checked.checkedCount, 1);
@@ -290,72 +234,52 @@ void main() {
           ({
             String name,
             bool negative,
-            FilePredicateBuilder Function(FilePredicateBuilder, bool?) select,
-            HeimdallRule<HeimdallSourceFile> Function(FileShouldBuilder, bool?) require,
+            FilePredicateBuilder Function(FilePredicateBuilder, String) select,
+            HeimdallRule<HeimdallSourceFile> Function(FileShouldBuilder, String) require,
           })
         >[
           (
             name: 'callConstructorWithArguments / callConstructorWithArguments',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.callConstructorWithArguments('State<List<model.Tipo>>')
-                : b.callConstructorWithArguments('State<List<model.Tipo>>', strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.callConstructorWithArguments('State<List<model.Tipo>>')
-                : b.callConstructorWithArguments('State<List<model.Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.callConstructorWithArguments('State<List<model.Tipo$marker>>'),
+            require: (b, marker) => b.callConstructorWithArguments('State<List<model.Tipo$marker>>'),
           ),
           (
             name: 'notCallConstructorWithArguments / notCallConstructorWithArguments',
             negative: true,
-            select: (b, strict) => strict == null
-                ? b.notCallConstructorWithArguments('State<List<model.Tipo>>')
-                : b.notCallConstructorWithArguments('State<List<model.Tipo>>', strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.notCallConstructorWithArguments('State<List<model.Tipo>>')
-                : b.notCallConstructorWithArguments('State<List<model.Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.notCallConstructorWithArguments('State<List<model.Tipo$marker>>'),
+            require: (b, marker) => b.notCallConstructorWithArguments('State<List<model.Tipo$marker>>'),
           ),
           (
             name: 'callAnyConstructorWithArguments / callAnyConstructorWithArguments',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo>>'])
-                : b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo>>'])
-                : b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo$marker>>']),
+            require: (b, marker) => b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo$marker>>']),
           ),
           (
             name: 'callAllConstructorsWithArguments / callAllConstructorsWithArguments',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo>>'])
-                : b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo>>'])
-                : b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo$marker>>']),
+            require: (b, marker) => b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo$marker>>']),
           ),
           (
             name: 'callNoConstructorsWithArguments / callNoConstructorsWithArguments',
             negative: true,
-            select: (b, strict) => strict == null
-                ? b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo>>'])
-                : b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo>>'])
-                : b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo$marker>>']),
+            require: (b, marker) => b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo$marker>>']),
           ),
         ];
     for (final rule in cases) {
-      for (final strict in <bool?>[null, true, false]) {
-        test('${rule.name}, strictNullability=$strict', () {
-          final matches = rule.negative ? strict == true : strict != true;
+      for (final marker in ['', '?', '!']) {
+        test('${rule.name}, marker "$marker"', () {
+          final matches = rule.negative == (marker == '!');
           final selected = rule
-              .select(Heimdall.files().that().haveName('calls.dart').and(), strict)
+              .select(Heimdall.files().that().haveName('calls.dart').and(), marker)
               .should()
               .haveName('calls.dart')
               .allowEmpty()
               .check(project);
-          final checked = rule.require(Heimdall.files().that().haveName('calls.dart').should(), strict).check(project);
+          final checked = rule.require(Heimdall.files().that().haveName('calls.dart').should(), marker).check(project);
           expect(selected.checkedCount, matches ? 1 : 0);
           selected.assertNoFindings();
           expect(checked.checkedCount, 1);
@@ -370,72 +294,52 @@ void main() {
           ({
             String name,
             bool negative,
-            MemberPredicateBuilder Function(MemberPredicateBuilder, bool?) select,
-            HeimdallRule<HeimdallMember> Function(MemberShouldBuilder, bool?) require,
+            MemberPredicateBuilder Function(MemberPredicateBuilder, String) select,
+            HeimdallRule<HeimdallMember> Function(MemberShouldBuilder, String) require,
           })
         >[
           (
             name: 'callConstructorWithArguments / callConstructorWithArguments',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.callConstructorWithArguments('State<List<model.Tipo>>')
-                : b.callConstructorWithArguments('State<List<model.Tipo>>', strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.callConstructorWithArguments('State<List<model.Tipo>>')
-                : b.callConstructorWithArguments('State<List<model.Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.callConstructorWithArguments('State<List<model.Tipo$marker>>'),
+            require: (b, marker) => b.callConstructorWithArguments('State<List<model.Tipo$marker>>'),
           ),
           (
             name: 'notCallConstructorWithArguments / notCallConstructorWithArguments',
             negative: true,
-            select: (b, strict) => strict == null
-                ? b.notCallConstructorWithArguments('State<List<model.Tipo>>')
-                : b.notCallConstructorWithArguments('State<List<model.Tipo>>', strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.notCallConstructorWithArguments('State<List<model.Tipo>>')
-                : b.notCallConstructorWithArguments('State<List<model.Tipo>>', strictNullability: strict),
+            select: (b, marker) => b.notCallConstructorWithArguments('State<List<model.Tipo$marker>>'),
+            require: (b, marker) => b.notCallConstructorWithArguments('State<List<model.Tipo$marker>>'),
           ),
           (
             name: 'callAnyConstructorWithArguments / callAnyConstructorWithArguments',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo>>'])
-                : b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo>>'])
-                : b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo$marker>>']),
+            require: (b, marker) => b.callAnyConstructorWithArguments(['Missing', 'State<List<model.Tipo$marker>>']),
           ),
           (
             name: 'callAllConstructorsWithArguments / callAllConstructorsWithArguments',
             negative: false,
-            select: (b, strict) => strict == null
-                ? b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo>>'])
-                : b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo>>'])
-                : b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo$marker>>']),
+            require: (b, marker) => b.callAllConstructorsWithArguments(['State', 'State<List<model.Tipo$marker>>']),
           ),
           (
             name: 'callNoConstructorsWithArguments / callNoConstructorsWithArguments',
             negative: true,
-            select: (b, strict) => strict == null
-                ? b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo>>'])
-                : b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo>>'], strictNullability: strict),
-            require: (b, strict) => strict == null
-                ? b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo>>'])
-                : b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo>>'], strictNullability: strict),
+            select: (b, marker) => b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo$marker>>']),
+            require: (b, marker) => b.callNoConstructorsWithArguments(['Missing', 'State<List<model.Tipo$marker>>']),
           ),
         ];
     for (final rule in cases) {
-      for (final strict in <bool?>[null, true, false]) {
-        test('${rule.name}, strictNullability=$strict', () {
-          final matches = rule.negative ? strict == true : strict != true;
+      for (final marker in ['', '?', '!']) {
+        test('${rule.name}, marker "$marker"', () {
+          final matches = rule.negative == (marker == '!');
           final selected = rule
-              .select(Heimdall.methods().that().haveName('make').and(), strict)
+              .select(Heimdall.methods().that().haveName('make').and(), marker)
               .should()
               .haveName('make')
               .allowEmpty()
               .check(project);
-          final checked = rule.require(Heimdall.methods().that().haveName('make').should(), strict).check(project);
+          final checked = rule.require(Heimdall.methods().that().haveName('make').should(), marker).check(project);
           expect(selected.checkedCount, matches ? 1 : 0);
           selected.assertNoFindings();
           expect(checked.checkedCount, 1);

@@ -132,7 +132,7 @@ void main() {
       expect(result.findings, isEmpty);
       expect(
         result.description,
-        contains('not (have type name ending with RepositoryImpl)'),
+        contains('not (have type name ending with RepositoryImpl (as written))'),
       );
     });
 
@@ -492,9 +492,9 @@ void main() {
           .that()
           .haveTypeName('Child')
           .should()
-          .extend('GrandParent')
+          .extend('GrandParent', resolution: TypeResolution.hierarchy)
           .and()
-          .extend('GrandParentAlias')
+          .extend('GrandParentAlias', resolution: TypeResolution.hierarchy)
           .and()
           .beAssignableTo('GrandParentAlias')
           .check(project);
@@ -502,27 +502,31 @@ void main() {
           .that()
           .haveTypeName('GatewayChild')
           .should()
-          .implement('RootGateway')
-          .and()
-          .implement('RootGatewayAlias')
+          .beAssignableTo('RootGateway')
           .and()
           .beAssignableTo('RootGatewayAlias')
+          .and()
+          .notImplement('RootGateway', resolution: TypeResolution.hierarchy)
           .check(project);
       final transitiveExtendsPredicate = Heimdall.classes()
           .that()
-          .extend('GrandParent')
+          .extend('GrandParent', resolution: TypeResolution.hierarchy)
           .should()
           .haveTypeNameEndingWithAnyOf(['Parent', 'Child'])
           .check(project);
       final transitiveImplementsPredicate = Heimdall.classes()
           .that()
-          .implement('RootGateway')
+          .areAssignableTo('RootGateway')
+          .and()
+          .haveTypeNameEqualToNoneOf(['RootGateway'])
           .should()
           .haveTypeNameEndingWithAnyOf(['Parent', 'Child'])
           .check(project);
       final transitiveMixinPredicate = Heimdall.classes()
           .that()
-          .applyMixin('SharedBehaviorAlias')
+          .areAssignableTo('SharedBehaviorAlias')
+          .and()
+          .haveTypeNameEqualToNoneOf(['SharedBehavior'])
           .should()
           .haveTypeNameEndingWithAnyOf(['Parent', 'Child'])
           .check(project);
@@ -530,37 +534,41 @@ void main() {
           .that()
           .haveTypeName('MixinChild')
           .should()
-          .applyMixin('SharedBehavior')
+          .notApplyMixin('SharedBehavior', resolution: TypeResolution.hierarchy)
           .and()
-          .applyMixinAllOf(['SharedBehaviorAlias', 'ExtraBehavior'])
+          .beAssignableTo('SharedBehavior')
           .and()
-          .applyMixinAnyOf(['MissingBehavior', 'ExtraBehavior'])
+          .beAssignableToAllOf(['SharedBehaviorAlias', 'ExtraBehavior'])
           .and()
-          .applyMixinNoneOf(['MissingBehavior'])
+          .beAssignableToAnyOf(['MissingBehavior', 'ExtraBehavior'])
           .and()
-          .applyMixinTypeNameEndingWith('Behavior')
+          .beAssignableToNoneOf(['MissingBehavior'])
           .and()
-          .applyMixinTypeNameEndingWithAllOf(['Behavior', 'ExtraBehavior'])
+          .notApplyMixinTypeNameEndingWith('Behavior')
           .and()
-          .applyMixinTypeNameEndingWithAnyOf(['MissingBehavior', 'ExtraBehavior'])
+          .beAssignableToTypeNameEndingWith('Behavior')
           .and()
-          .applyMixinTypeNameEndingWithNoneOf(['MissingBehavior'])
+          .beAssignableToTypeNameEndingWithAllOf(['Behavior', 'ExtraBehavior'])
+          .and()
+          .beAssignableToTypeNameEndingWithAnyOf(['MissingBehavior', 'ExtraBehavior'])
+          .and()
+          .beAssignableToTypeNameEndingWithNoneOf(['MissingBehavior'])
           .check(project);
       final suffixConditions = Heimdall.classes()
           .that()
           .haveTypeName('GatewayChild')
           .should()
-          .implementTypeNameEndingWith('Gateway')
+          .notImplementTypeNameEndingWith('Gateway')
           .and()
           .beAssignableToTypeNameEndingWith('Gateway')
           .check(project);
       final suffixPredicates = Heimdall.classes()
           .that()
-          .extendTypeNameEndingWith('Parent')
+          .extendTypeNameEndingWith('Parent', resolution: TypeResolution.hierarchy)
           .or()
-          .implementTypeNameEndingWith('Gateway')
+          .implementTypeNameEndingWith('Gateway', resolution: TypeResolution.hierarchy)
           .or()
-          .applyMixinTypeNameEndingWith('Behavior')
+          .applyMixinTypeNameEndingWith('Behavior', resolution: TypeResolution.hierarchy)
           .should()
           .bePublic()
           .check(project);
@@ -568,11 +576,18 @@ void main() {
           .that()
           .haveTypeName('AliasConsumer')
           .should()
-          .implement('SecondaryContract')
+          .notImplement('SecondaryContract')
+          .and()
+          .implement('SecondaryContract', resolution: TypeResolution.hierarchy)
           .and()
           .implement('SharedContractAlias')
           .check(project);
-      final hiddenAlias = Heimdall.classes().that().haveTypeName('AliasConsumer').should().implement('PrimaryContract').check(project);
+      final hiddenAlias = Heimdall.classes()
+          .that()
+          .haveTypeName('AliasConsumer')
+          .should()
+          .implement('PrimaryContract', resolution: TypeResolution.hierarchy)
+          .check(project);
       final hiddenGlobalAlias = Heimdall.classes().that().haveTypeName('HiddenAliasConsumer').should().implement('HiddenContract').check(project);
       final hiddenGlobalAssignable = Heimdall.classes()
           .that()
@@ -608,23 +623,23 @@ void main() {
       final superField = Heimdall.methods().that().haveName('readSuper').should().accessField('inheritedName').check(project);
       final ownerExtends = Heimdall.methods()
           .that()
-          .areDeclaredInClassesThatExtend('GrandParentAlias')
+          .areDeclaredInClassesThatExtend('GrandParentAlias', resolution: TypeResolution.hierarchy)
           .and()
           .haveName('loadChild')
           .should()
           .bePublic()
           .check(project);
-      final ownerImplementsSuffix = Heimdall.methods()
+      final ownerGatewaySuffix = Heimdall.methods()
           .that()
-          .areDeclaredInClassesThatImplementTypeNameEndingWith('Gateway')
+          .areDeclaredInClassesAssignableToTypeNameEndingWith('Gateway')
           .and()
           .haveName('fetchGateway')
           .should()
           .bePublic()
           .check(project);
-      final ownerMixinSuffix = Heimdall.methods()
+      final ownerBehaviorSuffix = Heimdall.methods()
           .that()
-          .areDeclaredInClassesThatApplyMixinTypeNameEndingWith('Behavior')
+          .areDeclaredInClassesAssignableToTypeNameEndingWith('Behavior')
           .and()
           .haveName('auditChild')
           .should()
@@ -635,10 +650,10 @@ void main() {
       expect(superField.findings, isEmpty);
       expect(ownerExtends.checkedCount, 1);
       expect(ownerExtends.findings, isEmpty);
-      expect(ownerImplementsSuffix.checkedCount, 1);
-      expect(ownerImplementsSuffix.findings, isEmpty);
-      expect(ownerMixinSuffix.checkedCount, 1);
-      expect(ownerMixinSuffix.findings, isEmpty);
+      expect(ownerGatewaySuffix.checkedCount, 1);
+      expect(ownerGatewaySuffix.findings, isEmpty);
+      expect(ownerBehaviorSuffix.checkedCount, 1);
+      expect(ownerBehaviorSuffix.findings, isEmpty);
     });
 
     test('checks list-based class predicates', () {
@@ -815,11 +830,11 @@ void main() {
       final second = allClassesRule.freeze(store: store).check(project);
       final third = allClassesRule.freeze(store: store).check(project);
 
-      expect(first.findings.single.message, 'User should end with Repository');
+      expect(first.findings.single.message, 'User should end with Repository (as written)');
       for (final report in [second, third]) {
         final messages = report.findings.map((finding) => finding.message);
-        expect(messages, contains('Entity should end with Repository'));
-        expect(messages, isNot(contains('User should end with Repository')));
+        expect(messages, contains('Entity should end with Repository (as written)'));
+        expect(messages, isNot(contains('User should end with Repository (as written)')));
       }
     });
 

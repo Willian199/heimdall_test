@@ -1,108 +1,111 @@
-import 'package:analyzer/source/line_info.dart';
+import 'package:collection/collection.dart' show groupBy;
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/mapper/processor/export.dart';
 import 'package:meta/meta.dart';
 
-/// Dart source file imported by Heimdall.
+/// Parsed Dart syntax, diagnostics and canonical children of one physical file.
 ///
-/// Stores the file path, loaded source text, top-level declarations, dependency
-/// directives, and parse errors reported by the analyzer.
+/// [file] owns content and paths; this model owns the recovered [unit] and the
+/// declarations physically written in it. Each declaration model is created once
+/// on first access to [members], sharing the original analyzer nodes.
 ///
-/// Example:
-/// ```dart
-/// final file = project.fileByRelativePath('lib/main.dart');
-/// print(file?.declarations.length);
-/// ```
+/// Library ownership is broader than physical ownership: a library and its local
+/// parts can share [libraryUnits] while keeping separate [members]. These links
+/// use only the imported selection; missing files are never read on demand.
+/// Collections are immutable, but the shared AST must be treated as read-only.
 final class HeimdallSourceFile {
-  /// Creates a source snapshot without reading or parsing a file.
+  /// Captures syntax and diagnostics from the same source parse.
   ///
-  /// [absolutePath] is the normalized filesystem path; [relativePath] is relative
-  /// to the importer's scan root. [content] is the source used to create the
-  /// analyzer nodes in [directives] and [declarations]. [dependencies] contains
-  /// the import, export, part and part-of directives relevant to project queries.
-  /// [parseErrors] contains syntax diagnostics from that same parse.
-  ///
-  /// Supply [unit] to retain the complete AST and [lineInfo] to reuse the parser's
-  /// source map. Otherwise line information is derived lazily from [content].
-  /// [classMembers] optionally supplies a precomputed member list; when omitted,
-  /// members are collected lazily from the file's type declarations.
-  ///
-  /// [isResolved] means a caller supplied a semantically resolved [unit]; it
-  /// defaults to false and requires a non-null unit when true. Optional
-  /// [analysisDiagnostics] belong to that resolver, not the default parser.
-  /// Input lists are copied into unmodifiable lists; the AST nodes are shared.
-  /// [package] records this file's own package when scanning multiple packages.
-  HeimdallSourceFile({
-    required this.absolutePath,
-    required this.relativePath,
-    required this.content,
-    required List<Directive> directives,
-    required List<CompilationUnitMember> declarations,
-    required List<Directive> dependencies,
-    required List<HeimdallParseError> parseErrors,
-    this.unit,
-    this.isResolved = false,
-    this.package,
-    List<HeimdallAnalysisDiagnostic> analysisDiagnostics = const [],
-    List<ClassMember>? classMembers,
-    LineInfo? lineInfo,
-  }) : assert(!isResolved || unit != null, 'A resolved file must have a compilation unit.'),
-       directives = List.unmodifiable(directives),
-       declarations = List.unmodifiable(declarations),
-       dependencies = List.unmodifiable(dependencies),
-       parseErrors = List.unmodifiable(parseErrors),
-       analysisDiagnostics = List.unmodifiable(analysisDiagnostics),
-       _classMembers = classMembers == null ? null : List.unmodifiable(classMembers),
-       _lineInfo = lineInfo;
-
-  /// Absolute file path.
-  final String absolutePath;
-
-  /// Path relative to the imported root.
-  final String relativePath;
-
-  /// Package owning this file, including when a scan contains nested packages.
-  /// Manual snapshots may omit it and use their project's package metadata.
-  final HeimdallPackage? package;
-
-  /// Source text loaded by `HeimdallFileImporter`.
-  final String content;
-
-  /// Cached expressions in all declarations, including defaults and annotations.
-  late final List<Expression> expressions = _executableAstIndex.expressions;
-
-  late final ExecutableAstIndex _executableAstIndex = ExecutableAstIndex(declarations);
-
-  /// Local guards and writes derived once from the cached expression snapshot.
+  /// [file] and [unit] must describe the same imported content. Diagnostic lists
+  /// are copied; semantic resolution is only recorded when explicitly supplied.
+  /// The assembler attaches the owning project before library metadata is used.
+  /// This constructor does not create declaration or internal-member wrappers.
   @internal
-  late final FlowPromotionIndex flowPromotions = FlowPromotionIndex(expressions);
+  HeimdallSourceFile.imported({
+    required this.file,
+    required this.unit,
+    required List<HeimdallParseError> parseErrors,
+    this.isResolved = false,
+    List<HeimdallAnalysisDiagnostic> analysisDiagnostics = const [],
+  }) : parseErrors = List.unmodifiable(parseErrors),
+       analysisDiagnostics = List.unmodifiable(analysisDiagnostics);
 
-  /// Cached expressions belonging to one top-level declaration of this file.
+  /// Physical source snapshot associated during import.
+  final HeimdallFile file;
+
+  /// Original parsed AST; queries must not modify it.
+  final CompilationUnit unit;
+
+  /// Whether the caller supplied semantic resolution alongside this AST.
   ///
-  /// Reuses the same AST traversal as [expressions], including nested closures,
-  /// defaults, and metadata. [declaration] must be one of the original nodes in
-  /// [declarations]; another file's node or a nested node returns an empty list.
-  /// Results are cached and unmodifiable.
-  List<Expression> expressionsInDeclaration(CompilationUnitMember declaration) => _executableAstIndex.expressionsFor(declaration);
-
-  /// Parsed compilation unit. Callers that supply a resolved unit must also
-  /// set [isResolved] to `true`.
-  ///
-  /// Nullable for compatibility with manually constructed models.
-  final CompilationUnit? unit;
-
-  /// Whether [unit] has semantic resolution. The default importer only parses
-  /// source and therefore leaves this `false`.
+  /// The default file importer leaves this false. Setting it records a claim
+  /// about the supplied AST; it does not invoke the analyzer or resolve names.
   final bool isResolved;
 
-  final LineInfo? _lineInfo;
+  /// Syntax diagnostics captured together with the recovered AST.
+  ///
+  /// Errors do not prevent declaration collection from the recovered syntax.
+  /// Locations refer to [file]'s imported content, not a later filesystem read.
+  final List<HeimdallParseError> parseErrors;
 
-  final List<ClassMember>? _classMembers;
+  /// Optional semantic diagnostics, kept separate from parsing errors.
+  ///
+  /// These are supplied by the caller rather than computed from [isResolved].
+  /// The default parsing importer leaves the immutable collection empty.
+  final List<HeimdallAnalysisDiagnostic> analysisDiagnostics;
+
+  late final HeimdallProject _project;
+  List<HeimdallSourceFile>? _referenceUnits;
+
+  /// Records library membership supplied by the analyzer for external sources.
+  @internal
+  void attachReferenceLibrary(List<HeimdallSourceFile> units) {
+    if (_referenceUnits != null || !units.contains(this)) {
+      throw ArgumentError('Reference library membership must be assigned once and contain this source.');
+    }
+    _referenceUnits = units;
+  }
+
+  /// Canonical declarations physically present in this unit.
+  ///
+  /// Preserves the AST's top-level declaration order, including functions and
+  /// variable statements. It does not merge declarations from parts or initialize
+  /// internal members. Repeated access returns the same wrappers and list.
+  late final List<HeimdallDeclaration> members = const SourceMemberCollector().collectDeclarations(this);
+
+  /// Written types in this physical unit, preserving duplicate declarations.
+  @internal
+  late final Map<String, List<HeimdallDeclaration>> declaredTypesByName = Map.unmodifiable(
+    groupBy(
+      members.where((model) => model.isTypeDeclaration || model.node is TypeAlias),
+      (model) => model.name,
+    ).map((name, models) => MapEntry(name, List<HeimdallDeclaration>.unmodifiable(models))),
+  );
+
+  /// Source URI of the local owning library, or this unit if no owner was imported.
+  late final Uri libraryUri = libraryUnits.firstWhere((unit) => unit.partOfDirectives.isEmpty, orElse: () => this).uri;
 
   /// Top-level directives declared in this file.
-  final List<Directive> directives;
+  late final List<Directive> directives = List.unmodifiable(unit.directives);
 
-  /// Source line information produced by the analyzer.
-  late final LineInfo lineInfo = _lineInfo ?? LineInfo.fromContent(content);
+  /// Top-level declarations declared in this file.
+  late final List<CompilationUnitMember> declarations = List.unmodifiable(members.map((item) => item.node));
+
+  /// Directives that represent relationships with other files or libraries.
+  late final List<Directive> dependencies = List.unmodifiable(directives.where((node) => node.isDependencyDirective));
+
+  /// Written type and alias names across local library units.
+  late final Set<String> libraryTypeNames = Set.unmodifiable({
+    for (final unit in libraryUnits)
+      for (final declaration in unit.members)
+        if (declaration.isTypeDeclaration || declaration.node is TypeAlias) declaration.name,
+  });
+
+  /// Written function, accessor and variable names across local library units.
+  late final Set<String> libraryValueNames = Set.unmodifiable({for (final unit in libraryUnits) ...unit.topLevelValueNames});
+
+  /// Local written names that can shadow imported declarations.
+  late final Set<String> libraryNames = Set.unmodifiable({...libraryTypeNames, ...libraryValueNames});
 
   /// Library directive declared in this file, when present.
   late final LibraryDirective? libraryDirective = directives.whereType<LibraryDirective>().firstOrNull;
@@ -120,11 +123,7 @@ final class HeimdallSourceFile {
   late final List<PartOfDirective> partOfDirectives = List.unmodifiable(directives.whereType<PartOfDirective>());
 
   /// Directives that can expose type declarations to this file.
-  late final List<Directive> typeReferenceDirectives = List.unmodifiable([
-    ...importDirectives,
-    ...exportDirectives,
-    ...partDirectives,
-  ]);
+  late final List<Directive> typeReferenceDirectives = List.unmodifiable([...importDirectives, ...exportDirectives, ...partDirectives]);
 
   /// Imports using a `dart:` URI.
   late final List<ImportDirective> dartImports = List.unmodifiable(importDirectives.where((value) => value.hasDartUri));
@@ -141,33 +140,6 @@ final class HeimdallSourceFile {
   /// Relative imports that stay in the current directory.
   late final List<ImportDirective> relativeSameDirectoryImports = List.unmodifiable(
     relativeImports.where((value) => value.hasSameDirectoryRelativeUri),
-  );
-
-  /// Imports resolved to an imported local file.
-  ///
-  /// [project] supplies this snapshot's URI resolution. A directive qualifies
-  /// when any primary or conditional branch resolves to an imported file. The
-  /// unmodifiable result can overlap [unresolvedLocalImports] and [externalImports].
-  List<ImportDirective> resolvedImports(HeimdallProject project) =>
-      List.unmodifiable(importDirectives.where((directive) => project.dependencyOf(directive).targetFiles.isNotEmpty));
-
-  /// Relative or package imports that were not resolved to an imported file.
-  ///
-  /// [project] supplies the source set and package identity. Any unresolved local
-  /// branch is sufficient, even when another branch resolves successfully.
-  /// SDK imports are excluded. The returned list is unmodifiable.
-  List<ImportDirective> unresolvedLocalImports(HeimdallProject project) =>
-      List.unmodifiable(importDirectives.where((directive) => directive.isUnresolvedLocalDirective(project)));
-
-  /// Imports that point outside the imported source set.
-  ///
-  /// [project] supplies resolved targets. Any branch without an imported target
-  /// qualifies, including SDK and external package URIs. A directive may also
-  /// appear in [resolvedImports]. The returned list is unmodifiable.
-  List<ImportDirective> externalImports(HeimdallProject project) => List.unmodifiable(
-    importDirectives.where(
-      (directive) => directive.targetUris.any((uri) => !project.dependencyOf(directive).resolvedTargets.any((target) => target.uri == uri)),
-    ),
   );
 
   /// Imports with `deferred` loading.
@@ -188,89 +160,32 @@ final class HeimdallSourceFile {
   /// Exports using a relative file URI.
   late final List<ExportDirective> relativeExports = List.unmodifiable(exportDirectives.where((value) => value.hasRelativeUri));
 
-  /// Exports resolved to an imported local file.
-  ///
-  /// Uses [project]'s resolved targets and includes directives with at least one
-  /// imported URI branch. Returns an unmodifiable list.
-  List<ExportDirective> resolvedExports(HeimdallProject project) =>
-      List.unmodifiable(exportDirectives.where((directive) => project.dependencyOf(directive).targetFiles.isNotEmpty));
-
-  /// Relative or package exports that were not resolved to an imported file.
-  ///
-  /// Uses [project]'s source set. Includes a directive if any local URI branch is
-  /// unresolved, even when another resolves. Returns an unmodifiable list.
-  List<ExportDirective> unresolvedLocalExports(HeimdallProject project) =>
-      List.unmodifiable(exportDirectives.where((directive) => directive.isUnresolvedLocalDirective(project)));
-
-  /// Exports that point outside the imported source set.
-  ///
-  /// Uses [project]'s resolved targets. Includes a directive if any URI branch
-  /// lacks an imported target; this can overlap [resolvedExports]. Returns an
-  /// unmodifiable list.
-  List<ExportDirective> externalExports(HeimdallProject project) => List.unmodifiable(
-    exportDirectives.where(
-      (directive) => directive.targetUris.any((uri) => !project.dependencyOf(directive).resolvedTargets.any((target) => target.uri == uri)),
-    ),
-  );
-
   /// Exports with `show` or `hide` combinators.
   late final List<ExportDirective> combinatorExports = List.unmodifiable(exportDirectives.where((directive) => directive.combinators.isNotEmpty));
 
-  /// Part directives resolved to imported part files.
-  ///
-  /// [project] supplies the imported source set. Files outside that snapshot are
-  /// excluded even if their URI has a local path. Returns an unmodifiable list.
-  List<PartDirective> resolvedParts(HeimdallProject project) =>
-      List.unmodifiable(partDirectives.where((directive) => project.dependencyOf(directive).targetFiles.isNotEmpty));
-
-  /// Part directives not resolved to imported part files.
-  ///
-  /// [project] supplies the imported source set. Returns an unmodifiable list
-  /// of directives whose target is unavailable in that snapshot.
-  List<PartDirective> unresolvedParts(HeimdallProject project) =>
-      List.unmodifiable(partDirectives.where((directive) => project.dependencyOf(directive).targetFiles.isEmpty));
-
-  /// URI branches from the cached import, export, part and part-of collections.
-  ///
-  /// Syntax and relative destinations are computed once per source file, without
-  /// filesystem access. Named part-of directives do not contain a URI.
-  late final List<HeimdallSourceUri> sourceUris = List.unmodifiable(
-    ([
-      ...importDirectives,
-      ...exportDirectives,
-      ...partDirectives,
-      ...partOfDirectives.where((directive) => directive.uri != null),
-    ]..sort((a, b) => a.offset.compareTo(b.offset))).expand(
-      (directive) => directive.targetUris.map((target) => HeimdallSourceUri._(directive, target, absolutePath)),
-    ),
-  );
-
-  /// Top-level declarations declared in this file.
-  final List<CompilationUnitMember> declarations;
-
   /// Public top-level declarations.
   late final List<CompilationUnitMember> publicDeclarations = List.unmodifiable(
-    declarations.where((declaration) => declaration.isPublic),
+    members.where((declaration) => declaration.isPublic).map((item) => item.node),
   );
 
   /// Private top-level declarations.
   late final List<CompilationUnitMember> privateDeclarations = List.unmodifiable(
-    declarations.where((declaration) => declaration.isPrivate),
+    members.where((declaration) => declaration.isPrivate).map((item) => item.node),
   );
 
   /// Top-level declarations that represent Dart types.
   late final List<CompilationUnitMember> typeDeclarations = List.unmodifiable(
-    declarations.where((declaration) => declaration.isTypeDeclaration),
+    members.where((declaration) => declaration.isTypeDeclaration).map((declaration) => declaration.node),
   );
 
   /// Public type declarations.
   late final List<CompilationUnitMember> publicTypeDeclarations = List.unmodifiable(
-    typeDeclarations.where((declaration) => declaration.isPublic),
+    members.where((declaration) => declaration.isTypeDeclaration && declaration.isPublic).map((item) => item.node),
   );
 
   /// Private type declarations.
   late final List<CompilationUnitMember> privateTypeDeclarations = List.unmodifiable(
-    typeDeclarations.where((declaration) => declaration.isPrivate),
+    members.where((declaration) => declaration.isTypeDeclaration && declaration.isPrivate).map((item) => item.node),
   );
 
   /// Classes and named mixin applications ([ClassTypeAlias]) in this file.
@@ -280,11 +195,13 @@ final class HeimdallSourceFile {
   );
 
   /// Public class declarations in this file.
-  late final List<CompilationUnitMember> publicClassDeclarations = List.unmodifiable(classDeclarations.where((declaration) => declaration.isPublic));
+  late final List<CompilationUnitMember> publicClassDeclarations = List.unmodifiable(
+    publicTypeDeclarations.where((node) => node is ClassDeclaration || node is ClassTypeAlias),
+  );
 
   /// Private class declarations in this file.
   late final List<CompilationUnitMember> privateClassDeclarations = List.unmodifiable(
-    classDeclarations.where((declaration) => declaration.isPrivate),
+    privateTypeDeclarations.where((node) => node is ClassDeclaration || node is ClassTypeAlias),
   );
 
   /// Abstract class declarations in this file.
@@ -367,7 +284,7 @@ final class HeimdallSourceFile {
   /// Top-level variables declared in this file.
   late final List<TopLevelVariableDeclaration> topLevelVariables = List.unmodifiable(declarations.whereType<TopLevelVariableDeclaration>());
 
-  /// Cached names of top-level functions, accessors, and individual variables.
+  /// Written names of top-level functions, accessors, and individual variables.
   late final Set<String> topLevelValueNames = Set.unmodifiable({
     for (final function in topLevelFunctions) function.name.lexeme,
     for (final declaration in topLevelVariables)
@@ -395,17 +312,24 @@ final class HeimdallSourceFile {
   );
 
   /// Class members declared by every type in this file.
-  late final List<ClassMember> classMembers = List.unmodifiable(
-    _classMembers ??
-        [
-          for (final declaration in typeDeclarations) ...declaration.members,
-        ],
-  );
+  late final List<ClassMember> classMembers = List.unmodifiable([
+    for (final declaration in members)
+      if (declaration.isTypeDeclaration) ...declaration.syntaxMembers,
+  ]);
+
+  /// Parameters of declared signatures, in file rule diagnostic order.
+  /// Excludes local functions, closures and function-type parameters.
+  @internal
+  late final List<FormalParameter> signatureParameters = List.unmodifiable([
+    for (final function in topLevelFunctions) ...?function.functionExpression.parameters?.parameters,
+    for (final declaration in members) ...[
+      ...?declaration.primaryConstructor?.formalParameters.parameters,
+      for (final member in declaration.syntaxMembers) ...member.formalParameters,
+    ],
+  ]);
 
   /// Public class members declared by every type in this file.
-  late final List<ClassMember> publicClassMembers = List.unmodifiable(
-    classMembers.where((member) => member.isPublic),
-  );
+  late final List<ClassMember> publicClassMembers = List.unmodifiable(classMembers.where((member) => member.isPublic));
 
   /// Private class members declared by every type in this file.
   late final List<ClassMember> privateClassMembers = List.unmodifiable(classMembers.where((member) => member.isPrivate));
@@ -456,9 +380,7 @@ final class HeimdallSourceFile {
   ]);
 
   /// Static field declarations in this file.
-  late final List<FieldDeclaration> staticFields = List.unmodifiable(
-    fields.where((field) => field.isStatic),
-  );
+  late final List<FieldDeclaration> staticFields = List.unmodifiable(fields.where((field) => field.isStatic));
 
   /// Instance field declarations in this file.
   late final List<FieldDeclaration> instanceFields = List.unmodifiable(fields.where((field) => !field.isStatic));
@@ -476,10 +398,7 @@ final class HeimdallSourceFile {
   late final List<ConstructorDeclaration> constructors = List.unmodifiable(classMembers.whereType<ConstructorDeclaration>());
 
   /// Executable class members in this file.
-  late final List<ClassMember> codeUnits = List.unmodifiable([
-    ...methods,
-    ...constructors,
-  ]);
+  late final List<ClassMember> codeUnits = List.unmodifiable([...methods, ...constructors]);
 
   /// Public constructor declarations in this file.
   late final List<ConstructorDeclaration> publicConstructors = List.unmodifiable(constructors.where((value) => value.isPublicConstructor));
@@ -500,129 +419,83 @@ final class HeimdallSourceFile {
   /// Class members that have annotations.
   late final List<ClassMember> annotatedMembers = List.unmodifiable(classMembers.where((member) => member.metadata.isNotEmpty));
 
-  /// Directives that represent relationships with other files or libraries.
-  final List<Directive> dependencies;
-
-  /// Dependency directives resolved to imported local files.
-  ///
-  /// Uses [project]'s resolution of [dependencies]. At least one URI branch must
-  /// target an imported file. The result is unmodifiable and includes resolved
-  /// part-of directives, which describe ownership rather than reverse imports.
-  List<Directive> resolvedDependencies(HeimdallProject project) =>
-      List.unmodifiable(dependencies.where((directive) => project.dependencyOf(directive).targetFiles.isNotEmpty));
-
-  /// Parse errors, when the analyzer reported any.
-  final List<HeimdallParseError> parseErrors;
-
-  /// Non-syntactic diagnostics supplied by a semantic resolver. The default
-  /// importer does not populate this list.
-  final List<HeimdallAnalysisDiagnostic> analysisDiagnostics;
-
   /// `true` when the analyzer reported parse errors.
-  bool get hasErrors => parseErrors.isNotEmpty;
+  late final bool hasErrors = parseErrors.isNotEmpty;
 
-  /// Returns the one-based line and column for [offset] inside this file.
+  late final SourceLibraryMetadata _library = _referenceUnits == null
+      ? const SourceLibraryCollector().collectLibrary(this, _project)
+      : (
+          units: _referenceUnits!,
+          directives: List.unmodifiable([
+            for (final source in _referenceUnits!) ...[...source.importDirectives, ...source.partDirectives],
+          ]),
+        );
+
+  /// Local source units that share this unit's library ownership.
   ///
-  /// [offset] is a zero-based source offset, clamped to `0..content.length`.
-  /// Unlike URI resolution queries, this only needs the source snapshot.
-  CharacterLocation sourceLocationAt(int offset) {
-    return lineInfo.getLocation(offset.clamp(0, content.length));
+  /// A library source contains itself and its imported parts. For a part source,
+  /// owner files are found through their written `part` directives and contribute
+  /// their other parts. The current source is always present, even if no owner
+  /// was imported. The result shares one lazy collection with [libraryDependencies].
+  List<HeimdallSourceFile> get libraryUnits => _library.units;
+
+  /// Written imports and parts available through local library ownership.
+  ///
+  /// Starts with this source's imports followed by its parts; part sources also
+  /// receive those directives from imported owners. Exports and `part of` nodes
+  /// are not included. This is syntax available for queries, not resolved symbols.
+  List<Directive> get libraryDependencies => _library.directives;
+
+  /// Imported source units named directly by this unit's part directives.
+  ///
+  /// Computed once from the selected files, deduplicating destinations while
+  /// preserving first occurrence. Missing, excluded or external destinations
+  /// do not enter the list. A named `part of` does not itself create a reverse link.
+  late final List<HeimdallSourceFile> partUnits = _referenceUnits == null
+      ? const SourceLibraryCollector().collectParts(this, _project)
+      : List.unmodifiable(partOfDirectives.isEmpty ? _referenceUnits!.where((source) => !identical(source, this)) : const <HeimdallSourceFile>[]);
+
+  /// Written URI branches shared by file policy evaluations.
+  ///
+  /// Includes imports, exports, parts and URI-based `part of`, with every literal
+  /// conditional alternative and repeated target. Unreadable URI literal values
+  /// and named `part of` declarations produce no entries; target existence is
+  /// not checked during this collection.
+  late final List<HeimdallSourceUri> sourceUris = const SourceUriCollector().collect(this);
+
+  /// Original syntax locations collected once for this unit.
+  ///
+  /// Contains AST nodes with depth, non-synthetic code tokens and declaration
+  /// anchors for position-based queries. It stores source locations rather than
+  /// inferred types or answers to a particular rule.
+  late final SyntaxLocations syntaxLocations = SyntaxLocationProcessor.collectSyntaxLocations(unit);
+
+  /// Expression occurrences shared with the canonical declaration models.
+  ///
+  /// Concatenates each declaration's collection, including nested closures,
+  /// parameter defaults and metadata. Standalone directive syntax is outside
+  /// these declaration roots; this aggregate does not perform another AST walk.
+  late final List<Expression> expressions = List.unmodifiable([for (final member in members) ...member.expressions]);
+
+  /// Written assignments grouped by their original lexical bindings.
+  ///
+  /// Only supported writes to simple identifiers with a lexical binding qualify.
+  /// Stored offsets mark write ends; promotion queries decide separately whether
+  /// a write invalidates a type fact at a particular reference position.
+  late final List<BindingWrites> promotionWrites = FlowWriteCollector.collectWrites(expressions);
+
+  /// Sets the owning snapshot without evaluating any derived collections.
+  ///
+  /// The assembler calls this for selected sources after attaching the file's
+  /// reverse unit link; a different reverse link throws [ArgumentError]. The
+  /// private `late final` owner permits only one assignment. It supplies source
+  /// inputs for lazy library collection, not a retained processing service.
+  @internal
+  void attachProject(HeimdallProject project) {
+    if (!identical(file.compilationUnit, this)) {
+      throw ArgumentError('The source unit must be attached to its physical file.');
+    }
+
+    _project = project;
   }
-}
-
-/// Cached URI branch of a source-file directive, including inactive alternatives.
-final class HeimdallSourceUri {
-  HeimdallSourceUri._(this.directive, this.target, String originPath) : uri = Uri.tryParse(target) {
-    final parsed = uri;
-    isValid =
-        !target.contains(r'\') &&
-        parsed != null &&
-        (!parsed.hasScheme || parsed.scheme == 'dart' || parsed.scheme == 'package') &&
-        !parsed.hasQuery &&
-        !parsed.hasFragment &&
-        !parsed.hasAuthority &&
-        parsed.path.isNotEmpty &&
-        !parsed.path.startsWith('/') &&
-        (parsed.scheme != 'package' ||
-            (parsed.pathSegments.length > 1 &&
-                parsed.pathSegments.every(
-                  (segment) => segment.isNotEmpty && segment != '.' && segment != '..' && !segment.contains('/') && !segment.contains(r'\'),
-                )));
-    relativeDestination = isValid && !parsed!.hasScheme ? Uri.file(originPath).resolveUri(parsed) : null;
-  }
-
-  /// Directive declaring this URI.
-  final Directive directive;
-
-  /// Original URI text, preserving the offending conditional alternative.
-  final String target;
-
-  /// Parsed URI, or null for malformed input.
-  final Uri? uri;
-
-  /// Whether this URI has a supported non-absolute, query-free syntax.
-  late final bool isValid;
-
-  /// Lexical destination for a relative URI, even outside the imported file set.
-  /// This does not indicate whether the destination exists.
-  late final Uri? relativeDestination;
-
-  /// Whether the URI belongs to a part or part-of directive.
-  bool get isPart => directive is PartDirective || directive is PartOfDirective;
-}
-
-/// Parse diagnostic captured while importing a Dart file.
-final class HeimdallParseError {
-  /// Creates a parse error with a message and source location.
-  const HeimdallParseError({
-    required this.message,
-    required this.line,
-    required this.column,
-  });
-
-  /// Diagnostic message produced by the analyzer.
-  final String message;
-
-  /// One-based line number.
-  final int line;
-
-  /// One-based column number.
-  final int column;
-
-  @override
-  String toString() => '$line:$column: $message';
-}
-
-/// Semantic diagnostic captured while resolving a Dart file.
-final class HeimdallAnalysisDiagnostic {
-  /// Creates a materialized analyzer diagnostic.
-  const HeimdallAnalysisDiagnostic({
-    required this.code,
-    required this.message,
-    required this.severity,
-    required this.type,
-    required this.line,
-    required this.column,
-  });
-
-  /// Analyzer diagnostic code.
-  final String code;
-
-  /// Diagnostic message produced by the analyzer.
-  final String message;
-
-  /// Analyzer severity, such as `ERROR` or `WARNING`.
-  final String severity;
-
-  /// Analyzer diagnostic category.
-  final String type;
-
-  /// One-based line number.
-  final int line;
-
-  /// One-based column number.
-  final int column;
-
-  @override
-  String toString() => '$line:$column [$severity/$code]: $message';
 }

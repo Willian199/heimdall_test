@@ -1,119 +1,176 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
-import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
+import 'package:heimdall_test/src/util/extension/string_extension.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberDeclaredInClassesAssignableStartingWithPredicateRules on MemberPredicateBuilder {
   /// Selects members declared in classes that assignable to type name starting with [prefix].
-  MemberPredicateBuilder areDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
-    return areDeclaredInClassesThat(_classAssignableToTypeNameStartingWith(prefix));
+  MemberPredicateBuilder areDeclaredInClassesAssignableToTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
+    return areDeclaredInClassesThat(_classAssignableToTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members that do not satisfy `areDeclaredInClassesAssignableToTypeNameStartingWith`.
-  MemberPredicateBuilder areNotDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
-    return satisfy(_memberDoesNotBeDeclaredInClassesAssignableToTypeNameStartingWith(prefix));
+  MemberPredicateBuilder areNotDeclaredInClassesAssignableToTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
+    return satisfy(_memberDoesNotBeDeclaredInClassesAssignableToTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects members declared in classes that assignable to type name starting with any value in [prefixes].
-  MemberPredicateBuilder areDeclaredInClassesAssignableToTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  MemberPredicateBuilder areDeclaredInClassesAssignableToTypeNameStartingWithAnyOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return areDeclaredInClassesThat(
       HeimdallPredicate.anyOf(
-        valueList.map(_classAssignableToTypeNameStartingWith),
-        description: 'assignable to type name starting with any of ${valueList.join(', ')}',
+        valueList.map((value) => _classAssignableToTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: 'assignable to type name starting with any of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects members declared in classes that assignable to type name starting with every value in [prefixes].
-  MemberPredicateBuilder areDeclaredInClassesAssignableToTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  MemberPredicateBuilder areDeclaredInClassesAssignableToTypeNameStartingWithAllOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return areDeclaredInClassesThat(
       HeimdallPredicate.allOf(
-        valueList.map(_classAssignableToTypeNameStartingWith),
-        description: 'assignable to type name starting with all of ${valueList.join(', ')}',
+        valueList.map((value) => _classAssignableToTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: 'assignable to type name starting with all of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 
   /// Selects members declared in classes that assignable to type name starting with none of [prefixes].
-  MemberPredicateBuilder areDeclaredInClassesAssignableToTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  MemberPredicateBuilder areDeclaredInClassesAssignableToTypeNameStartingWithNoneOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return areDeclaredInClassesThat(
       HeimdallPredicate.noneOf(
-        valueList.map(_classAssignableToTypeNameStartingWith),
-        description: 'assignable to type name starting with none of ${valueList.join(', ')}',
+        valueList.map((value) => _classAssignableToTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage)),
+        description: 'assignable to type name starting with none of ${valueList.join(', ')}'.withPackageOrigin(fromPackage, resolution: resolution),
       ),
     );
   }
 }
 
 /// Condition-side DSL for member owner declaration rules.
+/// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension MemberDeclaredInClassesAssignableStartingWithShouldRules on MemberShouldBuilder {
   /// Requires members to be declared in classes that assignable to type name starting with [prefix].
-  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
-    return beDeclaredInClassesThat(_classAssignableToTypeNameStartingWith(prefix));
+  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
+    return beDeclaredInClassesThat(_classAssignableToTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members not to satisfy `beDeclaredInClassesAssignableToTypeNameStartingWith`.
-  HeimdallRule<HeimdallMember> notBeDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
-    return satisfy(_memberShouldNotBeDeclaredInClassesAssignableToTypeNameStartingWith(prefix));
+  HeimdallRule<HeimdallMember> notBeDeclaredInClassesAssignableToTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
+    return notBeDeclaredInClassesThat(_classAssignableToTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires members to be declared in classes that assignable to type name starting with any value in [prefixes].
-  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWithAnyOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWithAnyOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
-        valueList.map(_classAssignableToTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'be declared in classes that are assignable to type name starting with any of ${valueList.join(', ')}',
+        valueList
+            .map((value) => _classAssignableToTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage))
+            .map(memberShouldBeDeclaredInClassesThat),
+        description: 'be declared in classes that are assignable to type name starting with any of ${valueList.join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Requires members to be declared in classes that assignable to type name starting with every value in [prefixes].
-  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWithAllOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWithAllOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
-        valueList.map(_classAssignableToTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'assignable to type name starting with all of ${valueList.join(', ')}',
+        valueList
+            .map((value) => _classAssignableToTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage))
+            .map(memberShouldBeDeclaredInClassesThat),
+        description: 'be declared in classes that are assignable to type name starting with all of ${valueList.join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 
   /// Requires members to be declared in classes that assignable to type name starting with none of [prefixes].
-  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWithNoneOf(Iterable<String> prefixes) {
+  HeimdallRule<HeimdallMember> beDeclaredInClassesAssignableToTypeNameStartingWithNoneOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.hierarchy,
+    String? fromPackage,
+  }) {
     final valueList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
-        valueList.map(_classAssignableToTypeNameStartingWith).map(memberShouldBeDeclaredInClassesThat),
-        description: 'assignable to type name starting with none of ${valueList.join(', ')}',
+        valueList
+            .map((value) => _classAssignableToTypeNameStartingWith(value, resolution: resolution, fromPackage: fromPackage))
+            .map(memberShouldBeDeclaredInClassesThat),
+        description: 'be declared in classes that are assignable to type name starting with none of ${valueList.join(', ')}'.withPackageOrigin(
+          fromPackage,
+          resolution: resolution,
+        ),
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classAssignableToTypeNameStartingWith(String prefix) {
-  return HeimdallPredicate(
-    'assignable to type name starting with $prefix',
-    (item, project) => item.node.isAssignableToTypeNamedWhere(project, (typeName) => typeName.startsWith(prefix)),
-  );
-}
+HeimdallPredicate<HeimdallDeclaration> _classAssignableToTypeNameStartingWith(
+  String prefix, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) => classAssignableToTypeNameStartingWith(
+  prefix,
+  description: 'assignable to type name starting with $prefix',
+  resolution: resolution,
+  fromPackage: fromPackage,
+);
 
-HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
-  final classPredicate = _classAssignableToTypeNameStartingWith(prefix);
-  return prohibitedMemberCondition(
-    'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
-  );
-}
-
-HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesAssignableToTypeNameStartingWith(String prefix) {
-  final classPredicate = _classAssignableToTypeNameStartingWith(prefix);
+HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesAssignableToTypeNameStartingWith(
+  String prefix, {
+  TypeResolution resolution = TypeResolution.hierarchy,
+  String? fromPackage,
+}) {
+  final classPredicate = _classAssignableToTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage);
   return HeimdallPredicate(
-    'not be declared in classes assignable to type name starting with $prefix',
-    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
+    'not be declared in classes assignable to type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution),
+    (item, project) => !classPredicate.test(item.owner, project),
   );
 }

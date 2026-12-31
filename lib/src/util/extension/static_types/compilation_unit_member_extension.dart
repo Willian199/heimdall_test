@@ -6,20 +6,21 @@ import 'package:meta/meta.dart';
 @internal
 extension StaticTypeSourceExtension on CompilationUnitMember {
   /// Creates the receiver type using the declaration's own generic binders.
-  TypeUse selfType({ReferenceLibrary? library}) {
+  TypeUse selfType(HeimdallProject project, {ReferenceLibrary? library, HeimdallDeclaration? owner}) {
+    assert(owner == null || identical(owner.node, this), 'The model must own this declaration.');
+    final parameters = (owner ?? project.declarationOf(this)).declaredTypeParameters;
+
     return TypeUse(
-      name,
-      [for (final parameter in declaredTypeParameters) TypeUse.forParameter(parameter, this, const {}, library: library)],
-      false,
-      this,
+      name: name,
+      arguments: [for (final parameter in parameters) TypeUse.forParameter(parameter: parameter, source: this, library: library)],
+      source: this,
       library: library,
     );
   }
 
-  /// Creates an intrinsic SDK type, respecting configured reference access.
-  TypeUse sdkType(String name, HeimdallProject project, {List<TypeUse> arguments = const [], ReferenceLibrary? library}) {
-    final importer = library?.importer ?? project.referenceLibrariesFor(project.declarationOf(this).file);
-    final uri = const {'Future', 'FutureOr', 'Stream'}.contains(name) ? 'dart:async' : 'dart:core';
-    return TypeUse(name, arguments, false, this, library: importer.library(uri));
+  /// Creates a primitive type in the permitted core namespace.
+  TypeUse sdkType(String name, HeimdallProject project, {ReferenceLibrary? library}) {
+    final importer = library?.importer ?? project.referenceLibrariesFor(project.unitOf(this));
+    return TypeUse(name: name, source: this, library: importer.library('dart:core'));
   }
 }

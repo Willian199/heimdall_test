@@ -1,174 +1,171 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/relationships/compilation_unit_member_extension.dart';
+import 'package:heimdall_test/src/features/class_features/helpers/class_type_rule_helpers.dart';
+import 'package:heimdall_test/src/features/helpers/declaration_rule_predicates.dart';
 
 /// Predicate-side DSL for mixin type regex rules.
+/// Use [TypeResolution.textual] for the written clause alone. In resolved
+/// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassMixinTypeNameMatchingPredicateRules on ClassPredicateBuilder {
   /// Selects classes that mix in a type whose name matches [pattern].
-  ClassPredicateBuilder applyMixinTypeNameMatching(RegExp pattern) {
-    return satisfy(_classMixesInTypeNameMatching(pattern));
+  ClassPredicateBuilder applyMixinTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+    return satisfy(classMixesInTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Selects classes that do not mix in a type whose name matches [pattern].
-  ClassPredicateBuilder notApplyMixinTypeNameMatching(RegExp pattern) {
-    return satisfy(_classDoesNotMixinTypeNameMatching(pattern));
+  ClassPredicateBuilder notApplyMixinTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+    return satisfy(
+      negativeTypePredicate(
+        relationshipDescription('not apply a mixin with type name matching ${pattern.displayPattern}', resolution, fromPackage),
+        classMixesInTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage),
+      ),
+    );
   }
 
   /// Selects classes that mix in a type name matching at least one regex in [patterns].
-  ClassPredicateBuilder applyMixinTypeNameMatchingAnyOf(Iterable<RegExp> patterns) {
+  ClassPredicateBuilder applyMixinTypeNameMatchingAnyOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.anyOf(
-        patternList.map(_classMixesInTypeNameMatching),
-        description: 'apply a mixin with type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+        patternList.map((value) => classMixesInTypeNameMatching(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription(
+          'apply a mixin with type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+          resolution,
+          fromPackage,
+        ),
       ),
     );
   }
 
   /// Selects classes that mix in types matching every regex in [patterns].
-  ClassPredicateBuilder applyMixinTypeNameMatchingAllOf(Iterable<RegExp> patterns) {
+  ClassPredicateBuilder applyMixinTypeNameMatchingAllOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.allOf(
-        patternList.map(_classMixesInTypeNameMatching),
-        description: 'mixin types matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+        patternList.map((value) => classMixesInTypeNameMatching(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription(
+          'mixin types matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+          resolution,
+          fromPackage,
+        ),
       ),
     );
   }
 
   /// Selects classes that mix in no type name matching [patterns].
-  ClassPredicateBuilder applyMixinTypeNameMatchingNoneOf(Iterable<RegExp> patterns) {
+  ClassPredicateBuilder applyMixinTypeNameMatchingNoneOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.noneOf(
-        patternList.map(_classMixesInTypeNameMatching),
-        description: 'apply a mixin with type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+        patternList.map((value) => classMixesInTypeNameMatching(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription(
+          'apply a mixin with type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+          resolution,
+          fromPackage,
+        ),
       ),
     );
   }
 }
 
 /// Condition-side DSL for mixin type regex rules.
+/// Use [TypeResolution.textual] for the written clause alone. In resolved
+/// modes, `fromPackage` restricts the matched declaration's package.
 extension ClassMixinTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to mix in a type whose name matches [pattern].
-  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatching(RegExp pattern) {
-    return satisfy(_classShouldMixinTypeNameMatching(pattern));
+  HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
+    return satisfy(_classShouldMixinTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires matching classes to not mix in a type whose name matches [pattern].
-  HeimdallRule<HeimdallDeclaration> notApplyMixinTypeNameMatching(RegExp pattern) {
-    return satisfy(_classShouldNotMixinTypeNameMatching(pattern));
+  HeimdallRule<HeimdallDeclaration> notApplyMixinTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
+    return satisfy(_classShouldMixinTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage, negated: true));
   }
 
   /// Requires matching classes to mix in a type name matching at least one regex in [patterns].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatchingAnyOf(
-    Iterable<RegExp> patterns,
-  ) {
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.anyOf(
-        patternList.map(_classShouldMixinTypeNameMatching),
-        description: 'apply a mixin with type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+        patternList.map((value) => _classShouldMixinTypeNameMatching(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription(
+          'apply a mixin with type name matching any of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+          resolution,
+          fromPackage,
+        ),
       ),
     );
   }
 
   /// Requires matching classes to mix in types matching every regex in [patterns].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatchingAllOf(
-    Iterable<RegExp> patterns,
-  ) {
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.allOf(
-        patternList.map(_classShouldMixinTypeNameMatching),
-        description: 'mixin types matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+        patternList.map((value) => _classShouldMixinTypeNameMatching(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription(
+          'mixin types matching all of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+          resolution,
+          fromPackage,
+        ),
       ),
     );
   }
 
   /// Requires matching classes to mix in no type name matching [patterns].
   HeimdallRule<HeimdallDeclaration> applyMixinTypeNameMatchingNoneOf(
-    Iterable<RegExp> patterns,
-  ) {
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallCondition.noneOf(
-        patternList.map(_classShouldMixinTypeNameMatching),
-        description: 'apply a mixin with type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+        patternList.map((value) => _classShouldMixinTypeNameMatching(value, resolution: resolution, fromPackage: fromPackage)),
+        description: relationshipDescription(
+          'apply a mixin with type name matching none of ${patternList.map((pattern) => pattern.displayPattern).join(', ')}',
+          resolution,
+          fromPackage,
+        ),
       ),
     );
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classMixesInTypeNameMatching(
-  RegExp pattern,
-) {
-  return HeimdallPredicate(
-    'apply a mixin with type name matching ${pattern.displayPattern}',
-    (item, project) => item.node.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
-  );
-}
-
-HeimdallPredicate<HeimdallDeclaration> _classDoesNotMixinTypeNameMatching(
-  RegExp pattern,
-) {
-  return HeimdallPredicate(
-    'not apply a mixin with type name matching ${pattern.displayPattern}',
-    (item, project) => !item.node.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName)),
-  );
-}
-
 HeimdallCondition<HeimdallDeclaration> _classShouldMixinTypeNameMatching(
-  RegExp pattern,
-) {
-  return HeimdallCondition('apply a mixin with type name matching ${pattern.displayPattern}', (
-    item,
-    project,
-  ) {
-    final matches = item.node.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
-    final findings = [
-      if (matches)
-        HeimdallValidationInfo(
-          filePath: item.sourcePath,
-          line: item.line,
-          message: '${item.name} applies a mixin with type name matching ${pattern.displayPattern}',
-        )
-      else
-        HeimdallValidationInfo(
-          filePath: item.sourcePath,
-          line: item.line,
-          message: '${item.name} should apply a mixin with type name matching ${pattern.displayPattern}',
-        ),
-    ];
-
-    return HeimdallFindings(
-      subject: item,
-      passed: matches,
-      findings: findings,
-    );
-  });
-}
-
-HeimdallCondition<HeimdallDeclaration> _classShouldNotMixinTypeNameMatching(
-  RegExp pattern,
-) {
-  return HeimdallCondition('not apply a mixin with type name matching ${pattern.displayPattern}', (
-    item,
-    project,
-  ) {
-    final matches = item.node.mixesInTypeNamedWhere(project, (typeName) => pattern.hasMatch(typeName));
-    final findings = [
-      if (matches)
-        HeimdallValidationInfo(
-          filePath: item.sourcePath,
-          line: item.line,
-          message: '${item.name} should not apply a mixin with type name matching ${pattern.displayPattern}',
-        ),
-    ];
-
-    return HeimdallFindings(
-      subject: item,
-      passed: findings.isEmpty,
-      findings: findings,
-    );
-  });
-}
+  RegExp pattern, {
+  required TypeResolution resolution,
+  required String? fromPackage,
+  bool negated = false,
+}) => classTypeCondition(
+  classMixesInTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage),
+  matchDescription: relationshipDescription('applies a mixin with type name matching ${pattern.displayPattern}', resolution, fromPackage),
+  negated: negated,
+);

@@ -8,130 +8,149 @@ extension AstNodeScopeExtension on AstNode {
   ///
   /// Shared by constructor, static-call and imported-value queries so these
   /// analyses agree on lexical scope and inherited members.
-  bool hasValueReceiver(String targetType, HeimdallProject project) {
+  bool hasValueReceiver(String targetType, HeimdallProject project, {HeimdallDeclaration? owner}) {
     final name = targetType.split('.').first;
+
     if (isShadowedValueName(name)) {
       return true;
     }
+
+    // Local functions have no top-level model. Only climb the AST for callers
+    // that start with a standalone node.
+    final model = owner ?? _enclosingDeclaration(project);
+    return model != null &&
+        (model.unit.topLevelValueNames.contains(name) || _AstNodeExtensionSyntax._valueMembersDeclareInHierarchy(model, name, project, {}));
+  }
+
+  HeimdallDeclaration? _enclosingDeclaration(HeimdallProject project) {
     for (var ancestor = parent; ancestor != null; ancestor = ancestor.parent) {
-      // Local function nodes have no imported declaration metadata. Their lexical
-      // bindings are handled above; only top-level types have member hierarchies.
       if (ancestor is CompilationUnitMember && ancestor.parent is CompilationUnit) {
-        if (_valueMembersDeclareInHierarchy(ancestor, name, project, <String>{}) ||
-            project.declarationOf(ancestor).file.topLevelValueNames.contains(name)) {
-          return true;
-        }
+        return project.declarationOf(ancestor);
       }
     }
-    return false;
+    return null;
   }
 
   /// Whether a lexical binding hides [name] at this node.
   bool isShadowedValueName(String name) {
     for (var ancestor = parent; ancestor != null; ancestor = ancestor.parent) {
-      if (ancestor is MethodDeclaration && (ancestor as ClassMember).parameters.any((parameter) => parameter.name?.lexeme == name) ||
-          ancestor is ConstructorDeclaration && (ancestor as ClassMember).parameters.any((parameter) => parameter.name?.lexeme == name) ||
-          ancestor is FunctionExpression && _parametersDeclare(ancestor.parameters, name)) {
+      final parameters = switch (ancestor) {
+        ClassMember() => ancestor.formalParameters,
+        FunctionExpression() => ancestor.parameters?.parameters,
+        _ => null,
+      };
+      if (parameters != null && parameters.any((parameter) => parameter.name?.lexeme == name)) {
         return true;
       }
+
       if (ancestor is Block) {
         for (final statement in ancestor.statements) {
           if (statement is FunctionDeclarationStatement && statement.functionDeclaration.name.lexeme == name) {
             return true;
           }
+
           if (statement.offset >= offset) {
             break;
           }
+
           if (statement is VariableDeclarationStatement && statement.variables.variables.any((variable) => variable.name.lexeme == name)) {
             return true;
           }
+
           if (statement is PatternVariableDeclarationStatement && statement.declaration.pattern.declaresName(name)) {
             return true;
           }
         }
       }
-      if (ancestor is ForStatement && !_insideForEachIterable(ancestor.forLoopParts, this) && _loopDeclaresName(ancestor.forLoopParts, name)) {
+
+      if (ancestor is ForStatement &&
+          !_AstNodeExtensionSyntax._insideForEachIterable(ancestor.forLoopParts, this) &&
+          _AstNodeExtensionSyntax._loopDeclaresName(ancestor.forLoopParts, name)) {
         return true;
       }
-      if (ancestor is ForElement && !_insideForEachIterable(ancestor.forLoopParts, this) && _loopDeclaresName(ancestor.forLoopParts, name)) {
+
+      if (ancestor is ForElement &&
+          !_AstNodeExtensionSyntax._insideForEachIterable(ancestor.forLoopParts, this) &&
+          _AstNodeExtensionSyntax._loopDeclaresName(ancestor.forLoopParts, name)) {
         return true;
       }
+
       if (ancestor is IfStatement &&
           ancestor.caseClause != null &&
           (ancestor.thenStatement.containsNode(this) || (ancestor.caseClause!).containsNode(this)) &&
           (ancestor.caseClause!).declaresName(name)) {
         return true;
       }
+
       if (ancestor is IfElement &&
           ancestor.caseClause != null &&
           (ancestor.thenElement.containsNode(this) || (ancestor.caseClause!).containsNode(this)) &&
           (ancestor.caseClause!).declaresName(name)) {
         return true;
       }
+
       if (ancestor is CatchClause && (ancestor.exceptionParameter?.name.lexeme == name || ancestor.stackTraceParameter?.name.lexeme == name)) {
         return true;
       }
+
       if (ancestor is SwitchPatternCase && ancestor.guardedPattern.pattern.declaresName(name)) {
         return true;
       }
+
       if (ancestor is SwitchExpressionCase && ancestor.guardedPattern.pattern.declaresName(name)) {
         return true;
       }
     }
+
     return false;
   }
 }
 
-bool _parametersDeclare(FormalParameterList? parameters, String name) =>
-    parameters?.parameters.any((parameter) => parameter.name?.lexeme == name) ?? false;
+/// Stateless source operations; no computed result is retained.
+abstract final class _AstNodeExtensionSyntax {
+  static bool _insideForEachIterable(ForLoopParts parts, AstNode node) => parts is ForEachParts && parts.iterable.containsNode(node);
 
-bool _insideForEachIterable(ForLoopParts parts, AstNode node) => parts is ForEachParts && parts.iterable.containsNode(node);
-
-bool _loopDeclaresName(ForLoopParts parts, String name) => switch (parts) {
-  ForEachPartsWithDeclaration(:final loopVariable) => loopVariable.name.lexeme == name,
-  ForEachPartsWithPattern(:final pattern) => pattern.declaresName(name),
-  ForPartsWithDeclarations(:final variables) => variables.variables.any((variable) => variable.name.lexeme == name),
-  ForPartsWithPattern(:final variables) => variables.pattern.declaresName(name),
-  _ => false,
-};
-
-bool _valueMembersDeclare(CompilationUnitMember owner, String name, {bool inherited = false}) =>
-    owner.fields.any((field) => (!inherited || !field.isStatic) && field.fields.variables.any((variable) => variable.name.lexeme == name)) ||
-    owner.methods.any((method) => (!inherited || !method.isStatic) && method.name.lexeme == name);
-
-bool _valueMembersDeclareInHierarchy(
-  CompilationUnitMember owner,
-  String name,
-  HeimdallProject project,
-  Set<String> visited, {
-  bool inherited = false,
-}) {
-  if (!visited.add('${project.declarationOf(owner).file.absolutePath}:${owner.name}')) {
-    return false;
-  }
-  if (_valueMembersDeclare(owner, name, inherited: inherited)) {
-    return true;
-  }
-  if (owner is ExtensionTypeDeclaration &&
-      owner.extensionTypePrimaryConstructor.formalParameters.parameters.any((parameter) => parameter.name?.lexeme == name)) {
-    return true;
-  }
-
-  final inheritedTypes = switch (owner) {
-    ClassDeclaration(:final extendsClause, :final withClause) => [
-      if (extendsClause != null) extendsClause.superclass,
-      ...?withClause?.mixinTypes,
-    ],
-    EnumDeclaration(:final withClause) => [...?withClause?.mixinTypes],
-    MixinDeclaration(:final onClause) => [...?onClause?.superclassConstraints],
-    ClassTypeAlias(:final superclass, :final withClause) => [superclass, ...withClause.mixinTypes],
-    _ => <NamedType>[],
+  static bool _loopDeclaresName(ForLoopParts parts, String name) => switch (parts) {
+    ForEachPartsWithDeclaration(:final loopVariable) => loopVariable.name.lexeme == name,
+    ForEachPartsWithPattern(:final pattern) => pattern.declaresName(name),
+    ForPartsWithDeclarations(:final variables) => variables.variables.any((variable) => variable.name.lexeme == name),
+    ForPartsWithPattern(:final variables) => variables.pattern.declaresName(name),
+    _ => false,
   };
-  for (final type in inheritedTypes) {
-    final inherited = owner.declarationNamed(project, type.referenceName);
-    if (inherited != null && _valueMembersDeclareInHierarchy(inherited, name, project, visited, inherited: true)) {
+
+  static bool _valueMembersDeclareInHierarchy(
+    HeimdallDeclaration declaration,
+    String name,
+    HeimdallProject project,
+    Set<HeimdallDeclaration> visited, {
+    bool inherited = false,
+  }) {
+    final owner = declaration.node;
+    if (!visited.add(declaration)) {
+      return false;
+    }
+
+    final names = inherited ? declaration.instanceMemberNames : declaration.declaredValueNames;
+    if (names.contains(name)) {
       return true;
     }
+
+    if (declaration.primaryConstructor?.formalParameters.parameters.any((parameter) => parameter.name?.lexeme == name) ?? false) {
+      return true;
+    }
+
+    for (final type in declaration.declaredParentTypes) {
+      if (type.parent is ImplementsClause) {
+        continue;
+      }
+
+      final inherited = owner.declarationModelNamed(project, type.referenceName);
+
+      if (inherited != null && _AstNodeExtensionSyntax._valueMembersDeclareInHierarchy(inherited, name, project, visited, inherited: true)) {
+        return true;
+      }
+    }
+
+    return false;
   }
-  return false;
 }

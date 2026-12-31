@@ -5,8 +5,7 @@ import 'package:heimdall_test/src/core/member_rules/member_predicate_builder.dar
 import 'package:heimdall_test/src/core/member_rules/member_should_builder.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_owner_rule_helpers.dart';
 import 'package:heimdall_test/src/features/member_features/helpers/member_queries.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_declaration.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_member.dart';
+import 'package:heimdall_test/src/mapper/export.dart';
 import 'package:heimdall_test/src/util/extension/iterable_extension.dart';
 
 /// Predicate-side DSL for member owner declaration rules.
@@ -102,7 +101,7 @@ extension MemberDeclaredInClassesShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.allOf(
         predicateList.map(memberShouldBeDeclaredInClassesThat),
-        description: 'match all of ${predicateList.map((predicate) => predicate.description).join(', ')}',
+        description: 'be declared in classes that match all of ${predicateList.map((predicate) => predicate.description).join(', ')}',
       ),
     );
   }
@@ -115,7 +114,7 @@ extension MemberDeclaredInClassesShouldRules on MemberShouldBuilder {
     return satisfy(
       HeimdallCondition.noneOf(
         predicateList.map(memberShouldBeDeclaredInClassesThat),
-        description: 'match none of ${predicateList.map((predicate) => predicate.description).join(', ')}',
+        description: 'be declared in classes that match none of ${predicateList.map((predicate) => predicate.description).join(', ')}',
       ),
     );
   }
@@ -126,7 +125,7 @@ HeimdallPredicate<HeimdallMember> _memberDeclaredInClassesThat(
 ) {
   return HeimdallPredicate(
     'are declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => classPredicate.test(item.owner, project),
   );
 }
 
@@ -135,7 +134,7 @@ HeimdallCondition<HeimdallMember> _memberShouldNotBeDeclaredInClassesThat(
 ) {
   return prohibitedMemberCondition(
     'be declared in classes that ${classPredicate.description}',
-    (item, project) => classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => classPredicate.test(item.owner, project),
   );
 }
 
@@ -144,6 +143,6 @@ HeimdallPredicate<HeimdallMember> _memberDoesNotBeDeclaredInClassesThat(
 ) {
   return HeimdallPredicate(
     'not be declared in classes that ${classPredicate.description}',
-    (item, project) => !classPredicate.test(project.declarationOf(item.owner), project),
+    (item, project) => !classPredicate.test(item.owner, project),
   );
 }

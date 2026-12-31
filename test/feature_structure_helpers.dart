@@ -401,7 +401,7 @@ List<HeimdallSourceFile> featureFiles(
   HeimdallProject project,
   String featurePathPattern,
 ) {
-  return project.files.where((file) => pathMatches(file.relativePath, featurePathPattern)).toList()
+  return project.files.where((file) => PathMatcher.pathMatches(file.relativePath, featurePathPattern)).toList()
     ..sort((a, b) => a.relativePath.compareTo(b.relativePath));
 }
 

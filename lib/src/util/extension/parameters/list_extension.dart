@@ -12,6 +12,7 @@ extension FormalParameterListExtension on List<FormalParameter> {
     if (index < 0) {
       return null;
     }
+
     return where((parameter) => parameter.isPositional).elementAtOrNull(index);
   }
 
@@ -20,18 +21,52 @@ extension FormalParameterListExtension on List<FormalParameter> {
     if (parameter.isNamed) {
       return namedParameter(parameter.name?.lexeme);
     }
-    final position = original.where((parameter) => parameter.isPositional).toList().indexOf(parameter);
-    return positionalParameter(position);
+
+    var position = 0;
+
+    for (final candidate in original) {
+      if (!candidate.isPositional) {
+        continue;
+      }
+
+      if (candidate == parameter) {
+        return positionalParameter(position);
+      }
+
+      position++;
+    }
+
+    return null;
   }
 
-  /// Pairs arguments with their formal parameters in evaluation order.
-  Iterable<(FormalParameter, Expression)> matchedArguments(ArgumentList arguments) sync* {
-    var position = 0;
+  /// Pairs arguments with indices into the declaration and its typed inputs.
+  /// Defer closures until the other arguments have supplied their contextual types.
+  Iterable<(int, Expression)> argumentsForInference(ArgumentList arguments) sync* {
+    List<(int, Expression)>? closures;
+    final positional = indexed.where((entry) => entry.$2.isPositional).iterator;
+
     for (final argument in arguments.arguments) {
-      final parameter = argument is NamedArgument ? namedParameter(argument.name.lexeme) : positionalParameter(position++);
-      if (parameter != null) {
-        yield (parameter, argument.argumentExpression);
+      final int index;
+
+      if (argument is NamedArgument) {
+        index = indexWhere((parameter) => parameter.isNamed && parameter.name?.lexeme == argument.name.lexeme);
+      } else if (positional.moveNext()) {
+        index = positional.current.$1;
+      } else {
+        continue;
       }
+
+      if (index >= 0) {
+        final input = argument.argumentExpression.unParenthesized;
+        if (input is FunctionExpression && arguments.arguments.length > 1) {
+          (closures ??= []).add((index, input));
+        } else {
+          yield (index, input);
+        }
+      }
+    }
+    if (closures != null) {
+      yield* closures;
     }
   }
 }

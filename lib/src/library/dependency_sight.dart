@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
@@ -131,7 +129,7 @@ final class HeimdallDependencySight {
     Iterable<String> sharedSlices = const [],
   }) {
     final featurePatterns = featurePattern == null ? const ['lib/features/(*)', 'lib/src/features/(*)'] : [featurePattern];
-    final sharedSliceSet = sharedSlices.map(normalizePath).toSet();
+    final sharedSliceSet = sharedSlices.map(PathMatcher.normalizePath).toSet();
     return HeimdallRule(
       descriptionPrefix: 'features',
       selector: (project) => project.files,
@@ -145,13 +143,13 @@ final class HeimdallDependencySight {
             featurePattern == null ? p.relative(file.absolutePath, from: project.packageOf(file).rootPath) : file.relativePath;
         final ownFeature = _captureFeature(featurePath(item), featurePatterns);
         if (ownFeature != null) {
-          for (final dependency in item.resolvedDependencies(project)) {
-            for (final targetFile in project.dependencyOf(dependency).targetFiles) {
+          for (final dependency in item.dependencies) {
+            for (final targetFile in project.resolveDirective(dependency).targetFiles) {
               final targetFeature = _captureFeature(
                 featurePath(targetFile),
                 featurePatterns,
               );
-              if (targetFeature == null || targetFeature == ownFeature || sharedSliceSet.contains(normalizePath(targetFeature))) {
+              if (targetFeature == null || targetFeature == ownFeature || sharedSliceSet.contains(PathMatcher.normalizePath(targetFeature))) {
                 continue;
               }
               findings.add(
@@ -180,9 +178,8 @@ final class HeimdallDependencySight {
   /// constraints and dependency sources do not affect the result. Transitive
   /// dependencies in `pubspec.lock` and nested package manifests are not checked.
   ///
-  /// The manifest is read when the rule runs, rather than from the imported
-  /// snapshot. A missing file or a YAML document that is not a map produces no
-  /// finding. Invalid YAML can throw while the rule is checked.
+  /// Uses the primary manifest captured during import. Missing or non-map
+  /// manifests produce no finding. Reimport to observe changes.
   ///
   /// ```dart
   /// Heimdall.dependencies()
@@ -197,9 +194,9 @@ final class HeimdallDependencySight {
       predicate: const HeimdallPredicate('imported project', _allProjects),
       condition: HeimdallCondition('not depend on $packageName', (item, _) {
         final findings = <HeimdallValidationInfo>[];
-        final pubspec = File('${item.packageRootPath}/pubspec.yaml');
-        if (pubspec.existsSync()) {
-          final yaml = loadYamlNode(pubspec.readAsStringSync());
+        final content = item.packages.first.pubspecContent;
+        if (content != null) {
+          final yaml = loadYamlNode(content);
           if (yaml is YamlMap) {
             const sections = [
               'dependencies',
@@ -218,7 +215,7 @@ final class HeimdallDependencySight {
               final span = dependencyNode.span;
               findings.add(
                 HeimdallValidationInfo(
-                  filePath: pubspec.path,
+                  filePath: '${item.packageRootPath}/pubspec.yaml',
                   line: span.start.line + 1,
                   column: span.start.column + 1,
                   message: 'pubspec $section depends on forbidden $packageName',
@@ -244,7 +241,7 @@ bool _allProjects(HeimdallProject _, HeimdallProject project) => true;
 
 String? _captureFeature(String path, Iterable<String> featurePatterns) {
   for (final pattern in featurePatterns) {
-    final feature = captureSlicePathSegment(path, pattern);
+    final feature = PathMatcher.captureSlicePathSegment(path, pattern);
     if (feature != null) {
       return feature;
     }

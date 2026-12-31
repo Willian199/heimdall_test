@@ -1,5 +1,4 @@
 import 'package:heimdall_test/heimdall_test.dart';
-import 'package:heimdall_test/src/util/extension/heimdall_source_file_extension.dart';
 
 /// Predicate-side DSL for export URI regex rules.
 extension FileExportUriMatchingPredicateRules on FilePredicateBuilder {
@@ -10,14 +9,7 @@ extension FileExportUriMatchingPredicateRules on FilePredicateBuilder {
 
   /// Selects files that do not export a URI matching [pattern].
   FilePredicateBuilder notExportUriMatching(RegExp pattern) {
-    return satisfy(
-      HeimdallPredicate(
-        'not export URI matching ${pattern.displayPattern}',
-        (item, _) => !item.exportDirectives.any(
-          (directive) => directive.targetUris.any(pattern.hasMatch),
-        ),
-      ),
-    );
+    return satisfy(_fileDoesNotExportUriMatching(pattern));
   }
 
   /// Selects files that export every URI pattern in [patterns].
@@ -68,16 +60,15 @@ extension FileExportUriMatchingShouldRules on FileShouldBuilder {
         item,
         _,
       ) {
-        final findings = item.exportDirectives
-            .where((directive) => directive.targetUris.any(pattern.hasMatch))
-            .map(
-              (directive) => item.nodeFinding(
+        final findings = [
+          for (final directive in item.exportDirectives)
+            if (directive.matchingUris(pattern.hasMatch).firstOrNull case final literal?)
+              item.nodeFinding(
                 directive,
                 'exports forbidden URI matching ${pattern.displayPattern}',
-                offset: directive.matchingUris(pattern.hasMatch).first.offset,
+                offset: literal.offset,
               ),
-            )
-            .toList();
+        ];
 
         return HeimdallFindings(
           subject: item,
@@ -128,14 +119,19 @@ extension FileExportUriMatchingShouldRules on FileShouldBuilder {
   }
 }
 
+HeimdallPredicate<HeimdallSourceFile> _fileDoesNotExportUriMatching(RegExp pattern) {
+  return HeimdallPredicate(
+    'not export URI matching ${pattern.displayPattern}',
+    (item, _) => !item.exportDirectives.any((directive) => directive.matchingUris(pattern.hasMatch).isNotEmpty),
+  );
+}
+
 HeimdallPredicate<HeimdallSourceFile> _fileExportsUriMatching(
   RegExp pattern,
 ) {
   return HeimdallPredicate(
     'export URI matching ${pattern.displayPattern}',
-    (item, _) => item.exportDirectives.any(
-      (directive) => directive.targetUris.any(pattern.hasMatch),
-    ),
+    (item, _) => item.exportDirectives.any((directive) => directive.matchingUris(pattern.hasMatch).isNotEmpty),
   );
 }
 
@@ -146,10 +142,9 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldExportUriMatching(
     item,
     _,
   ) {
-    final matchingDirectives = item.exportDirectives.where((directive) => directive.targetUris.any(pattern.hasMatch)).toList();
+    final matchingDirective = item.exportDirectives.where((directive) => directive.matchingUris(pattern.hasMatch).isNotEmpty).firstOrNull;
     final findings = <HeimdallValidationInfo>[];
-    if (matchingDirectives.isNotEmpty) {
-      final matchingDirective = matchingDirectives.first;
+    if (matchingDirective != null) {
       findings.add(
         item.nodeFinding(
           matchingDirective,
@@ -167,7 +162,7 @@ HeimdallCondition<HeimdallSourceFile> _fileShouldExportUriMatching(
     }
     return HeimdallFindings(
       subject: item,
-      passed: matchingDirectives.isNotEmpty,
+      passed: matchingDirective != null,
       findings: findings,
     );
   });

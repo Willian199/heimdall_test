@@ -74,7 +74,8 @@ void main() {
       final second = const HeimdallFileImporter(useCache: false).importPath(root);
       expect(project.parseErrors, isEmpty);
       expect(file.expressions, same(file.expressions));
-      expect(file.flowPromotions, same(file.flowPromotions));
+      expect(file.promotionWrites, same(file.promotionWrites));
+      expect(file.flowPromotions, isNot(same(file.flowPromotions)));
       expect(file.flowPromotions, isNot(same(second.fileByRelativePath('promotions.dart')!.flowPromotions)));
       final node = project.methods.singleWhere((node) => node.ownerName == 'DefaultCopy');
       final member = project.memberOf(node);

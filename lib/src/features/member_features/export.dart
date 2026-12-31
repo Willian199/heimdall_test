@@ -52,6 +52,7 @@ export 'features/member_have_optional_named_parameter_rules.dart';
 export 'features/member_have_positional_parameter_rules.dart';
 export 'features/member_have_required_named_parameter_rules.dart';
 export 'features/member_have_required_parameter_rules.dart';
+export 'features/member_have_return_type_assignable_to_rules.dart';
 export 'features/member_have_return_type_name_ending_with_rules.dart';
 export 'features/member_have_return_type_name_matching_rules.dart';
 export 'features/member_have_return_type_name_starting_with_rules.dart';

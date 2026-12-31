@@ -4,9 +4,7 @@ import 'package:heimdall_test/heimdall_test.dart';
 HeimdallPredicate<HeimdallDeclaration> classHasConstructorName(String description, bool Function(String name) test) {
   return HeimdallPredicate(
     'have constructor name that $description',
-    (item, project) => item.constructors.any(
-      (constructor) => test((constructor as ClassMember).name),
-    ),
+    (item, _) => _matchingConstructors(item, test).isNotEmpty,
   );
 }
 
@@ -25,11 +23,10 @@ HeimdallCondition<HeimdallDeclaration> classShouldHaveConstructorName(String nam
     final matchingConstructor = _matchingConstructors(item, test).firstOrNull;
     final findings = matchingConstructor != null
         ? [
-            HeimdallValidationInfo(
-              filePath: item.sourcePath,
-              line: matchingConstructor.nameLocation.line,
-              column: matchingConstructor.nameLocation.column,
-              message: '${item.name} declares matching constructor ${(matchingConstructor as ClassMember).name}',
+            item.unit.nodeFinding(
+              matchingConstructor.node,
+              '${item.name} declares matching constructor ${matchingConstructor.name}',
+              offset: matchingConstructor.nameOffset ?? matchingConstructor.node.offset,
             ),
           ]
         : [
@@ -52,16 +49,14 @@ HeimdallCondition<HeimdallDeclaration> classShouldNotHaveConstructorName(String 
   final description = 'not have constructor name that $nameDescription';
 
   return HeimdallCondition(description, (item, project) {
-    final findings = _matchingConstructors(item, test).map((constructor) {
-      final location = constructor.nameLocation;
-
-      return HeimdallValidationInfo(
-        filePath: item.sourcePath,
-        line: location.line,
-        column: location.column,
-        message: '${item.name} declares prohibited constructor ${(constructor as ClassMember).name}',
-      );
-    }).toList();
+    final findings = [
+      for (final constructor in _matchingConstructors(item, test))
+        item.unit.nodeFinding(
+          constructor.node,
+          '${item.name} declares prohibited constructor ${constructor.name}',
+          offset: constructor.nameOffset ?? constructor.node.offset,
+        ),
+    ];
 
     return HeimdallFindings(
       subject: item,
@@ -71,11 +66,9 @@ HeimdallCondition<HeimdallDeclaration> classShouldNotHaveConstructorName(String 
   });
 }
 
-Iterable<ConstructorDeclaration> _matchingConstructors(
+Iterable<WrittenConstructor> _matchingConstructors(
   HeimdallDeclaration item,
   bool Function(String name) test,
 ) {
-  return item.constructors.where(
-    (constructor) => test((constructor as ClassMember).name),
-  );
+  return item.writtenConstructors.where((constructor) => test(constructor.name));
 }

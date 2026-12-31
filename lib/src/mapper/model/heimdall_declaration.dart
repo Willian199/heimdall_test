@@ -1,230 +1,218 @@
 import 'package:analyzer/source/line_info.dart';
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/mapper/processor/export.dart';
+import 'package:meta/meta.dart';
 
-/// One imported declaration and the source file that owns its analyzer node.
+/// One top-level declaration and its canonical internal members.
 ///
-/// The project creates and reuses these objects. Declarations from the same
-/// file share its source text, line information and indexes without copying.
+/// [node] can be a class-like type, typedef, function, accessor or variable
+/// statement. [unit] identifies its physical source. A variable statement with
+/// several names still has one declaration model; internal field variables are
+/// represented separately by [HeimdallMember].
+///
+/// Source-owned metadata and collections are immutable and computed lazily.
+/// Stateless syntax queries remain available for external AST nodes through
+/// utility extensions. Destinations, inferred types and rule-specific dependency
+/// results are not retained here.
 final class HeimdallDeclaration {
-  /// Associates the original analyzer [node] with its imported [file].
-  /// [node] must be a top-level declaration from [file]. The project creates
-  /// canonical instances, so callers normally obtain these through selections.
-  const HeimdallDeclaration(this.node, this.file);
+  /// Creates a declaration whose canonical children are collected on first use.
+  ///
+  /// [node] must have [unit]'s AST as its root, otherwise [ArgumentError] is thrown.
+  /// The source model's lazy collector calls this once per top-level node, so
+  /// queries can recover the same model without storing a node-to-model index.
+  @internal
+  HeimdallDeclaration.imported(this.node, this.unit) {
+    if (!identical(node.root, unit.unit)) {
+      throw ArgumentError('The declaration must belong to its source unit.');
+    }
+  }
 
-  /// Original analyzer node, used for visitors and specific declaration types.
+  /// Original top-level analyzer declaration.
   final CompilationUnitMember node;
 
-  /// Source file shared with every other declaration in the same file.
-  final HeimdallSourceFile file;
+  /// Parsed unit that owns the declaration and its source locations.
+  final HeimdallSourceFile unit;
 
-  /// Human-readable declaration name.
-  String get name => node.name;
+  /// Written declaration name, including names in a top-level variable statement.
+  late final String name = node.syntaxName;
 
-  /// Absolute path of the source file.
-  String get sourcePath => file.absolutePath;
+  /// Source location calculated once from the declaration's code offset.
+  late final CharacterLocation location = unit.lineInfo.getLocation(node.codeOffset);
 
-  /// Source path relative to the imported root.
-  String get relativePath => file.relativePath;
+  /// One-based declaration line, derived from the same source location.
+  late final int line = location.lineNumber;
 
-  /// One-based line where the declaration starts.
-  int get line => location.lineNumber;
+  /// Whether the written name is private or this is an unnamed extension.
+  late final bool isPrivate = node.isPrivate;
 
-  /// Source location where the declaration starts.
-  CharacterLocation get location => file.lineInfo.getLocation(node.codeOffset);
+  /// Whether the declaration is public according to its written syntax.
+  late final bool isPublic = !isPrivate;
 
-  /// Source location for [sourceOffset] inside this declaration's file.
-  /// [sourceOffset] is zero-based within the complete file; returned line and
-  /// column numbers are one-based.
-  ({int line, int column}) sourceLocationAt(int sourceOffset) {
-    final location = file.lineInfo.getLocation(sourceOffset);
-    return (line: location.lineNumber, column: location.columnNumber);
-  }
+  /// Whether this declaration is an enum.
+  late final bool isEnum = node.isEnum;
 
-  /// Annotation type names declared on this node.
-  List<String> get annotations => node.annotations;
+  /// Whether this declaration is a mixin.
+  late final bool isMixin = node.isMixin;
 
-  /// Annotation nodes declared on this node.
-  List<Annotation> get annotationNodes => node.annotationNodes;
+  /// Whether this declaration is an extension.
+  late final bool isExtension = node.isExtension;
 
-  /// Members declared in this declaration's body.
-  List<ClassMember> get members => node.members;
+  /// Whether this declaration is an extension type.
+  late final bool isExtensionType = node.isExtensionType;
 
-  /// Constructor declarations owned by this declaration.
-  List<ConstructorDeclaration> get constructors => node.constructors;
+  /// Whether class rules treat this declaration as a type.
+  late final bool isTypeDeclaration = node.isTypeDeclaration;
 
-  /// Number of constructors, including an extension type's primary constructor.
-  int get constructorCount => node.constructorCount;
+  /// Whether the declaration has a written `abstract` modifier.
+  late final bool isAbstract = node.isAbstract;
 
-  /// Total parameter count across declared constructors.
-  int get constructorParameterCount => node.constructorParameterCount;
+  /// Whether the declaration has a written `sealed` modifier.
+  late final bool isSealed = node.isSealed;
 
-  /// Method declarations owned by this declaration.
-  List<MethodDeclaration> get methods => node.methods;
+  /// Whether the declaration has a written `base` modifier.
+  late final bool isBase = node.isBase;
 
-  /// Field declarations owned by this declaration.
-  List<FieldDeclaration> get fields => node.fields;
+  /// Whether the declaration has a written `interface` modifier.
+  late final bool isInterface = node.isInterface;
 
-  /// Individual field variables owned by this declaration.
-  List<VariableDeclaration> get fieldVariables => node.fieldVariables;
+  /// Whether the declaration has a written `final` modifier.
+  late final bool isFinal = node.isFinal;
 
-  /// Whether the declaration is private or an unnamed extension.
-  bool get isPrivate => node.isPrivate;
+  /// Original annotation nodes in one immutable source-owned collection.
+  late final List<Annotation> annotationNodes = List.unmodifiable(node.metadata);
 
-  /// Whether the declaration is public.
-  bool get isPublic => node.isPublic;
+  /// Written annotation names derived from the same annotation collection.
+  late final List<String> annotations = List.unmodifiable(annotationNodes.map((annotation) => annotation.name.name));
 
-  /// Whether the node declares an enum.
-  bool get isEnum => node.isEnum;
-
-  /// Whether the node declares a mixin.
-  bool get isMixin => node.isMixin;
-
-  /// Whether the node declares an extension.
-  bool get isExtension => node.isExtension;
-
-  /// Whether the node declares an extension type.
-  bool get isExtensionType => node.isExtensionType;
-
-  /// Whether class rules treat the declaration as a type.
-  bool get isTypeDeclaration => node.isTypeDeclaration;
-
-  /// Whether the declaration has the abstract modifier.
-  bool get isAbstract => node.isAbstract;
-
-  /// Whether the declaration has the sealed modifier.
-  bool get isSealed => node.isSealed;
-
-  /// Whether the declaration has the base modifier.
-  bool get isBase => node.isBase;
-
-  /// Whether the declaration has the interface modifier.
-  bool get isInterface => node.isInterface;
-
-  /// Whether the declaration has the final modifier.
-  bool get isFinal => node.isFinal;
-}
-
-/// Adds Heimdall convenience metadata to [CompilationUnitMember].
-///
-/// The declaration remains the real analyzer node. This extension only exposes
-/// common syntax helpers such as name, line, annotations, members, and Dart
-/// modifiers. Imported source paths are exposed by [HeimdallDeclaration].
-///
-/// Example:
-/// ```dart
-/// final services = project.declarations.where(
-///   (declaration) => declaration.name.endsWith('Service'),
-/// );
-/// ```
-extension HeimdallDeclarationSyntax on CompilationUnitMember {
-  /// Human-readable declaration name.
+  /// Generic parameters written on this declaration, in source order.
   ///
-  /// For classes, mixins, enums, aliases, and functions this returns the
-  /// declared name. For declarations not handled explicitly, it returns a short
-  /// source-based representation.
-  String get name => syntaxName;
+  /// Keeps the original AST nodes in one immutable collection. Enclosing scopes
+  /// and inferred bindings are excluded.
+  late final List<TypeParameter> declaredTypeParameters = node.declaredTypeParameters;
 
-  /// One-based line where the declaration starts.
-  int get line => location.lineNumber;
-
-  /// Analyzer source location where the declaration starts.
-  CharacterLocation get location => (root as CompilationUnit).lineInfo.getLocation(codeOffset);
-
-  /// Source location for [sourceOffset] inside the declaration file.
-  ({int line, int column}) sourceLocationAt(int sourceOffset) {
-    final location = (root as CompilationUnit).lineInfo.getLocation(sourceOffset);
-    return (line: location.lineNumber, column: location.columnNumber);
-  }
-
-  /// Annotation type names declared on this node.
-  List<String> get annotations => List.unmodifiable(metadata.map((annotation) => annotation.name.name));
-
-  /// Annotation nodes declared on this node.
-  List<Annotation> get annotationNodes => List.unmodifiable(metadata);
-
-  /// Members declared in the declaration body, when it has one.
+  /// Written superclass, mixin, interface and `on` constraint types.
   ///
-  /// Returns an empty list for nodes without members, such as top-level
-  /// functions.
-  List<ClassMember> get members => List.unmodifiable(syntaxMembers);
+  /// Keeps the original AST nodes in declaration order. Implicit inheritance
+  /// and inferred arguments are not synthesized.
+  late final List<NamedType> declaredParentTypes = node.declaredParentTypes;
 
-  /// Constructor declarations owned by this declaration.
-  List<ConstructorDeclaration> get constructors => List.unmodifiable(syntaxMembers.whereType<ConstructorDeclaration>());
-
-  /// Number of declared constructors, including an extension type's primary constructor.
-  int get constructorCount => constructors.length + (this is ExtensionTypeDeclaration ? 1 : 0);
-
-  /// Total number of parameters across declared constructors.
-  int get constructorParameterCount =>
-      constructors.fold<int>(0, (count, constructor) => count + constructor.parameters.parameters.length) +
-      (this is ExtensionTypeDeclaration ? (this as ExtensionTypeDeclaration).extensionTypePrimaryConstructor.formalParameters.parameters.length : 0);
-
-  /// Method declarations owned by this declaration.
-  List<MethodDeclaration> get methods => List.unmodifiable(syntaxMembers.whereType<MethodDeclaration>());
-
-  /// Field declarations owned by this declaration.
-  List<FieldDeclaration> get fields => List.unmodifiable(syntaxMembers.whereType<FieldDeclaration>());
-
-  /// Individual field variables owned by this declaration.
-  List<VariableDeclaration> get fieldVariables => List.unmodifiable(fields.expand((field) => field.fields.variables));
-
-  /// `true` when the name starts with `_` or an extension has no name.
-  bool get isPrivate => name.startsWith('_') || this is ExtensionDeclaration && (this as ExtensionDeclaration).name == null;
-
-  /// `true` when the name does not start with `_`.
-  bool get isPublic => !isPrivate;
-
-  /// `true` for [EnumDeclaration].
-  bool get isEnum => this is EnumDeclaration;
-
-  /// `true` for [MixinDeclaration].
-  bool get isMixin => this is MixinDeclaration;
-
-  /// `true` for [ExtensionDeclaration].
-  bool get isExtension => this is ExtensionDeclaration;
-
-  /// `true` for [ExtensionTypeDeclaration].
-  bool get isExtensionType => this is ExtensionTypeDeclaration;
-
-  /// `true` for declarations that `Heimdall.classes()` treats as types.
+  /// Written parents in member lookup order, derived from [declaredParentTypes].
   ///
-  /// In Dart, this includes classes, mixins, enums, extensions, and extension
-  /// types, including named mixin applications (class aliases).
-  bool get isTypeDeclaration =>
-      this is ClassDeclaration ||
-      this is ClassTypeAlias ||
-      this is MixinDeclaration ||
-      this is EnumDeclaration ||
-      this is ExtensionDeclaration ||
-      this is ExtensionTypeDeclaration;
+  /// Last-applied mixins precede the superclass, interfaces and `on` constraints.
+  /// Retains the original AST nodes without resolving or substituting types.
+  late final List<NamedType> memberLookupParentTypes = List.unmodifiable([
+    ...declaredParentTypes.reversed.where((type) => type.parent is WithClause),
+    ...declaredParentTypes.where((type) => type.parent is ExtendsClause || type.parent is ClassTypeAlias),
+    ...declaredParentTypes.where((type) => type.parent is ImplementsClause || type.parent is MixinOnClause),
+  ]);
 
-  /// `true` for classes with the `abstract` modifier.
-  bool get isAbstract => switch (this) {
-    ClassDeclaration(:final abstractKeyword) || ClassTypeAlias(:final abstractKeyword) => abstractKeyword != null,
-    _ => false,
+  /// Written body members, retaining one AST node per field statement.
+  ///
+  /// This syntax-only collection does not create canonical [HeimdallMember]s.
+  /// Declarations without a member body expose an empty immutable list.
+  late final List<ClassMember> syntaxMembers = List.unmodifiable(node.syntaxMembers);
+
+  /// Explicit constructors in their original body order.
+  late final List<ConstructorDeclaration> constructors = List.unmodifiable(syntaxMembers.whereType<ConstructorDeclaration>());
+
+  /// The primary constructor is outside the body of an extension type.
+  @internal
+  late final PrimaryConstructorDeclaration? primaryConstructor = switch (node) {
+    ExtensionTypeDeclaration(:final extensionTypePrimaryConstructor) => extensionTypePrimaryConstructor,
+    _ => null,
   };
 
-  /// `true` for classes with the `sealed` modifier.
-  bool get isSealed => switch (this) {
-    ClassDeclaration(:final sealedKeyword) || ClassTypeAlias(:final sealedKeyword) => sealedKeyword != null,
-    _ => false,
-  };
+  /// All written constructors in source order, without implicit defaults.
+  @internal
+  late final List<WrittenConstructor> writtenConstructors = const DeclarationProcessor().collectConstructors(this);
 
-  /// `true` for classes or mixins with the `base` modifier.
-  bool get isBase => switch (this) {
-    ClassDeclaration(:final baseKeyword) || ClassTypeAlias(:final baseKeyword) || MixinDeclaration(:final baseKeyword) => baseKeyword != null,
-    _ => false,
-  };
+  /// Names shared by invocation and return queries. Implicit constructors
+  /// remain a decision of the individual query.
+  @internal
+  late final Set<String> writtenConstructorNames = writtenConstructors.isEmpty
+      ? const {}
+      : Set.unmodifiable(writtenConstructors.map((constructor) => constructor.name));
 
-  /// `true` for classes with the `interface` modifier.
-  bool get isInterface => switch (this) {
-    ClassDeclaration(:final interfaceKeyword) || ClassTypeAlias(:final interfaceKeyword) => interfaceKeyword != null,
-    _ => false,
-  };
+  /// Constructor count, including an extension type's primary constructor.
+  late final int constructorCount = node.countConstructors(constructors);
 
-  /// `true` for classes with the `final` modifier.
-  bool get isFinal => switch (this) {
-    ClassDeclaration(:final finalKeyword) || ClassTypeAlias(:final finalKeyword) => finalKeyword != null,
-    _ => false,
-  };
+  /// Parameter count across explicit and extension-type primary constructors.
+  late final int constructorParameterCount = node.countConstructorParameters(constructors);
+
+  /// Written methods and accessors in their original body order.
+  late final List<MethodDeclaration> methods = List.unmodifiable(syntaxMembers.whereType<MethodDeclaration>());
+
+  /// Written field statements, including statements with multiple variables.
+  late final List<FieldDeclaration> fields = List.unmodifiable(syntaxMembers.whereType<FieldDeclaration>());
+
+  /// Individual field variables derived from the same field collection.
+  late final List<VariableDeclaration> fieldVariables = List.unmodifiable(fields.expand((field) => field.fields.variables));
+
+  /// Written fields and explicit accessors, including static properties.
+  late final Set<String> declaredPropertyNames = Set.unmodifiable({
+    for (final variable in fieldVariables) variable.name.lexeme,
+    for (final method in methods)
+      if (method.isGetter || method.isSetter) method.name.lexeme,
+  });
+
+  /// Local value names that can shadow a type or an import prefix.
+  late final Set<String> declaredValueNames = Set.unmodifiable({
+    for (final variable in fieldVariables) variable.name.lexeme,
+    for (final method in methods) method.name.lexeme,
+  });
+
+  /// Names of declared instance methods, accessors and individual field variables.
+  ///
+  /// Excludes constructors, static members and inherited or implicit members.
+  late final Set<String> instanceMemberNames = Set.unmodifiable({
+    for (final method in methods)
+      if (!method.isStatic) method.name.lexeme,
+    for (final field in fields)
+      if (!field.isStatic)
+        for (final variable in field.fields.variables) variable.name.lexeme,
+  });
+
+  /// Canonical internal members, including each individual field variable.
+  ///
+  /// Follows the body's member order, splitting multi-variable field statements
+  /// into one wrapper per variable. Methods and constructors keep one wrapper per
+  /// node. Declarations without a member body, such as functions, yield an empty
+  /// list. No inherited or implicit members are synthesized.
+  late final List<HeimdallMember> members = const SourceMemberCollector().collectMembers(this);
+
+  /// All executable parameter occurrences, excluding nested type signatures.
+  ///
+  /// Includes executable parameters inside nested methods, local functions and
+  /// closures belonging to this declaration. Parameters that only describe a
+  /// function type, such as `void Function(int x)`, are excluded from the result.
+  late final List<FormalParameter> executableParameters = const ExecutableParameterCollector().collect(node);
+
+  /// Written references and their lexical shadowing, shared by rule queries.
+  ///
+  /// Records supported type, annotation and expression-name occurrences with
+  /// their written prefix. Shadowing reflects declaration-local syntax only;
+  /// library-level names, import combinators and destination identity are handled
+  /// later by dependency queries, not embedded in these occurrences.
+  late final List<DeclarationReferenceOccurrence> declarationReferences = const DeclarationReferenceCollector().collect(node);
+
+  /// Written value accesses shared by all dependency queries.
+  ///
+  /// Includes supported identifier/call occurrences with read/write context.
+  /// A prefix can be a package-import alias or a local receiver at this stage;
+  /// name binding and whether it denotes a top-level symbol remain query work.
+  late final List<ValueReferenceOccurrence> valueReferences = ValueReferenceCollector.collectOccurrences(expressions);
+
+  /// Written receiver accesses, without extension applicability results.
+  ///
+  /// Captures supported method/property, operator and index accesses that might
+  /// use an extension. The receiver expression is preserved, but its type and
+  /// the extension chosen for it depend on the later evaluation context.
+  late final List<ExtensionAccessOccurrence> extensionAccesses = ExtensionAccessCollector.collectAccesses(expressions);
+
+  /// Source expressions collected once, including closures and annotations.
+  ///
+  /// Traverses the whole declaration in AST visitor order and keeps the original
+  /// expression nodes. A class declaration therefore includes expressions in
+  /// its members; this is broader than one [HeimdallMember]'s executable roots.
+  late final List<Expression> expressions = const DeclarationProcessor().collectExpressions(node);
 }

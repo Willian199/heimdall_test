@@ -1,5 +1,4 @@
-import 'package:heimdall_test/src/mapper/model/heimdall_project.dart';
-import 'package:heimdall_test/src/mapper/model/heimdall_source_file.dart';
+import 'package:heimdall_test/src/core.dart';
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
@@ -12,15 +11,12 @@ import 'package:path/path.dart' as p;
 /// or interprets relative findings against the process working directory.
 @internal
 final class FindingPaths {
-  /// Uses imported relative paths and source indexes local to this execution.
-  ///
-  /// Each call creates an independent resolver. No projects or lookup results
-  /// are cached here; import caching belongs to HeimdallImportCache.
+  /// Reuses the snapshot's imported paths and local source index.
   FindingPaths(HeimdallProject project)
     : packageRoot = project.packageRootPath,
       scanRoot = project.rootPath,
-      _sourceFiles = project.files,
-      _usesImportedPaths = true;
+      _project = project,
+      _explicitFiles = const [];
 
   /// Uses explicit roots when only lexical path resolution is needed.
   FindingPaths.forRoots({
@@ -28,13 +24,13 @@ final class FindingPaths {
     String? scanRoot,
     Iterable<HeimdallSourceFile> files = const [],
   }) : scanRoot = scanRoot ?? packageRoot,
-       _sourceFiles = files,
-       _usesImportedPaths = false;
+       _project = null,
+       _explicitFiles = files;
 
   final String packageRoot;
   final String scanRoot;
-  final Iterable<HeimdallSourceFile> _sourceFiles;
-  final bool _usesImportedPaths;
+  final Iterable<HeimdallSourceFile> _explicitFiles;
+  final HeimdallProject? _project;
 
   static final _drive = RegExp('^[A-Za-z]:');
 
@@ -73,15 +69,16 @@ final class FindingPaths {
   /// Returns a normalized path relative to the imported scan root.
   ///
   /// Relative inputs use the scan root. Absolute file inputs must belong to it.
-  String relative(String path) {
-    if (_usesImportedPaths) {
-      final source = _absoluteSources[path];
-      if (source != null) {
-        return source.relativePath;
-      }
-    }
+  String relative(String path) => _nativeSource(path)?.relativePath ?? _relative(path, _context, _root);
 
-    return _relative(path, _context, _root);
+  // Only exact imported paths can bypass lexical validation. The project
+  // index also accepts aliases, and resolves relative keys against the cwd.
+  HeimdallSourceFile? _nativeSource(String path) {
+    if (!path.startsWith(scanRoot)) {
+      return null;
+    }
+    final source = _project?.unitAtPath(path);
+    return source?.absolutePath == path ? source : null;
   }
 
   String _relative(String path, p.Context context, String root) {
@@ -103,11 +100,9 @@ final class FindingPaths {
   /// Case-only aliases are resolved only when unambiguous. Distinct source paths
   /// are never collapsed merely because their lowercase forms match.
   ({String path, HeimdallSourceFile? file}) resolve(String path, {required bool findSource}) {
-    if (_usesImportedPaths) {
-      final native = _absoluteSources[path];
-      if (native != null) {
-        return (path: native.relativePath, file: findSource ? native : null);
-      }
+    final native = _nativeSource(path);
+    if (native != null) {
+      return (path: native.relativePath, file: findSource ? native : null);
     }
 
     final context = _context;
@@ -118,56 +113,40 @@ final class FindingPaths {
       return (path: '.', file: null);
     }
 
-    final lookupSource = findSource || context.style == p.Style.windows;
-    if (lookupSource) {
-      final exact = _absoluteSources[absolute];
-      if (exact != null) {
-        return (path: _sourcePath(exact), file: findSource ? exact : null);
+    final result = _relativeAbsolute(absolute, context, _root);
+    if (!findSource && context.style != p.Style.windows) {
+      return (path: result, file: null);
+    }
+    final project = _project;
+    if (project != null) {
+      final source = project.unitAtPath(absolute);
+      if (source == null || source.absolutePath == absolute || !project.referenceSources.hasLocalPathCollisions) {
+        return (path: source?.relativePath ?? result, file: findSource ? source : null);
       }
     }
 
-    final result = _relativeAbsolute(absolute, context, _root);
-    final source = lookupSource ? _findSource(result) : null;
+    // Explicit roots have no index. When imported paths collide, distinguish
+    // exact spellings from ambiguous Windows case aliases.
+    final source = _findSource(result);
     return (path: source?.path ?? result, file: findSource ? source?.file : null);
   }
 
-  // Native findings already carry the snapshot's exact absolute source path.
-  // Index those strings without normalizing every source merely to resolve one.
-  late final Map<String, HeimdallSourceFile> _absoluteSources = {
-    for (final file in _sourceFiles) file.absolutePath: file,
-  };
-
-  String _sourcePath(HeimdallSourceFile file) => _usesImportedPaths ? file.relativePath : _relative(file.absolutePath, _context, _root);
-
-  // Build portable source and case-alias indexes only for non-native lookups.
-  late final Map<String, HeimdallSourceFile> _sources = {
-    for (final file in _sourceFiles) _sourcePath(file): file,
-  };
-
-  late final Map<String, String?> _windowsAliases = _indexAliases();
-
-  Map<String, String?> _indexAliases() {
-    final aliases = <String, String?>{};
-    for (final path in _sources.keys) {
-      final folded = path.toLowerCase();
-      if (aliases.containsKey(folded)) {
-        aliases[folded] = null;
-      } else {
-        aliases[folded] = path;
+  ({String path, HeimdallSourceFile file})? _findSource(String path) {
+    ({String path, HeimdallSourceFile file})? alias;
+    var ambiguous = false;
+    final windows = _context.style == p.Style.windows;
+    final folded = windows ? path.toLowerCase() : path;
+    for (final file in _project?.files ?? _explicitFiles) {
+      final source = _project == null ? _relative(file.absolutePath, _context, _root) : file.relativePath;
+      if (source == path) {
+        return (path: source, file: file);
+      }
+      if (windows && source.toLowerCase() == folded) {
+        ambiguous = ambiguous || alias != null;
+        alias = (path: source, file: file);
       }
     }
-
-    return aliases;
-  }
-
-  ({String path, HeimdallSourceFile file})? _findSource(String path) {
-    final exact = _sources[path];
-    if (exact != null) {
-      return (path: path, file: exact);
-    }
-
-    final alias = _context.style == p.Style.windows ? _windowsAliases[path.toLowerCase()] : null;
-    return alias == null ? null : (path: alias, file: _sources[alias]!);
+    return ambiguous ? null : alias;
   }
 
   String _absolute(String input, p.Context context, String root) {

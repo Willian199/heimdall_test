@@ -59,6 +59,12 @@ final class MemberPredicateBuilder {
   /// Selects not final fields.
   MemberPredicateBuilder areNotFinal() => satisfy(HeimdallPredicate('are not final', (item, _) => item.isField && !item.isFinal));
 
+  /// Selects fields with the `late` modifier, including `late final` fields.
+  MemberPredicateBuilder areLate() => satisfy(HeimdallPredicate('are late', (item, _) => item.isLate));
+
+  /// Selects fields without the `late` modifier; excludes executable members.
+  MemberPredicateBuilder areNotLate() => satisfy(HeimdallPredicate('are not late', (item, _) => item.isField && !item.isLate));
+
   /// Selects const fields.
   MemberPredicateBuilder areConst() => satisfy(HeimdallPredicate('are const', (item, _) => item.isField && item.isConst));
 

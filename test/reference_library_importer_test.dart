@@ -10,16 +10,17 @@ void main() {
   setUpAll(fixtures.main);
   tearDown(HeimdallFileImporter.clearCache);
 
-  test('default SDK member queries share the lazy consultation library', () {
+  test('default SDK member queries share project consultation handles', () {
     final project = const HeimdallFileImporter(useCache: false).importPath(_root);
     final references = project.referenceLibraries;
     final core = references.library('dart:core')!;
-    expect(references, same(project.referenceLibraries));
+    expect(references.project, same(project));
     expect(core, same(references.library('dart:core')));
+    expect(core, equals(references.library('dart:core')));
     expect(references.hasSdkInstanceMember('int', 'abs'), isTrue);
     expect(references.hasSdkInstanceMember('int', 'clamp'), isTrue);
     expect(references.hasSdkInstanceMember('int', 'notAnSdkMember'), isFalse);
-    expect(core.types['int']!.instanceMembers, contains('isEven'));
+    expect(core.typeNamed('int')!.instanceMemberNames, contains('isEven'));
     expect(references.library(_queue), isNull);
   });
 
@@ -46,7 +47,7 @@ void main() {
     final references = project.referenceLibraries;
     final library = references.library(_queue)!;
     expect(library.types, contains('HeapPriorityQueue'));
-    expect(library.types['HeapPriorityQueue']!.instanceMembers, contains('removeFirst'));
+    expect(library.typeNamed('HeapPriorityQueue')!.instanceMemberNames, contains('removeFirst'));
     expect(references.library('package:collection/collection.dart'), isNull);
     expect(references.library('package:meta/meta.dart'), isNull);
   });
@@ -64,20 +65,26 @@ void main() {
     expect(references.library('package:path/path.dart'), isNull);
   });
 
-  test('library contents and derived indexes are cached and read-only', () {
+  test('reference ASTs are shared and derived collections remain read-only', () {
     final project = const HeimdallFileImporter(useCache: false).importPath(_root);
     final library = project.referenceLibraries.library('dart:collection')!;
-    final type = library.types['ListBase']!;
+    final type = library.typeNamed('ListBase')!;
     expect(library.uri, 'dart:collection');
-    expect(library.units, same(library.units));
-    expect(library.types, same(library.types));
-    expect(type.instanceMembers, same(type.instanceMembers));
-    expect(type.parents, same(type.parents));
-    expect(type.declaration.namePart.toSource(), contains('<E>'));
+    final units = library.units;
+    final reread = library.units;
+    expect(reread, isNot(same(units)));
+    expect(reread.first, same(units.first));
+    expect(reread, orderedEquals(units));
+    expect(library.types, isNot(same(library.types)));
+    expect(type.instanceMemberNames, equals(type.instanceMemberNames));
+    expect(type.instanceMemberNames, isNot(same(type.instanceMemberNames)));
+    expect(type.memberLookupParentTypes, orderedEquals(type.memberLookupParentTypes));
+    expect(type.memberLookupParentTypes, isNot(same(type.memberLookupParentTypes)));
+    expect(type.namePart.toSource(), contains('<E>'));
     expect(library.units.clear, throwsUnsupportedError);
     expect(library.types.clear, throwsUnsupportedError);
-    expect(type.instanceMembers.clear, throwsUnsupportedError);
-    expect(type.parents.clear, throwsUnsupportedError);
+    expect(type.instanceMemberNames.clear, throwsUnsupportedError);
+    expect(type.memberLookupParentTypes.clear, throwsUnsupportedError);
   });
 
   test('import and library handles do not read an SDK until contents are queried', () {
@@ -92,7 +99,7 @@ void main() {
     expect(() => library.units, throwsArgumentError);
   });
 
-  test('unknown allowed package libraries have a stable empty snapshot', () {
+  test('unknown allowed package libraries return empty reads', () {
     const missing = 'package:heimdall_missing_package/missing.dart';
     final project = HeimdallFileImporter(
       referenceOptions: ReferenceImportOptions(packageLibraries: [missing]),
@@ -100,7 +107,7 @@ void main() {
     ).importPath(_root);
     final library = project.referenceLibraries.library(missing)!;
     expect(library.units, isEmpty);
-    expect(library.units, same(library.units));
+    expect(library.units, isEmpty);
     expect(library.types, isEmpty);
   });
 

@@ -60,13 +60,22 @@ void main() {
     type('Restricted').should().notImplement('Base', resolution: _text).check(local).assertNoFindings();
   });
 
-  test('the declaring package wins over a facade, alias and intermediate package', () {
+  test('package filters use the alias declaration in direct mode and its target in hierarchy mode', () {
     final prefixed = type('PrefixedBloc');
     prefixed.should().extend('ref.Bloc', fromPackage: 'bloc').check(enabled).assertNoFindings();
     prefixed.should().notExtend('ref.Bloc', fromPackage: 'type_reference').check(enabled).assertNoFindings();
     prefixed.should().notExtend('Bloc', resolution: _hierarchy, fromPackage: 'bloc').check(enabled).assertNoFindings();
-    type('ExternalAppliedAlias').should().applyMixin('BehaviorAlias', fromPackage: 'type_reference').check(enabled).assertNoFindings();
-    type('ExternalAppliedAlias').should().notApplyMixin('BehaviorAlias', fromPackage: 'type_resolution_app').check(enabled).assertNoFindings();
+    type('ExternalAppliedAlias')
+        .should()
+        .applyMixin('BehaviorAlias', fromPackage: 'type_resolution_app')
+        .and()
+        .notApplyMixin('BehaviorAlias', fromPackage: 'type_reference')
+        .and()
+        .applyMixin('BehaviorAlias', resolution: _hierarchy, fromPackage: 'type_reference')
+        .and()
+        .notApplyMixin('BehaviorAlias', resolution: _hierarchy, fromPackage: 'type_resolution_app')
+        .check(enabled)
+        .assertNoFindings();
     type('DerivedCubit').should().extend('MixedCubit', fromPackage: 'type_resolution_app').check(enabled).assertNoFindings();
     type(
       'DerivedCubit',

@@ -56,7 +56,7 @@ extension AstNodeCallsExtension on AstNode {
 
     final receiver = TypeUse(name: reference, source: owner.node);
     final resolved = query.resolve(receiver, (value) => value == targetType);
-    final type = resolved?.reference?.model;
+    final type = query.callOwner(resolved)?.reference?.model;
     if (type == null || !declaresMethod(type)) {
       return null;
     }

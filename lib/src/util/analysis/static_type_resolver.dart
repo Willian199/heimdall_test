@@ -27,9 +27,9 @@ final class StaticTypeResolver {
 
   /// Keeps the defining declaration for package and hierarchy checks.
   @internal
-  ResolvedTypeUse? resolvedAnnotation(Annotation annotation, CompilationUnitMember source) {
+  ResolvedTypeUse? resolvedAnnotation(Annotation annotation, CompilationUnitMember source, {required TypeResolution resolution}) {
     final type = StaticTypeEvaluation(project).annotation(annotation, source);
-    return type == null ? null : TypeRelations.resolveRelationshipType(type, project);
+    return type == null ? null : TypeRelations.resolveRelationshipType(type, project, resolution: resolution);
   }
 
   /// Formats a type name for the textual DSL without allocating an evaluation.

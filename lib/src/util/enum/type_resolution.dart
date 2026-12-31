@@ -4,11 +4,11 @@
 /// For either resolved mode, `fromPackage` limits the matched declaration's
 /// origin without granting access to any additional sources.
 enum TypeResolution {
-  /// Resolve the type and expand aliases. For class compatibility, include
-  /// the subject and its immediate parents.
+  /// Match only the resolved declaration itself. A relationship rule starts
+  /// at the declared superclass, interface or mixin.
   direct,
 
-  /// Also follow superclasses, interfaces and mixins. Relationship rules
+  /// Expand aliases and follow superclasses, interfaces and mixins. Relationship rules
   /// still require their specified initial clause.
   hierarchy,
 

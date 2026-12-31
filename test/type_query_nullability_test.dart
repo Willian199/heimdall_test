@@ -78,10 +78,19 @@ void main() {
   }
 
   test('nested arguments, aliases, generic bounds and multiple argument positions keep their own constraints', () {
-    type('AliasArgument').should().extend('Root<Marker?>').check(project).assertNoFindings();
-    type('AliasArgument').should().notExtend('Root<Marker!>').check(project).assertNoFindings();
-    type('ExtendsPlain').should().extend('Wrapped<Identity<Marker!>>').check(project).assertNoFindings();
-    type('ExtendsNullable').should().extend('Wrapped<Identity<Marker?>>').check(project).assertNoFindings();
+    type('AliasArgument')
+        .should()
+        .extend('Root<MaybeMarker>')
+        .and()
+        .notExtend('Root<Marker?>')
+        .and()
+        .extend('Root<Marker?>', resolution: TypeResolution.hierarchy)
+        .and()
+        .notExtend('Root<Marker!>', resolution: TypeResolution.hierarchy)
+        .check(project)
+        .assertNoFindings();
+    type('ExtendsPlain').should().extend('Wrapped<Identity<Marker!>>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
+    type('ExtendsNullable').should().extend('Wrapped<Identity<Marker?>>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
     type('Nested').should().extend('Root<Root<Marker?>!>').check(project).assertNoFindings();
     type('Nested').should().notExtend('Root<Root<Marker!>>').check(project).assertNoFindings();
     type('Multiple').should().implement('Pair<Marker?, Other!>').check(project).assertNoFindings();

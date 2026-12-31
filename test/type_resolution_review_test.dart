@@ -12,24 +12,26 @@ void main() {
 
   test('the compiler accepts nested nonrecursive alias instantiations', () {
     expect(native.Values().nested, isA<native.Root<int>>());
-    type('Direct').should().extend('Identity<Identity<Root<int>>>').check(project).assertNoFindings();
+    type('Direct').should().notExtend('Identity<Identity<Root<int>>>').check(project).assertNoFindings();
+    type('Direct').should().extend('Identity<Identity<Root<int>>>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
     type('Direct').should().beAssignableTo('Identity<Identity<Root<num>>>').check(project).assertNoFindings();
     Heimdall.fields().that().haveName('nested').should().haveDeclaredFieldTypeAssignableTo('Root<num>').check(project).assertNoFindings();
   });
 
   test('bare generic aliases leave their parameters unconstrained while preserving fixed arguments', () {
-    type('Direct').should().extend('Identity').check(project).assertNoFindings();
-    type('Direct').should().extend('RootAlias').check(project).assertNoFindings();
+    type('Direct').should().notExtend('Identity').check(project).assertNoFindings();
+    type('Direct').should().extend('Identity', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
+    type('Direct').should().extend('RootAlias', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
     type('Direct').should().beAssignableTo('RootAlias').check(project).assertNoFindings();
-    type('IntPair').should().extend('StringPair').check(project).assertNoFindings();
-    type('WrongPair').should().notExtend('StringPair').check(project).assertNoFindings();
+    type('IntPair').should().extend('StringPair', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
+    type('WrongPair').should().notExtend('StringPair', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
     type('WrongPair').should().notBeAssignableTo('StringPair').check(project).assertNoFindings();
-    type('IntPair').should().notExtend('StringPair<num>').check(project).assertNoFindings();
+    type('IntPair').should().notExtend('StringPair<num>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
     type('IntPair').should().beAssignableTo('StringPair<num>').check(project).assertNoFindings();
-    type('Direct').should().extend('IntRoot').check(project).assertNoFindings();
-    type('Direct').should().notExtend('Identity<Root<num>>').check(project).assertNoFindings();
-    type('RecordOwner').should().extend('RecordRoot').check(project).assertNoFindings();
-    type('CallbackOwner').should().extend('CallbackRoot').check(project).assertNoFindings();
+    type('Direct').should().extend('IntRoot', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
+    type('Direct').should().notExtend('Identity<Root<num>>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
+    type('RecordOwner').should().extend('RecordRoot', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
+    type('CallbackOwner').should().extend('CallbackRoot', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
     type('CallbackOwner').should().beAssignableTo('CallbackRoot').check(project).assertNoFindings();
   });
 

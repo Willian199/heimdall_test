@@ -16,7 +16,11 @@ extension ClassDependOnClassesThatTypeNamePredicateRules on ClassPredicateBuilde
   }
 
   /// Selects declarations that depend on every target type name in [typeNames].
-  ClassPredicateBuilder dependOnAllClassesWithTypeName(Iterable<String> typeNames, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  ClassPredicateBuilder dependOnAllClassesWithTypeName(
+    Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -27,7 +31,11 @@ extension ClassDependOnClassesThatTypeNamePredicateRules on ClassPredicateBuilde
   }
 
   /// Selects declarations that depend on at least one target type name in [typeNames].
-  ClassPredicateBuilder dependOnAnyClassesWithTypeName(Iterable<String> typeNames, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  ClassPredicateBuilder dependOnAnyClassesWithTypeName(
+    Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -38,7 +46,11 @@ extension ClassDependOnClassesThatTypeNamePredicateRules on ClassPredicateBuilde
   }
 
   /// Selects declarations that depend on none of [typeNames].
-  ClassPredicateBuilder dependOnNoClassesWithTypeName(Iterable<String> typeNames, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  ClassPredicateBuilder dependOnNoClassesWithTypeName(
+    Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -53,17 +65,29 @@ extension ClassDependOnClassesThatTypeNamePredicateRules on ClassPredicateBuilde
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassDependOnClassesThatTypeNameShouldRules on ClassShouldBuilder {
   /// Requires matching classes to depend on a class named [typeName].
-  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeName(String typeName, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeName(
+    String typeName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(_typeNameEquals(typeName, resolution: resolution, fromPackage: fromPackage).condition());
   }
 
   /// Requires matching classes to not depend on a class named [typeName].
-  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeName(String typeName, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeName(
+    String typeName, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     return satisfy(_typeNameEquals(typeName, resolution: resolution, fromPackage: fromPackage).condition(prohibited: true));
   }
 
   /// Requires matching classes to depend on every target type name in [typeNames].
-  HeimdallRule<HeimdallDeclaration> dependOnAllClassesWithTypeName(Iterable<String> typeNames, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> dependOnAllClassesWithTypeName(
+    Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.allOf(
@@ -74,7 +98,11 @@ extension ClassDependOnClassesThatTypeNameShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to depend on at least one target type name in [typeNames].
-  HeimdallRule<HeimdallDeclaration> dependOnAnyClassesWithTypeName(Iterable<String> typeNames, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> dependOnAnyClassesWithTypeName(
+    Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -85,7 +113,11 @@ extension ClassDependOnClassesThatTypeNameShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching classes to depend on none of [typeNames].
-  HeimdallRule<HeimdallDeclaration> dependOnNoClassesWithTypeName(Iterable<String> typeNames, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> dependOnNoClassesWithTypeName(
+    Iterable<String> typeNames, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final typeList = typeNames.toNonEmptyList('typeNames');
     return satisfy(
       HeimdallCondition.noneOf(

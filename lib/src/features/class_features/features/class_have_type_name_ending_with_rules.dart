@@ -26,7 +26,11 @@ extension ClassHaveTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
   }
 
   /// Selects declarations whose names end with at least one suffix in [suffixes].
-  ClassPredicateBuilder haveTypeNameEndingWithAnyOf(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder haveTypeNameEndingWithAnyOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -43,7 +47,11 @@ extension ClassHaveTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
   }
 
   /// Selects declarations whose names end with every suffix in [suffixes].
-  ClassPredicateBuilder haveTypeNameEndingWithAllOf(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder haveTypeNameEndingWithAllOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -60,7 +68,11 @@ extension ClassHaveTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
   }
 
   /// Selects declarations whose names end with none of [suffixes].
-  ClassPredicateBuilder haveTypeNameEndingWithNoneOf(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder haveTypeNameEndingWithNoneOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -86,12 +98,20 @@ extension ClassHaveTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to not end with [suffix].
-  HeimdallRule<HeimdallDeclaration> notHaveTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> notHaveTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_classShouldNotHaveTypeNameEndingWith(suffix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires matching class type names to end with at least one suffix in [suffixes].
-  HeimdallRule<HeimdallDeclaration> haveTypeNameEndingWithAnyOf(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEndingWithAnyOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -102,7 +122,11 @@ extension ClassHaveTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to end with every suffix in [suffixes].
-  HeimdallRule<HeimdallDeclaration> haveTypeNameEndingWithAllOf(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEndingWithAllOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -113,7 +137,11 @@ extension ClassHaveTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to end with none of [suffixes].
-  HeimdallRule<HeimdallDeclaration> haveTypeNameEndingWithNoneOf(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEndingWithNoneOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -124,7 +152,11 @@ extension ClassHaveTypeNameEndingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeNameEndingWith(
+  String suffix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return HeimdallCondition('have type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
     final findings = item.matchesTypeNameWhere(project, (value) => value.endsWith(suffix), resolution: resolution, fromPackage: fromPackage)
         ? const <HeimdallValidationInfo>[]
@@ -143,7 +175,11 @@ HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeNameEndingWith(String
   });
 }
 
-HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeNameEndingWith(
+  String suffix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return HeimdallCondition('not have type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
     final matches = item.matchesTypeNameWhere(project, (value) => value.endsWith(suffix), resolution: resolution, fromPackage: fromPackage);
     final location = matches ? item.sourceLocationAt(item.node.nameOffset) : null;

@@ -63,7 +63,11 @@ extension ClassHaveTypeNameShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to equal at least one name in [names].
-  HeimdallRule<HeimdallDeclaration> haveTypeNameEqualToAnyOf(Iterable<String> names, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEqualToAnyOf(
+    Iterable<String> names, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -74,7 +78,11 @@ extension ClassHaveTypeNameShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to equal every name in [names].
-  HeimdallRule<HeimdallDeclaration> haveTypeNameEqualToAllOf(Iterable<String> names, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEqualToAllOf(
+    Iterable<String> names, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.allOf(
@@ -85,7 +93,11 @@ extension ClassHaveTypeNameShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to equal none of [names].
-  HeimdallRule<HeimdallDeclaration> haveTypeNameEqualToNoneOf(Iterable<String> names, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameEqualToNoneOf(
+    Iterable<String> names, {
+    TypeResolution resolution = TypeResolution.direct,
+    String? fromPackage,
+  }) {
     final nameList = names.toNonEmptyList('names');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -103,18 +115,30 @@ HeimdallPredicate<HeimdallDeclaration> _classHasTypeName(String name, {TypeResol
   );
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveTypeName(String name, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+HeimdallPredicate<HeimdallDeclaration> _classDoesNotHaveTypeName(
+  String name, {
+  TypeResolution resolution = TypeResolution.direct,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
     'not have type name $name'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => !item.matchesTypeNameWhere(project, (value) => value == name, resolution: resolution, fromPackage: fromPackage),
   );
 }
 
-HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeName(String name, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeName(
+  String name, {
+  TypeResolution resolution = TypeResolution.direct,
+  String? fromPackage,
+}) {
   return classTypeCondition(_classHasTypeName(name, resolution: resolution, fromPackage: fromPackage));
 }
 
-HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeName(String name, {TypeResolution resolution = TypeResolution.direct, String? fromPackage}) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeName(
+  String name, {
+  TypeResolution resolution = TypeResolution.direct,
+  String? fromPackage,
+}) {
   return HeimdallCondition('not have type name $name'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
     final matches = item.matchesTypeNameWhere(project, (value) => value == name, resolution: resolution, fromPackage: fromPackage);
     final location = matches ? item.sourceLocationAt(item.node.nameOffset) : null;

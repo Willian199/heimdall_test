@@ -6,17 +6,29 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassDependOnClassesThatTypeNameEndingWithPredicateRules on ClassPredicateBuilder {
   /// Selects declarations that depend on a class whose type name ends with [suffix].
-  ClassPredicateBuilder dependOnClassesWithTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder dependOnClassesWithTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_targetTypeNameEndsWith(suffix, resolution: resolution, fromPackage: fromPackage).predicate());
   }
 
   /// Selects declarations that do not depend on a class whose type name ends with [suffix].
-  ClassPredicateBuilder notDependOnClassesWithTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder notDependOnClassesWithTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_targetTypeNameEndsWith(suffix, resolution: resolution, fromPackage: fromPackage).predicate(prohibited: true));
   }
 
   /// Selects declarations that depend on every target suffix in [suffixes].
-  ClassPredicateBuilder dependOnAllClassesWithTypeNameEndingWith(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder dependOnAllClassesWithTypeNameEndingWith(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -30,7 +42,11 @@ extension ClassDependOnClassesThatTypeNameEndingWithPredicateRules on ClassPredi
   }
 
   /// Selects declarations that depend on at least one target suffix in [suffixes].
-  ClassPredicateBuilder dependOnAnyClassesWithTypeNameEndingWith(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder dependOnAnyClassesWithTypeNameEndingWith(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -41,7 +57,11 @@ extension ClassDependOnClassesThatTypeNameEndingWithPredicateRules on ClassPredi
   }
 
   /// Selects declarations that depend on none of [suffixes].
-  ClassPredicateBuilder dependOnNoClassesWithTypeNameEndingWith(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder dependOnNoClassesWithTypeNameEndingWith(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -56,12 +76,20 @@ extension ClassDependOnClassesThatTypeNameEndingWithPredicateRules on ClassPredi
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassDependOnClassesThatTypeNameEndingWithShouldRules on ClassShouldBuilder {
   /// Requires matching classes to depend on a class whose type name ends with [suffix].
-  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_targetTypeNameEndsWith(suffix, resolution: resolution, fromPackage: fromPackage).condition());
   }
 
   /// Requires matching classes to not depend on a class whose type name ends with [suffix].
-  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_targetTypeNameEndsWith(suffix, resolution: resolution, fromPackage: fromPackage).condition(prohibited: true));
   }
 

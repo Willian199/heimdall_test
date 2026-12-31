@@ -576,11 +576,18 @@ void main() {
           .that()
           .haveTypeName('AliasConsumer')
           .should()
-          .implement('SecondaryContract')
+          .notImplement('SecondaryContract')
+          .and()
+          .implement('SecondaryContract', resolution: TypeResolution.hierarchy)
           .and()
           .implement('SharedContractAlias')
           .check(project);
-      final hiddenAlias = Heimdall.classes().that().haveTypeName('AliasConsumer').should().implement('PrimaryContract').check(project);
+      final hiddenAlias = Heimdall.classes()
+          .that()
+          .haveTypeName('AliasConsumer')
+          .should()
+          .implement('PrimaryContract', resolution: TypeResolution.hierarchy)
+          .check(project);
       final hiddenGlobalAlias = Heimdall.classes().that().haveTypeName('HiddenAliasConsumer').should().implement('HiddenContract').check(project);
       final hiddenGlobalAssignable = Heimdall.classes()
           .that()

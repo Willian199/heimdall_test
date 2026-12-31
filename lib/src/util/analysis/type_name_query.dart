@@ -17,17 +17,22 @@ final class TypeNameQuery {
   /// still uses the arguments for alias expansion and parent substitution.
   final bool includeTypeArguments;
 
-  /// A nominal type whose spelling differs in direct mode must resolve to
-  /// a typedef. Pass the actual declaration to expansion exactly once.
+  /// Reject unrelated names before consulting the declaration's namespace.
   ResolvedTypeUse? resolve(TypeUse type, bool Function(String) test) {
     if (resolution == TypeResolution.direct && !type.isStructural && !_qualifiedAndSimple(type).any(test)) {
-      final alias = TypeRelations.reference(type, project, aliasesOnly: true);
-      if (alias == null) {
-        return null;
-      }
-      return TypeRelations.resolveRelationshipType(type, project, initialLookup: (reference: alias));
+      return null;
     }
-    return TypeRelations.resolveRelationshipType(type, project);
+    return TypeRelations.resolveRelationshipType(type, project, resolution: resolution);
+  }
+
+  /// An explicitly requested typedef can name a constructor or static method.
+  /// Check the member on its target without exposing that target as a match.
+  ResolvedTypeUse? callOwner(ResolvedTypeUse? receiver) {
+    final reference = receiver?.reference;
+    if (reference?.declaration is! GenericTypeAlias) {
+      return receiver;
+    }
+    return TypeRelations.resolveRelationshipType(receiver!.type, project, initialLookup: (reference: reference));
   }
 
   bool matchesSignature(TypeUse? type, bool Function(String) test) {
@@ -41,7 +46,7 @@ final class TypeNameQuery {
   /// Resolve before exposing any spelling. Callers that already resolved the
   /// receiver to validate a call can pass that same result as [resolved].
   Iterable<String> names(TypeUse type, {ResolvedTypeUse? resolved}) sync* {
-    final root = resolved ?? TypeRelations.resolveRelationshipType(type, project);
+    final root = resolved ?? TypeRelations.resolveRelationshipType(type, project, resolution: resolution);
     if (root == null) {
       return;
     }

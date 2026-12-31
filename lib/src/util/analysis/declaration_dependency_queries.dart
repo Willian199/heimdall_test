@@ -52,8 +52,10 @@ abstract final class DeclarationDependencyProcessor {
       if (use.shadowed || !names.add((prefix, name))) {
         continue;
       }
-      final aliasesOnly = directName != null && !directName(name) && (prefix == null || !directName('$prefix.$name'));
-      for (final (directive, uri, target) in lookup.dependencyRoutes(scope, name, prefix: prefix, aliasesOnly: aliasesOnly)) {
+      if (directName != null && !directName(name) && (prefix == null || !directName('$prefix.$name'))) {
+        continue;
+      }
+      for (final (directive, uri, target) in lookup.dependencyRoutes(scope, name, prefix: prefix)) {
         final model = target.model;
         if (model == null) {
           continue;

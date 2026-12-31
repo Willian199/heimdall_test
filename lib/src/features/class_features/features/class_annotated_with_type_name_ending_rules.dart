@@ -11,7 +11,11 @@ extension ClassAnnotatedWithTypeNameEndingPredicateRules on ClassPredicateBuilde
   }
 
   /// Selects declarations not annotated with a type name ending with [suffix].
-  ClassPredicateBuilder areNotAnnotatedWithTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder areNotAnnotatedWithTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(
       HeimdallPredicate(
         'are not annotated with type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -23,7 +27,11 @@ extension ClassAnnotatedWithTypeNameEndingPredicateRules on ClassPredicateBuilde
   }
 
   /// Selects declarations annotated with a type name ending with any suffix in [suffixes].
-  ClassPredicateBuilder areAnnotatedWithTypeNameEndingWithAnyOf(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder areAnnotatedWithTypeNameEndingWithAnyOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -37,7 +45,11 @@ extension ClassAnnotatedWithTypeNameEndingPredicateRules on ClassPredicateBuilde
   }
 
   /// Selects declarations annotated with type names ending with every suffix in [suffixes].
-  ClassPredicateBuilder areAnnotatedWithTypeNameEndingWithAllOf(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder areAnnotatedWithTypeNameEndingWithAllOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -51,7 +63,11 @@ extension ClassAnnotatedWithTypeNameEndingPredicateRules on ClassPredicateBuilde
   }
 
   /// Selects declarations annotated with no name ending with [suffixes].
-  ClassPredicateBuilder areAnnotatedWithTypeNameEndingWithNoneOf(Iterable<String> suffixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder areAnnotatedWithTypeNameEndingWithNoneOf(
+    Iterable<String> suffixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final suffixList = suffixes.toNonEmptyList('suffixes');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -69,12 +85,20 @@ extension ClassAnnotatedWithTypeNameEndingPredicateRules on ClassPredicateBuilde
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassAnnotatedWithTypeNameEndingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with a type name ending with [suffix].
-  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_classShouldBeAnnotatedWithTypeNameEnding(suffix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires matching classes to not be annotated with a type name ending with [suffix].
-  HeimdallRule<HeimdallDeclaration> notBeAnnotatedWithTypeNameEndingWith(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> notBeAnnotatedWithTypeNameEndingWith(
+    String suffix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_classShouldNotBeAnnotatedWithTypeNameEnding(suffix, resolution: resolution, fromPackage: fromPackage));
   }
 
@@ -130,7 +154,11 @@ extension ClassAnnotatedWithTypeNameEndingShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameEnding(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameEnding(
+  String suffix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
     'are annotated with type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => item.annotationNodes
@@ -139,7 +167,11 @@ HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameEnding(String 
   );
 }
 
-HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWithTypeNameEnding(String suffix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+HeimdallCondition<HeimdallDeclaration> _classShouldBeAnnotatedWithTypeNameEnding(
+  String suffix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return HeimdallCondition('be annotated with type name ending with $suffix'.withPackageOrigin(fromPackage, resolution: resolution), (
     item,
     project,

@@ -77,26 +77,6 @@ final class ReferenceTypeLookup {
 
   final HeimdallProject _project;
 
-  // Absence is conclusive only for a finite, fully loaded set of inputs.
-  // Never infer visibility from this list or load an unrelated library.
-  bool _noTypedefNamed(String name) {
-    final options = _project.referenceOptions;
-    if (options.packages.isNotEmpty || _project.typeAliases.any((alias) => alias.name == name)) {
-      return false;
-    }
-    final registry = _project.referenceSources;
-    bool excludesName(String uri) {
-      if (!registry.isLoaded(uri)) {
-        return false;
-      }
-      final sources = registry.sources(uri);
-      final declarations = sources.firstOrNull?.libraryTypeModelsNamed(name);
-      return declarations == null || declarations.every((model) => model.node is! TypeAlias);
-    }
-
-    return options.sdkLibraries.every(excludesName) && options.packageLibraries.every(excludesName);
-  }
-
   /// Returns all visible type candidates named [name] at [origin].
   ///
   /// [origin] must be a top-level analyzer declaration in this project. [name]
@@ -105,17 +85,9 @@ final class ReferenceTypeLookup {
   /// Imports respect `show`/`hide`, reexports, parts and conditional URI branches.
   ///
   /// Results are computed afresh and unmodifiable. Homonyms from separate libraries
-  /// remain separate candidates. With [aliasesOnly], only an unambiguous
-  /// typedef is returned, after accounting for all competing declarations.
-  List<ReferenceTypeDeclaration> visible(CompilationUnitMember origin, String name, {String? prefix, bool aliasesOnly = false}) {
-    final scope = _project.unitOf(origin);
-    if (aliasesOnly && _noTypedefNamed(name)) {
-      return const [];
-    }
-    final candidates = _visibleInScope(scope, name, prefix);
-    // Ambiguity must be checked before restricting a result to typedefs.
-    return aliasesOnly && candidates.singleOrNull?.declaration is! TypeAlias ? const [] : candidates;
-  }
+  /// remain separate candidates.
+  List<ReferenceTypeDeclaration> visible(CompilationUnitMember origin, String name, {String? prefix}) =>
+      _visibleInScope(_project.unitOf(origin), name, prefix);
 
   /// Keep the branch and declaration together so diagnostics and type
   /// comparisons can use the same lookup. Only one conditional import may
@@ -124,14 +96,10 @@ final class ReferenceTypeLookup {
     HeimdallSourceFile scope,
     String name, {
     String? prefix,
-    bool aliasesOnly = false,
   }) sync* {
-    if (aliasesOnly && _noTypedefNamed(name)) {
-      return;
-    }
     if (prefix == null && scope.libraryNames.contains(name)) {
       final local = scope.libraryTypeModelsNamed(name)?.singleOrNull;
-      if (local != null && local.unit != scope && (!aliasesOnly || local.node is TypeAlias)) {
+      if (local != null && local.unit != scope) {
         for (final part in scope.libraryDependencies.whereType<PartDirective>()) {
           for (final branch in _project.resolveDirective(part).resolvedTargets) {
             if (branch.file == local.unit) {
@@ -162,11 +130,7 @@ final class ReferenceTypeLookup {
     if (routes.length > 1 && routes.any((route) => route.$1 != routes.first.$1) && routes.any((route) => route.$3 != routes.first.$3)) {
       return;
     }
-    for (final route in routes) {
-      if (!aliasesOnly || route.$3.declaration is TypeAlias) {
-        yield route;
-      }
-    }
+    yield* routes;
   }
 
   /// Extensions visible at the call site, including named reexports of SDK libraries.

@@ -62,9 +62,10 @@ void main() {
     ('NamedCallbackOwner', 'ModernNamed', 'ModernGeneric<Other>'),
   ]) {
     test('$owner expands legacy function aliases in relationship and assignability queries', () {
-      type(owner).should().extend('Root<$equivalent>').check(project).assertNoFindings();
+      type(owner).should().notExtend('Root<$equivalent>').check(project).assertNoFindings();
+      type(owner).should().extend('Root<$equivalent>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
       type(owner).should().beAssignableTo('Root<$equivalent>').check(project).assertNoFindings();
-      type(owner).should().notExtend('Root<$incompatible>').check(project).assertNoFindings();
+      type(owner).should().notExtend('Root<$incompatible>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
       type(owner).should().notBeAssignableTo('Root<$incompatible>').check(project).assertNoFindings();
     });
   }
@@ -73,9 +74,12 @@ void main() {
     type('ScopedMixin').should().applyMixin('dep.Inferred<dep.Token>').check(project).assertNoFindings();
     type('ScopedMixin').should().applyMixin('dep.Contract<dep.Token>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
     type('ScopedMixin').should().notApplyMixin('dep.Contract<Token>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
-    type('ScopedAlias').should().extend('dep.Root<dep.Token Function(dep.Token)>').check(project).assertNoFindings();
+    type('ScopedAlias').should().extend('dep.Root<dep.Legacy>').check(project).assertNoFindings();
+    type(
+      'ScopedAlias',
+    ).should().extend('dep.Root<dep.Token Function(dep.Token)>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
     type('ScopedAlias').should().beAssignableTo('dep.Root<dep.Token Function(dep.Token)>').check(project).assertNoFindings();
-    type('ScopedAlias').should().notExtend('dep.Root<Token Function(Token)>').check(project).assertNoFindings();
+    type('ScopedAlias').should().notExtend('dep.Root<Token Function(Token)>', resolution: TypeResolution.hierarchy).check(project).assertNoFindings();
     type('ScopedAlias').should().notBeAssignableTo('dep.Root<Token Function(Token)>').check(project).assertNoFindings();
   });
 
@@ -110,8 +114,13 @@ void main() {
     type('ExternalInferred').should().applyMixin('ref.Contract<ref.Token>', resolution: TypeResolution.hierarchy).check(external).assertNoFindings();
     type('ExternalInferred').should().notApplyMixin('ref.Contract<dynamic>', resolution: TypeResolution.hierarchy).check(external).assertNoFindings();
     type('ExternalInferred').should().beAssignableTo('ref.Contract<ref.Token>').check(external).assertNoFindings();
-    type('ExternalLegacy').should().extend('ref.Root<ref.Token Function(ref.Token)>').check(external).assertNoFindings();
+    type('ExternalLegacy').should().extend('ref.Root<ref.Legacy>').check(external).assertNoFindings();
+    type(
+      'ExternalLegacy',
+    ).should().extend('ref.Root<ref.Token Function(ref.Token)>', resolution: TypeResolution.hierarchy).check(external).assertNoFindings();
     type('ExternalLegacy').should().beAssignableTo('ref.Root<ref.Token Function(ref.Token)>').check(external).assertNoFindings();
-    type('ExternalLegacy').should().notExtend('ref.Root<Token Function(Token)>').check(external).assertNoFindings();
+    type(
+      'ExternalLegacy',
+    ).should().notExtend('ref.Root<Token Function(Token)>', resolution: TypeResolution.hierarchy).check(external).assertNoFindings();
   });
 }

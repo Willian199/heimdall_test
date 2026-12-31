@@ -78,13 +78,14 @@ extension HeimdallDeclarationCallsExtension on HeimdallDeclaration {
             ],
     );
     final resolved = query.resolve(type, test);
-    final declaration = resolved?.reference?.model;
+    final owner = query.callOwner(resolved);
+    final declaration = owner?.reference?.model;
     if (declaration == null || !declaration.isTypeDeclaration) {
       return false;
     }
     final constructors = declaration.writtenConstructorNames;
     if (declaration.node is ClassTypeAlias) {
-      if (!_forwardsConstructor(project, resolved!, constructor)) {
+      if (!_forwardsConstructor(project, owner!, constructor)) {
         return false;
       }
     } else if (!(constructor.isEmpty && declaration.node is ClassDeclaration && constructors.isEmpty) &&

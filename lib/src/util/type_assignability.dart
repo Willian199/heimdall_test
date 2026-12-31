@@ -178,14 +178,13 @@ final class TypeAssignability {
     if (resolution == TypeResolution.textual) {
       return WrittenType.matchesUse(actual, expected, fromPackage: fromPackage);
     }
-    if (!expected.isQuery) {
+    if (!expected.isQuery && resolution == TypeResolution.hierarchy) {
       return TypeRelations.assignable(
         actual,
         expected,
         project,
         AssignabilityPath(),
         allowDynamicDowncast: allowDynamicDowncast,
-        remainingParents: resolution == TypeResolution.direct ? 0 : null,
         fromPackage: fromPackage,
       );
     }
@@ -199,18 +198,19 @@ final class TypeAssignability {
     TypeUse expected,
     HeimdallProject project, {
     required bool allowDynamicDowncast,
-    bool declaration = false,
     TypeResolution resolution = TypeResolution.hierarchy,
     String? fromPackage,
   }) {
     if (resolution == TypeResolution.textual) {
       return (actual) => WrittenType.matchesUse(actual, expected, fromPackage: fromPackage);
     }
-    final target = TypeRelations.relationshipTarget(expected, project, resolution: resolution, fromPackage: fromPackage);
+    if (resolution == TypeResolution.direct) {
+      return _directMatcher(expected, project, fromPackage);
+    }
+    final target = TypeRelations.hierarchyTarget(expected, project, fromPackage: fromPackage);
     if (target == null) {
       return (_) => false;
     }
-    final directDepth = declaration ? 1 : 0;
     return (actual) => TypeRelations.assignable(
       actual,
       target.resolved.type,
@@ -218,10 +218,35 @@ final class TypeAssignability {
       AssignabilityPath(requireResolvedNames: true, unconstrainedArguments: target.unconstrainedArguments),
       resolvedExpected: target.resolved,
       matchInherited: target.matchInherited,
-      remainingParents: resolution == TypeResolution.direct ? directDepth : null,
       fromPackage: fromPackage,
       allowDynamicDowncast: allowDynamicDowncast,
     );
+  }
+
+  // A relationship starts at a written parent, which cannot be the class itself.
+  static bool Function(TypeUse) _directMatcher(
+    TypeUse expected,
+    HeimdallProject project,
+    String? fromPackage, {
+    ReferenceTypeDeclaration? origin,
+  }) {
+    const direct = TypeResolution.direct;
+    final name = expected.name.substring(expected.name.lastIndexOf('.') + 1);
+    late final target = TypeRelations.resolveRelationshipType(expected, project, resolution: direct);
+    return (actual) {
+      if (!actual.isStructural && actual.name.substring(actual.name.lastIndexOf('.') + 1) != name) {
+        return false;
+      }
+      final subject = TypeRelations.resolveRelationshipType(actual, project, resolution: direct);
+      if (subject == null || origin != null && (subject.reference == null || subject.reference == origin)) {
+        return false;
+      }
+      if (fromPackage != null && subject.reference?.model?.unit.package.name != fromPackage) {
+        return false;
+      }
+      return target != null &&
+          TypeRelations.exactResolvedRelationshipType(subject, target, project, resolution: direct, wildcardOuterArguments: expected.isQuery);
+    };
   }
 
   /// Checks instantiated types while carrying substitutions over hierarchy edges.
@@ -274,7 +299,6 @@ final class TypeAssignability {
     final matches = queryMatcher(
       TypeUse.query(text: expected, source: source),
       project,
-      declaration: true,
       resolution: resolution,
       fromPackage: fromPackage,
       allowDynamicDowncast: false,
@@ -301,6 +325,9 @@ final class TypeAssignability {
 
     if (relationship == null && (fromPackage == null || model.unit.package.name == fromPackage) && test(model.name)) {
       return true;
+    }
+    if (relationship == null && resolution == TypeResolution.direct) {
+      return false;
     }
     if (relationship == null && resolution != TypeResolution.textual && fromPackage == null && project.referenceOptions.allows('dart:core')) {
       if ((source is ClassDeclaration || source is MixinDeclaration || source is EnumDeclaration || source is ClassTypeAlias) && test('Object')) {
@@ -419,12 +446,17 @@ final class TypeAssignability {
     if (TypeRelations.writtenParents(origin, relationship: relationship, includeConstraints: false).isEmpty) {
       return false;
     }
-    final target = TypeRelations.relationshipTarget(
-      TypeUse.query(text: expected, source: source),
-      project,
-      resolution: resolution,
-      fromPackage: fromPackage,
-    );
+    final query = TypeUse.query(text: expected, source: source);
+    if (resolution == TypeResolution.direct) {
+      final matches = _directMatcher(query, project, fromPackage, origin: origin);
+      return TypeRelations.parentTypes(
+        origin,
+        project,
+        relationship: relationship,
+        inferMixinArguments: query.arguments.isNotEmpty,
+      ).any(matches);
+    }
+    final target = TypeRelations.hierarchyTarget(query, project, fromPackage: fromPackage);
     if (target == null) {
       return false;
     }
@@ -479,7 +511,7 @@ final class TypeAssignability {
     final visiting = <ReferenceTypeDeclaration>{origin};
     final traversal = HierarchyTraversal();
     bool visit(TypeUse type) {
-      final resolved = TypeRelations.resolveRelationshipType(type, project);
+      final resolved = TypeRelations.resolveRelationshipType(type, project, resolution: resolution);
 
       if (resolved == null) {
         return false;

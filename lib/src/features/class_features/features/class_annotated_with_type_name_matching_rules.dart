@@ -11,7 +11,11 @@ extension ClassAnnotatedWithTypeNameMatchingPredicateRules on ClassPredicateBuil
   }
 
   /// Selects declarations not annotated with a type name matching [pattern].
-  ClassPredicateBuilder areNotAnnotatedWithTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder areNotAnnotatedWithTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(
       HeimdallPredicate(
         'are not annotated with type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
@@ -23,7 +27,11 @@ extension ClassAnnotatedWithTypeNameMatchingPredicateRules on ClassPredicateBuil
   }
 
   /// Selects declarations annotated with a type name matching at least one regex in [patterns].
-  ClassPredicateBuilder areAnnotatedWithTypeNameMatchingAnyOf(Iterable<RegExp> patterns, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder areAnnotatedWithTypeNameMatchingAnyOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -35,7 +43,11 @@ extension ClassAnnotatedWithTypeNameMatchingPredicateRules on ClassPredicateBuil
   }
 
   /// Selects declarations annotated with type names matching every regex in [patterns].
-  ClassPredicateBuilder areAnnotatedWithTypeNameMatchingAllOf(Iterable<RegExp> patterns, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder areAnnotatedWithTypeNameMatchingAllOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -47,7 +59,11 @@ extension ClassAnnotatedWithTypeNameMatchingPredicateRules on ClassPredicateBuil
   }
 
   /// Selects declarations annotated with no name matching [patterns].
-  ClassPredicateBuilder areAnnotatedWithTypeNameMatchingNoneOf(Iterable<RegExp> patterns, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder areAnnotatedWithTypeNameMatchingNoneOf(
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -63,12 +79,20 @@ extension ClassAnnotatedWithTypeNameMatchingPredicateRules on ClassPredicateBuil
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassAnnotatedWithTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to be annotated with a type name matching [pattern].
-  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> beAnnotatedWithTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_classShouldBeAnnotatedWithTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires matching classes to not be annotated with a type name matching [pattern].
-  HeimdallRule<HeimdallDeclaration> notBeAnnotatedWithTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> notBeAnnotatedWithTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_classShouldNotBeAnnotatedWithTypeNameMatching(pattern, resolution: resolution, fromPackage: fromPackage));
   }
 
@@ -121,7 +145,11 @@ extension ClassAnnotatedWithTypeNameMatchingShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+HeimdallPredicate<HeimdallDeclaration> _classAnnotatedWithTypeNameMatching(
+  RegExp pattern, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return HeimdallPredicate(
     'are annotated with type name matching ${pattern.displayPattern}'.withPackageOrigin(fromPackage, resolution: resolution),
     (item, project) => item.annotationNodes

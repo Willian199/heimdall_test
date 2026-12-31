@@ -42,11 +42,17 @@ void main() {
         .assertNoFindings();
   });
 
-  test('dependency queries expand each instantiation of an imported alias', () {
+  test('hierarchy expands each instantiation of an imported alias', () {
     type('Aliases')
-        .dependOnClassesWithTypeName('Other')
+        .dependOnClassesWithTypeName('Identity')
         .and()
-        .dependOnClassesWithTypeName('Leaf')
+        .notDependOnClassesWithTypeName('Other')
+        .and()
+        .notDependOnClassesWithTypeName('Leaf')
+        .and()
+        .dependOnClassesWithTypeName('Other', resolution: _hierarchy)
+        .and()
+        .dependOnClassesWithTypeName('Leaf', resolution: _hierarchy)
         .and()
         .dependOnClassesWithTypeName('Base', resolution: _hierarchy)
         .and()
@@ -87,11 +93,15 @@ void main() {
     expect(part.declaredTypesByName.clear, throwsUnsupportedError);
   });
 
-  test('FutureOr retains the direct depth of signature and class checks', () {
+  test('only hierarchy treats a value as assignable to a FutureOr union', () {
     method('leaf')
+        .haveReturnTypeAssignableTo('Leaf', resolution: _direct)
+        .and()
+        .notHaveReturnTypeAssignableTo('FutureOr<Leaf>', resolution: _direct)
+        .and()
         .notHaveReturnTypeAssignableTo('FutureOr<Base>', resolution: _direct)
         .and()
-        .haveReturnTypeAssignableTo('FutureOr<Leaf>', resolution: _direct)
+        .haveReturnTypeAssignableTo('FutureOr<Leaf>')
         .and()
         .haveReturnTypeAssignableTo('FutureOr<Base>')
         .check(project)
@@ -99,7 +109,9 @@ void main() {
     type('Leaf')
         .notBeAssignableTo('FutureOr<Base>', resolution: _direct)
         .and()
-        .beAssignableTo('FutureOr<Mid>', resolution: _direct)
+        .notBeAssignableTo('FutureOr<Mid>', resolution: _direct)
+        .and()
+        .beAssignableTo('FutureOr<Mid>')
         .check(project)
         .assertNoFindings();
   });

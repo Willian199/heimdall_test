@@ -51,7 +51,7 @@ final class TypeDependencyQuery {
           NamedType node => TypeUse.fromAnnotation(annotation: node, source: item.node),
           _ => TypeUse(name: prefix == null ? name : '$prefix.$name', source: item.node),
         };
-        final resolved = TypeRelations.resolveRelationshipType(type, project, initialLookup: (reference: target));
+        final resolved = TypeRelations.resolveRelationshipType(type, project, resolution: _resolution, initialLookup: (reference: target));
         if (resolved == null) {
           continue;
         }

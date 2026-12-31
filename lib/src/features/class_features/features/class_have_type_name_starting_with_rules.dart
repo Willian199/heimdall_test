@@ -26,7 +26,11 @@ extension ClassHaveTypeNameStartingWithPredicateRules on ClassPredicateBuilder {
   }
 
   /// Selects declarations whose names start with at least one prefix in [prefixes].
-  ClassPredicateBuilder haveTypeNameStartingWithAnyOf(Iterable<String> prefixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder haveTypeNameStartingWithAnyOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -43,7 +47,11 @@ extension ClassHaveTypeNameStartingWithPredicateRules on ClassPredicateBuilder {
   }
 
   /// Selects declarations whose names start with every prefix in [prefixes].
-  ClassPredicateBuilder haveTypeNameStartingWithAllOf(Iterable<String> prefixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder haveTypeNameStartingWithAllOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -60,7 +68,11 @@ extension ClassHaveTypeNameStartingWithPredicateRules on ClassPredicateBuilder {
   }
 
   /// Selects declarations whose names start with none of [prefixes].
-  ClassPredicateBuilder haveTypeNameStartingWithNoneOf(Iterable<String> prefixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder haveTypeNameStartingWithNoneOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -81,17 +93,29 @@ extension ClassHaveTypeNameStartingWithPredicateRules on ClassPredicateBuilder {
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassHaveTypeNameStartingWithShouldRules on ClassShouldBuilder {
   /// Requires matching class type names to start with [prefix].
-  HeimdallRule<HeimdallDeclaration> haveTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_classShouldHaveTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires matching class type names to not start with [prefix].
-  HeimdallRule<HeimdallDeclaration> notHaveTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> notHaveTypeNameStartingWith(
+    String prefix, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_classShouldNotHaveTypeNameStartingWith(prefix, resolution: resolution, fromPackage: fromPackage));
   }
 
   /// Requires matching class type names to start with at least one prefix in [prefixes].
-  HeimdallRule<HeimdallDeclaration> haveTypeNameStartingWithAnyOf(Iterable<String> prefixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameStartingWithAnyOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.anyOf(
@@ -102,7 +126,11 @@ extension ClassHaveTypeNameStartingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to start with every prefix in [prefixes].
-  HeimdallRule<HeimdallDeclaration> haveTypeNameStartingWithAllOf(Iterable<String> prefixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameStartingWithAllOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.allOf(
@@ -113,7 +141,11 @@ extension ClassHaveTypeNameStartingWithShouldRules on ClassShouldBuilder {
   }
 
   /// Requires matching class type names to start with none of [prefixes].
-  HeimdallRule<HeimdallDeclaration> haveTypeNameStartingWithNoneOf(Iterable<String> prefixes, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> haveTypeNameStartingWithNoneOf(
+    Iterable<String> prefixes, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final prefixList = prefixes.toNonEmptyList('prefixes');
     return satisfy(
       HeimdallCondition.noneOf(
@@ -124,7 +156,11 @@ extension ClassHaveTypeNameStartingWithShouldRules on ClassShouldBuilder {
   }
 }
 
-HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeNameStartingWith(
+  String prefix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return HeimdallCondition('have type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
     final findings = item.matchesTypeNameWhere(project, (value) => value.startsWith(prefix), resolution: resolution, fromPackage: fromPackage)
         ? const <HeimdallValidationInfo>[]
@@ -143,7 +179,11 @@ HeimdallCondition<HeimdallDeclaration> _classShouldHaveTypeNameStartingWith(Stri
   });
 }
 
-HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeNameStartingWith(String prefix, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+HeimdallCondition<HeimdallDeclaration> _classShouldNotHaveTypeNameStartingWith(
+  String prefix, {
+  TypeResolution resolution = TypeResolution.textual,
+  String? fromPackage,
+}) {
   return HeimdallCondition('not have type name starting with $prefix'.withPackageOrigin(fromPackage, resolution: resolution), (item, project) {
     final matches = item.matchesTypeNameWhere(project, (value) => value.startsWith(prefix), resolution: resolution, fromPackage: fromPackage);
     final location = matches ? item.sourceLocationAt(item.node.nameOffset) : null;

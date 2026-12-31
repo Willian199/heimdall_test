@@ -96,15 +96,21 @@ void main() {
     expect(method('useConstructor').callStaticMethod('Alias', 'named').check(snapshot).findings, hasLength(1));
   });
 
-  test('direct constructor queries follow a prefixed typedef through an export and a part', () {
+  test('only hierarchy matches the target of a prefixed constructor alias through an export and a part', () {
     final snapshot = importer.importPath('test/code_fixtures/core_mapper_review/lookup', const ReferenceImportOptions.none());
     final report = Heimdall.methods()
         .that()
         .haveName('useConstructor')
         .should()
-        .callConstructor('Product', fromPackage: 'review')
+        .callConstructorWithArguments('Alias', constructorName: 'named', fromPackage: 'review')
         .and()
-        .notCallConstructor('Product', fromPackage: 'other')
+        .notCallConstructorWithArguments('Alias', constructorName: 'missing')
+        .and()
+        .notCallConstructor('Product', fromPackage: 'review')
+        .and()
+        .callConstructor('Product', resolution: TypeResolution.hierarchy, fromPackage: 'review')
+        .and()
+        .notCallConstructor('Product', resolution: TypeResolution.hierarchy, fromPackage: 'other')
         .and()
         .notCallConstructor('Product', resolution: TypeResolution.textual)
         .check(snapshot);

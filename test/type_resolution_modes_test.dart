@@ -20,7 +20,16 @@ void main() {
 
   test('exact names resolve directly while name patterns use written syntax by default', () {
     MemberShouldBuilder aliasStamp() => Heimdall.fields().that().haveName('aliasStamp').should();
-    aliasStamp().haveDeclaredFieldTypeName('Stamp').and().notHaveDeclaredFieldTypeName('Seal').check(enabled).assertNoFindings();
+    aliasStamp()
+        .haveDeclaredFieldTypeName('ExternalStamp')
+        .and()
+        .notHaveDeclaredFieldTypeName('Stamp')
+        .and()
+        .notHaveDeclaredFieldTypeName('Seal')
+        .and()
+        .haveDeclaredFieldTypeName('Stamp', resolution: _hierarchy)
+        .check(enabled)
+        .assertNoFindings();
     aliasStamp()
         .haveDeclaredFieldTypeNameStartingWith('External')
         .and()
@@ -50,12 +59,18 @@ void main() {
     ).should().beDeclaredInClassesAssignableToTypeNameMatching(RegExp('BlocBase'), fromPackage: 'bloc').check(enabled).assertNoFindings();
   });
 
-  test('direct class compatibility includes self and immediate parents only', () {
+  test('direct compatibility matches only the class itself while extend checks its immediate parent', () {
     final report = type('CounterCubit')
         .and()
-        .areAssignableTo('Cubit<int>', resolution: _direct, fromPackage: 'bloc')
+        .areAssignableTo('CounterCubit', resolution: _direct)
         .should()
         .beAssignableTo('CounterCubit', resolution: _direct)
+        .and()
+        .extend('Cubit<int>', fromPackage: 'bloc')
+        .and()
+        .notBeAssignableTo('Cubit<int>', resolution: _direct, fromPackage: 'bloc')
+        .and()
+        .beAssignableTo('Cubit<int>', fromPackage: 'bloc')
         .and()
         .notBeAssignableTo('BlocBase', resolution: _direct)
         .and()
@@ -70,7 +85,11 @@ void main() {
     type('SameFileCubit').should().notBeAssignableTo('Cubit', resolution: _direct).check(enabled).assertNoFindings();
     method('derivedMarker')
         .should()
-        .beDeclaredInClassesAssignableTo('MixedCubit', resolution: _direct)
+        .beDeclaredInClassesAssignableTo('DerivedCubit', resolution: _direct)
+        .and()
+        .notBeDeclaredInClassesAssignableTo('MixedCubit', resolution: _direct)
+        .and()
+        .beDeclaredInClassesAssignableTo('MixedCubit')
         .and()
         .notBeDeclaredInClassesAssignableToTypeNameStartingWith('Bloc', resolution: _direct)
         .and()
@@ -107,9 +126,15 @@ void main() {
         .and()
         .notHaveDeclaredFieldTypeName('Stamp', resolution: _text)
         .and()
-        .haveDeclaredFieldTypeName('Stamp', fromPackage: _reference)
+        .notHaveDeclaredFieldTypeName('Stamp', fromPackage: _reference)
         .and()
-        .haveDeclaredFieldTypeAssignableTo('ref.Stamp', resolution: _direct, fromPackage: _reference)
+        .haveDeclaredFieldTypeName('Stamp', resolution: _hierarchy, fromPackage: _reference)
+        .and()
+        .haveDeclaredFieldTypeAssignableTo('ExternalStamp', resolution: _direct)
+        .and()
+        .notHaveDeclaredFieldTypeAssignableTo('ref.Stamp', resolution: _direct, fromPackage: _reference)
+        .and()
+        .haveDeclaredFieldTypeAssignableTo('ref.Stamp', fromPackage: _reference)
         .and()
         .notHaveDeclaredFieldTypeAssignableTo('ref.Seal', resolution: _direct)
         .and()
@@ -273,15 +298,18 @@ void main() {
     ).should().callStaticMethod('Stamp', 'create', resolution: _text).and().notCallStaticMethod('Stamp', 'create').check(offline).assertNoFindings();
   });
 
-  test('direct references expand an external typedef before and after its library is loaded', () {
+  test('direct references preserve an external typedef before and after its library is loaded', () {
     final project = HeimdallFileImporter(
       useCache: false,
       referenceOptions: ReferenceImportOptions(sdkLibraries: const [], packages: [_reference]),
     ).importPath(_path);
-    final rule = type('ExternalLegacy').should().referenceType('Function').and().notReferenceType('Function', resolution: _text);
+    final rule = type('ExternalLegacy').should().notReferenceType('Function').and().notReferenceType('Function', resolution: _text);
     expect(project.externalPackages[_reference]!.files, isEmpty);
     rule.check(project).assertNoFindings();
+    expect(project.externalPackages[_reference]!.files, isEmpty);
+    type('ExternalLegacy').should().referenceType('Function', resolution: _hierarchy).check(project).assertNoFindings();
     expect(project.externalPackages[_reference]!.files, isNotEmpty);
+    type('ExternalLegacy').should().referenceType('ref.Legacy').check(project).assertNoFindings();
     rule.check(project).assertNoFindings();
   });
 

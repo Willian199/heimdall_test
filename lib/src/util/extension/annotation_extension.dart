@@ -23,7 +23,7 @@ extension AnnotationExtension on Annotation {
     if (arguments == null) {
       return false;
     }
-    final actual = project.staticTypes.resolvedAnnotation(this, source);
+    final actual = project.staticTypes.resolvedAnnotation(this, source, resolution: resolution);
     if (actual == null || actual.reference == null || fromPackage != null && actual.reference?.model?.unit.package.name != fromPackage) {
       return false;
     }
@@ -32,14 +32,19 @@ extension AnnotationExtension on Annotation {
     }
     // A constant's type may use a prefix that means something else at the
     // annotation site. Compare declarations in their own scopes.
-    final target = TypeRelations.resolveRelationshipType(TypeUse.query(text: expected, source: source), project);
+    final target = TypeRelations.resolveRelationshipType(
+      TypeUse.query(text: expected, source: source),
+      project,
+      resolution: resolution,
+    );
     if (target == null) {
       return false;
     }
     final resolved = target.reference == null && !target.type.name.contains('.')
         ? TypeRelations.inheritedTarget(actual.reference, target.type)
         : target;
-    return resolved != null && TypeRelations.exactResolvedRelationshipType(actual, resolved, project, wildcardOuterArguments: true);
+    return resolved != null &&
+        TypeRelations.exactResolvedRelationshipType(actual, resolved, project, wildcardOuterArguments: true, resolution: resolution);
   }
 
   /// Written spelling and resolved type spellings, retaining generic arguments.
@@ -63,7 +68,7 @@ extension AnnotationExtension on Annotation {
       }
       return;
     }
-    final root = project.staticTypes.resolvedAnnotation(this, source);
+    final root = project.staticTypes.resolvedAnnotation(this, source, resolution: resolution);
     if (root == null) {
       return;
     }

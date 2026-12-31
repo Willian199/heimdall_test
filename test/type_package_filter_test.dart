@@ -153,8 +153,25 @@ void main() {
         .and()
         .notHaveDeclaredFieldTypeNameEndingWith('Stamp', resolution: TypeResolution.direct, fromPackage: _app)
         .check(project);
-    expect(fields.checkedCount, 2);
+    expect(fields.checkedCount, 1);
     fields.assertNoFindings();
+    final expanded = Heimdall.fields()
+        .that()
+        .haveDeclaredFieldTypeNameEndingWith('Stamp', resolution: TypeResolution.hierarchy, fromPackage: _external)
+        .should()
+        .haveDeclaredFieldTypeName('Stamp', resolution: TypeResolution.hierarchy, fromPackage: _external)
+        .check(project);
+    expect(expanded.checkedCount, 2);
+    expanded.assertNoFindings();
+    Heimdall.fields()
+        .that()
+        .haveName('aliasStamp')
+        .should()
+        .haveDeclaredFieldTypeName('ExternalStamp', fromPackage: _app)
+        .and()
+        .notHaveDeclaredFieldTypeName('ExternalStamp', fromPackage: _external)
+        .check(project)
+        .assertNoFindings();
     final methods = Heimdall.methods()
         .that()
         .receiveParameterTypeName('Stamp', fromPackage: _external)

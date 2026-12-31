@@ -6,17 +6,29 @@ import 'package:heimdall_test/src/util/extension/string_extension.dart';
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredicateBuilder {
   /// Selects declarations that depend on a class whose type name matches [pattern].
-  ClassPredicateBuilder dependOnClassesWithTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder dependOnClassesWithTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_targetTypeNameMatches(pattern, resolution: resolution, fromPackage: fromPackage).predicate());
   }
 
   /// Selects declarations that do not depend on a class whose type name matches [pattern].
-  ClassPredicateBuilder notDependOnClassesWithTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder notDependOnClassesWithTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_targetTypeNameMatches(pattern, resolution: resolution, fromPackage: fromPackage).predicate(prohibited: true));
   }
 
   /// Selects declarations that depend on every target pattern in [patterns].
-  ClassPredicateBuilder dependOnAllClassesWithTypeNameMatching(Iterable<RegExp> patterns, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder dependOnAllClassesWithTypeNameMatching(
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.allOf(
@@ -28,7 +40,11 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
   }
 
   /// Selects declarations that depend on at least one target pattern in [patterns].
-  ClassPredicateBuilder dependOnAnyClassesWithTypeNameMatching(Iterable<RegExp> patterns, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder dependOnAnyClassesWithTypeNameMatching(
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.anyOf(
@@ -40,7 +56,11 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
   }
 
   /// Selects declarations that depend on none of [patterns].
-  ClassPredicateBuilder dependOnNoClassesWithTypeNameMatching(Iterable<RegExp> patterns, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  ClassPredicateBuilder dependOnNoClassesWithTypeNameMatching(
+    Iterable<RegExp> patterns, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     final patternList = patterns.toNonEmptyList('patterns');
     return satisfy(
       HeimdallPredicate.noneOf(
@@ -56,12 +76,20 @@ extension ClassDependOnClassesThatTypeNameMatchingPredicateRules on ClassPredica
 /// `resolution` controls type lookup. `fromPackage` requires a resolved declaration.
 extension ClassDependOnClassesThatTypeNameMatchingShouldRules on ClassShouldBuilder {
   /// Requires matching classes to depend on a class whose type name matches [pattern].
-  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> dependOnClassesWithTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_targetTypeNameMatches(pattern, resolution: resolution, fromPackage: fromPackage).condition());
   }
 
   /// Requires matching classes to not depend on a class whose type name matches [pattern].
-  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeNameMatching(RegExp pattern, {TypeResolution resolution = TypeResolution.textual, String? fromPackage}) {
+  HeimdallRule<HeimdallDeclaration> notDependOnClassesWithTypeNameMatching(
+    RegExp pattern, {
+    TypeResolution resolution = TypeResolution.textual,
+    String? fromPackage,
+  }) {
     return satisfy(_targetTypeNameMatches(pattern, resolution: resolution, fromPackage: fromPackage).condition(prohibited: true));
   }
 

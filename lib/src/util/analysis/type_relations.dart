@@ -29,10 +29,9 @@ abstract final class TypeRelations {
   }
 
   // Bare alias parameters are wildcards. Fixed parts retain their source scope.
-  static RelationshipTarget? relationshipTarget(
+  static RelationshipTarget? hierarchyTarget(
     TypeUse type,
     HeimdallProject project, {
-    required TypeResolution resolution,
     required String? fromPackage,
   }) {
     final source = type.source;
@@ -41,7 +40,6 @@ abstract final class TypeRelations {
 
     // An unbound public name can still match an ancestor in another library.
     final matchInherited =
-        resolution == TypeResolution.hierarchy &&
         candidates.isEmpty &&
         !type.isStructural &&
         !type.name.contains('.') &&
@@ -222,6 +220,7 @@ abstract final class TypeRelations {
   static ResolvedTypeUse? resolveRelationshipType(
     TypeUse type,
     HeimdallProject project, {
+    TypeResolution resolution = TypeResolution.hierarchy,
     ({ReferenceTypeDeclaration? reference})? initialLookup,
   }) {
     var current = type;
@@ -250,6 +249,9 @@ abstract final class TypeRelations {
 
       if (!TypeRelations.acyclicAliasDefinition(reference!, project, {})) {
         return null;
+      }
+      if (resolution == TypeResolution.direct) {
+        return (type: current, reference: reference);
       }
 
       final definition = TypeRelations.aliasType(reference)!;
@@ -326,18 +328,19 @@ abstract final class TypeRelations {
     TypeUse actual,
     TypeUse expected,
     HeimdallProject project, {
+    required TypeResolution resolution,
     bool wildcardOuterArguments = false,
     Set<TypeParameter> unconstrainedArguments = const {},
   }) {
     if (_isWildcard(actual, unconstrainedArguments) || _isWildcard(expected, unconstrainedArguments)) {
       return true;
     }
-    final left = TypeRelations.resolveRelationshipType(actual, project);
+    final left = TypeRelations.resolveRelationshipType(actual, project, resolution: resolution);
     if (left == null) {
       return false;
     }
 
-    final right = TypeRelations.resolveRelationshipType(expected, project);
+    final right = TypeRelations.resolveRelationshipType(expected, project, resolution: resolution);
     if (right == null) {
       return false;
     }
@@ -347,6 +350,7 @@ abstract final class TypeRelations {
       right,
       project,
       wildcardOuterArguments: wildcardOuterArguments,
+      resolution: resolution,
       unconstrainedArguments: unconstrainedArguments,
     );
   }
@@ -355,6 +359,7 @@ abstract final class TypeRelations {
     ResolvedTypeUse actual,
     ResolvedTypeUse expected,
     HeimdallProject project, {
+    TypeResolution resolution = TypeResolution.hierarchy,
     bool wildcardOuterArguments = false,
     Set<TypeParameter> unconstrainedArguments = const {},
   }) {
@@ -382,6 +387,7 @@ abstract final class TypeRelations {
                 AssignabilityPath(unconstrainedArguments: unconstrainedArguments),
                 null,
                 exact: true,
+                resolution: resolution,
               ) ==
               true &&
           TypeRelations._structuralAssignable(
@@ -391,6 +397,7 @@ abstract final class TypeRelations {
                 AssignabilityPath(unconstrainedArguments: unconstrainedArguments),
                 null,
                 exact: true,
+                resolution: resolution,
               ) ==
               true;
     }
@@ -425,6 +432,7 @@ abstract final class TypeRelations {
         arguments[index],
         right.arguments[index],
         project,
+        resolution: resolution,
         unconstrainedArguments: unconstrainedArguments,
       )) {
         return false;
@@ -475,7 +483,7 @@ abstract final class TypeRelations {
     TypeQueryNullability.nonNullable => !TypeRelations.acceptsNull(subject.type, project, {}, lookup: (reference: subject.reference)),
   };
 
-  static List<ReferenceTypeDeclaration> _candidates(TypeUse type, HeimdallProject project, {bool aliasesOnly = false}) {
+  static List<ReferenceTypeDeclaration> _candidates(TypeUse type, HeimdallProject project) {
     if (type.isStructural || type.name == 'dynamic' || type.name == 'void' || TypeRelations._parameter(type, project) != null) {
       return const [];
     }
@@ -485,16 +493,12 @@ abstract final class TypeRelations {
     final name = dot < 0 ? type.name : type.name.substring(dot + 1);
     final library = type.library;
     if (library == null) {
-      return project.referenceTypes.visible(type.source, name, prefix: prefix, aliasesOnly: aliasesOnly);
+      return project.referenceTypes.visible(type.source, name, prefix: prefix);
     }
-    final candidates = project.referenceTypes.inLibrary(library, name, prefix: prefix);
-    return aliasesOnly && candidates.singleOrNull?.declaration is! TypeAlias ? const [] : candidates;
+    return project.referenceTypes.inLibrary(library, name, prefix: prefix);
   }
 
-  static ReferenceTypeDeclaration? reference(TypeUse type, HeimdallProject project, {bool aliasesOnly = false}) {
-    final candidates = TypeRelations._candidates(type, project, aliasesOnly: aliasesOnly);
-    return candidates.length == 1 ? candidates.single : null;
-  }
+  static ReferenceTypeDeclaration? reference(TypeUse type, HeimdallProject project) => _candidates(type, project).singleOrNull;
 
   static TypeParameter? _parameter(TypeUse type, HeimdallProject project) {
     final lexical = type.lexicalParameter;
@@ -677,7 +681,6 @@ abstract final class TypeRelations {
     ResolvedTypeUse? resolvedExpected,
     bool matchInherited = false,
     String? fromPackage,
-    int? remainingParents,
     HierarchyTraversal? traversal,
   }) {
     if (_isWildcard(actualType, visiting.unconstrainedArguments) || _isWildcard(expectedType, visiting.unconstrainedArguments)) {
@@ -757,14 +760,12 @@ abstract final class TypeRelations {
         return true;
       }
 
-      // Distributing a union does not reset the permitted hierarchy depth.
       bool branchMatches(TypeUse left, TypeUse right, {bool? downcast}) => assignable(
         left,
         right,
         project,
         visiting,
         allowDynamicDowncast: downcast ?? allowDynamicDowncast,
-        remainingParents: remainingParents,
       );
 
       // A source union is compatible only when both its value and Future
@@ -874,10 +875,6 @@ abstract final class TypeRelations {
         return true;
       }
 
-      if (remainingParents == 0) {
-        return false;
-      }
-
       if (declaration == null) {
         final parameter = TypeRelations._parameter(actual, project);
 
@@ -895,7 +892,6 @@ abstract final class TypeRelations {
             resolvedExpected: (type: expected, reference: expectedReference),
             matchInherited: matchInherited,
             fromPackage: fromPackage,
-            remainingParents: remainingParents == null ? null : remainingParents - 1,
             allowDynamicDowncast: allowDynamicDowncast,
           );
         }
@@ -933,7 +929,6 @@ abstract final class TypeRelations {
             resolvedExpected: (type: expected, reference: expectedReference),
             matchInherited: matchInherited,
             fromPackage: fromPackage,
-            remainingParents: remainingParents == null ? null : remainingParents - 1,
             allowDynamicDowncast: allowDynamicDowncast,
           )) {
             return true;
@@ -998,9 +993,10 @@ abstract final class TypeRelations {
     AssignabilityPath visiting,
     ReferenceTypeDeclaration? expectedReference, {
     bool exact = false,
+    TypeResolution resolution = TypeResolution.hierarchy,
   }) {
     bool check(TypeUse left, TypeUse right) => exact
-        ? _exactRelationshipType(left, right, project, unconstrainedArguments: visiting.unconstrainedArguments)
+        ? _exactRelationshipType(left, right, project, resolution: resolution, unconstrainedArguments: visiting.unconstrainedArguments)
         : assignable(left, right, project, visiting, allowDynamicDowncast: false);
 
     if (actual.recordShape case final record?) {

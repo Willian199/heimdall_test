@@ -83,11 +83,11 @@ void main() {
     (local, 'Leaf', 'Root<List<int>>', '', 'extends'),
     (local, 'Leaf', 'Root<List<num>>', '', ''),
     (local, 'Leaf', 'Root<List>', '', ''),
-    (local, 'AliasLeaf', 'Middle<int>', 'extends', 'extends'),
+    (local, 'AliasLeaf', 'Middle<int>', '', 'extends'),
     (local, 'AliasLeaf', 'Root<List<int>>', '', 'extends'),
     (local, 'AppliedAlias', 'C', 'extends', 'extends'),
     (local, 'AppliedAlias', 'M', 'with', 'with'),
-    (local, 'UsesAlias', 'M', 'with', 'with'),
+    (local, 'UsesAlias', 'M', '', 'with'),
     (local, 'UsesDeep', 'RootMixin', '', 'with'),
     (local, 'InheritsDeep', 'RootMixin', '', 'extends'),
     (local, 'UsesFlexible', 'FlexibleRoot', '', 'with'),
@@ -175,7 +175,7 @@ void main() {
   ];
   for (final family in families) {
     for (final (project, subject, target, direct, hierarchy) in cases) {
-      // These expectations compare resolved identities, including expanded aliases.
+      // Direct keeps the declared identity. Only hierarchy expands aliases.
       for (final resolution in [TypeResolution.direct, TypeResolution.hierarchy]) {
         test('${family.kind}: $subject -> $target ($resolution)', () {
           final matches = family.kind == (resolution == TypeResolution.direct ? direct : hierarchy);

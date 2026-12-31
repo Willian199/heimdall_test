@@ -225,8 +225,8 @@ Every rule that accepts `fromPackage` also accepts `resolution`.
 
 | Mode | What the rule checks |
 | --- | --- |
-| `TypeResolution.direct` | The resolved type, expanding aliases. Class and member-owner assignability also check immediate parents. |
-| `TypeResolution.hierarchy` | The resolved type and its ancestors, with generic arguments substituted along the way. |
+| `TypeResolution.direct` | Only the resolved type itself, without expanding typedefs or following ancestors. |
+| `TypeResolution.hierarchy` | The resolved type, expanded aliases and ancestors, with generic arguments substituted along the way. |
 | `TypeResolution.textual` | Only names written in the source, without inference or lookup. A match can include an unresolved name. |
 
 All `Assignable` rules default to `hierarchy`, including their name patterns. For other rules, exact names default to `direct`. Prefix, suffix and regular expression rules default to `textual`. To use a package filter with a textual pattern, choose a resolved mode explicitly, for example `extendTypeNameEndingWith('Cubit', resolution: TypeResolution.direct, fromPackage: 'bloc')`.

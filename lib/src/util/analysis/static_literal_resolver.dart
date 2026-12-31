@@ -1,6 +1,8 @@
 import 'package:heimdall_test/heimdall_test.dart';
+import 'package:heimdall_test/src/util/analysis/language_types.dart';
 import 'package:heimdall_test/src/util/analysis/static_expression_context.dart';
 import 'package:heimdall_test/src/util/extension/type_argument_list_extension.dart';
+import 'package:heimdall_test/src/util/extension/type_use_extension.dart';
 import 'package:heimdall_test/src/util/type_use.dart';
 import 'package:meta/meta.dart';
 
@@ -21,6 +23,9 @@ final class StaticLiteralResolver {
 
     TypeUse? infer(Expression expression, {bool nullAware = false}) {
       final type = _context.expression(expression, source, library: library);
+      if (nullAware && type != null && type.isSdkType(project, 'Null')) {
+        return LanguageTypes.bottom(project, source);
+      }
       // Null-aware elements narrow nullable types but preserve dynamic.
       return nullAware && type?.name != 'dynamic' ? type?.withoutNull() : type;
     }

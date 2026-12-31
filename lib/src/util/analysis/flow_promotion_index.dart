@@ -32,7 +32,13 @@ final class FlowPromotionIndex {
         : binding.thisOrAncestorMatching((node) => node is Block || node is ForStatement || node is ForElement);
 
     for (var ancestor = reference.parent; ancestor != null; ancestor = ancestor.parent) {
-      if (ancestor is IfStatement) {
+      if (ancestor is ConditionalExpression) {
+        if (ancestor.thenExpression.containsNode(reference)) {
+          assumptions.add((condition: ancestor.condition, truth: true));
+        } else if (ancestor.elseExpression.containsNode(reference)) {
+          assumptions.add((condition: ancestor.condition, truth: false));
+        }
+      } else if (ancestor is IfStatement && ancestor.caseClause == null) {
         if (ancestor.thenStatement.containsNode(reference)) {
           assumptions.add((condition: ancestor.expression, truth: true));
         } else if (ancestor.elseStatement case final branch? when branch.containsNode(reference)) {
@@ -44,7 +50,14 @@ final class FlowPromotionIndex {
             break;
           }
 
-          if (statement.offset < binding.end || statement is! IfStatement) {
+          if (statement.offset < binding.end) {
+            continue;
+          }
+          if (statement is ExpressionStatement && statement.expression is AsExpression) {
+            assumptions.add((condition: statement.expression, truth: true));
+            continue;
+          }
+          if (statement is! IfStatement || statement.caseClause != null) {
             continue;
           }
 
@@ -62,6 +75,9 @@ final class FlowPromotionIndex {
       }
     }
 
+    if (assumptions.isEmpty) {
+      return (name: declaredType, annotation: null);
+    }
     assumptions.sort((a, b) => a.condition.offset.compareTo(b.condition.offset));
     ({String name, TypeAnnotation? annotation}) type = (name: declaredType, annotation: null);
 
@@ -93,6 +109,12 @@ final class FlowPromotionIndex {
 
       case PrefixExpression(:final operator, :final operand) when operator.lexeme == '!':
         return _underCondition(operand, !truth, reference, binding, current);
+
+      case AsExpression(:final expression, :final type)
+          when expression is SimpleIdentifier &&
+              identical(expression.lexicalValueBinding, binding) &&
+              !_writtenAfter(binding, condition.end, reference.offset):
+        return (name: type.toSource(), annotation: type);
 
       case IsExpression(:final expression, :final notOperator, :final type)
           when expression is SimpleIdentifier &&

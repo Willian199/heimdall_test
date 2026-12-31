@@ -58,25 +58,23 @@ mixin StaticArgumentInference implements StaticExpressionContext {
     TypeUse pattern,
     Expression input,
     CompilationUnitMember actualSource,
-    Map<String, TypeUse> inferred, {
-    required Set<TypeParameter> inferable,
+    ArgumentConstraints inferred, {
+    Map<String, TypeUse> context = const {},
     ReferenceLibrary? actualLibrary,
   }) {
-    if (!pattern.referencedParameters.any(inferable.contains)) {
+    if (!pattern.referencedParameters.any(inferred.contains)) {
       return;
     }
     if (input is FunctionExpression) {
       final signature = pattern.function ?? pattern.expandedIn(project).function;
       if (signature != null) {
-        if (signature.returnType.referencedParameters.any(inferable.contains)) {
-          _inferCallback(input, actualSource, actualLibrary, signature, inferred, inferable);
-        }
+        _inferCallback(input, actualSource, actualLibrary, signature, inferred, context);
         return;
       }
     }
     final actual = expression(input, actualSource, library: actualLibrary);
     if (actual != null) {
-      _infer(pattern, actual, inferred, inferable);
+      _infer(pattern, actual, inferred);
     }
   }
 
@@ -87,23 +85,34 @@ mixin StaticArgumentInference implements StaticExpressionContext {
     CompilationUnitMember source,
     ReferenceLibrary? library,
     FunctionTypeUse signature,
-    Map<String, TypeUse> inferred,
-    Set<TypeParameter> inferable,
+    ArgumentConstraints inferred,
+    Map<String, TypeUse> context,
   ) {
     final parameters = input.parameters?.parameters ?? <FormalParameter>[];
+    final inferReturn = signature.returnType.referencedParameters.any(inferred.contains);
     final start = _callbackBindings.length;
     try {
       for (final (index, actual) in parameters.indexed) {
-        final target = actual.isNamed
-            ? signature.inputs.where((input) => input.name == actual.name?.lexeme).firstOrNull
-            : signature.inputs.elementAtOrNull(index);
+        final target = signature.inputAt(index, actual.isNamed ? actual.name?.lexeme : null);
         if (target != null) {
-          _callbackBindings.add((parameter: actual, type: target.type.substitute(substitutions: inferred)));
+          if (actual.type == null && actual.functionTypedSuffix == null) {
+            if (inferReturn) {
+              _callbackBindings.add((parameter: actual, type: target.type.substitute(substitutions: inferred.substitutions(context))));
+            }
+          } else if (target.type.referencedParameters.any(inferred.contains)) {
+            final declared = parameter(actual, source, library: library);
+            if (declared != null) {
+              _infer(target.type, declared, inferred, upper: true);
+            }
+          }
         }
+      }
+      if (!inferReturn) {
+        return;
       }
       final returns = StaticReturnTypeResolver(this).resolve(input.body, source, library: library);
       if (returns != null) {
-        _infer(signature.returnType, returns, inferred, inferable);
+        _infer(signature.returnType, returns, inferred);
       }
     } finally {
       _callbackBindings.removeRange(start, _callbackBindings.length);
@@ -125,10 +134,10 @@ mixin StaticArgumentInference implements StaticExpressionContext {
     return resolved ?? (type: type, reference: initial);
   }
 
-  void _infer(TypeUse formal, TypeUse value, Map<String, TypeUse> inferred, Set<TypeParameter> inferable) {
+  void _infer(TypeUse formal, TypeUse value, ArgumentConstraints inferred, {bool upper = false}) {
     void inferComponent(TypeUse pattern, TypeUse actual) {
-      if (pattern.referencedParameters.any(inferable.contains)) {
-        _infer(pattern, actual, inferred, inferable);
+      if (pattern.referencedParameters.any(inferred.contains)) {
+        _infer(pattern, actual, inferred, upper: upper);
       }
     }
 
@@ -143,6 +152,12 @@ mixin StaticArgumentInference implements StaticExpressionContext {
     if (shape != null && argumentShape != null) {
       if (shape.binders.isEmpty && argumentShape.binders.isEmpty) {
         inferComponent(shape.returnType, argumentShape.returnType);
+        for (final (index, input) in shape.inputs.indexed) {
+          final other = argumentShape.inputAt(index, input.name);
+          if (other != null && input.type.referencedParameters.any(inferred.contains)) {
+            _infer(input.type, other.type, inferred, upper: !upper);
+          }
+        }
       }
       return;
     }
@@ -154,9 +169,9 @@ mixin StaticArgumentInference implements StaticExpressionContext {
     }
 
     if (pattern.arguments.isEmpty) {
-      if (inferable.contains(pattern.lexicalParameter)) {
-        final previous = inferred[pattern.name];
-        inferred[pattern.name] = previous == null ? actual : hierarchy.commonType(previous, actual) ?? actual;
+      if (pattern.lexicalParameter case final parameter? when inferred.contains(parameter)) {
+        final candidate = pattern.nullable && actual.nullable ? actual.withNullability(nullable: false) : actual;
+        inferred.constrain(parameter, candidate, upper: upper);
       }
 
       return;
@@ -192,4 +207,53 @@ mixin StaticArgumentInference implements StaticExpressionContext {
       inferComponent(pattern.arguments[i], arguments[i]);
     }
   }
+}
+
+/// Keeps callback input bounds separate from evidence supplied by values.
+/// The join of lower bounds takes precedence when both kinds are available.
+@internal
+final class ArgumentConstraints {
+  ArgumentConstraints(this.hierarchy, Iterable<TypeParameter> parameters) : _bounds = [for (final parameter in parameters) _Bounds(parameter)];
+
+  final StaticTypeHierarchy hierarchy;
+  final List<_Bounds> _bounds;
+
+  bool contains(TypeParameter parameter) => _bounds.any((bound) => identical(bound.parameter, parameter));
+
+  void constrain(TypeParameter parameter, TypeUse candidate, {required bool upper}) {
+    final bound = _bounds.firstWhere((bound) => identical(bound.parameter, parameter));
+    if (upper) {
+      final previous = bound.upper;
+      bound.upper = previous == null ? candidate : hierarchy.parameterMeet(previous, candidate);
+    } else {
+      final previous = bound.lower;
+      bound.lower = previous == null ? candidate : hierarchy.commonType(previous, candidate);
+    }
+  }
+
+  TypeUse? solutionAt(int index) => _bounds[index].solution;
+
+  void applyTo(Map<String, TypeUse> substitutions) {
+    for (final bound in _bounds) {
+      if (bound.solution case final type?) {
+        substitutions[bound.parameter.name.lexeme] = type;
+      }
+    }
+  }
+
+  Map<String, TypeUse> substitutions(Map<String, TypeUse> context) {
+    final result = {...context};
+    applyTo(result);
+    return result;
+  }
+}
+
+final class _Bounds {
+  _Bounds(this.parameter);
+
+  final TypeParameter parameter;
+  TypeUse? lower;
+  TypeUse? upper;
+
+  TypeUse? get solution => lower ?? upper;
 }

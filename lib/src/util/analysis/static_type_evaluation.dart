@@ -3,7 +3,9 @@ import 'package:heimdall_test/src/util/analysis/language_types.dart';
 import 'package:heimdall_test/src/util/analysis/static_argument_inference.dart';
 import 'package:heimdall_test/src/util/analysis/static_call_resolver.dart';
 import 'package:heimdall_test/src/util/analysis/static_literal_resolver.dart';
+import 'package:heimdall_test/src/util/analysis/static_operator_resolver.dart';
 import 'package:heimdall_test/src/util/analysis/static_return_type_resolver.dart';
+import 'package:heimdall_test/src/util/extension/annotation_extension.dart';
 import 'package:heimdall_test/src/util/extension/parameters/list_extension.dart';
 import 'package:heimdall_test/src/util/extension/static_types/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/type_argument_list_extension.dart';
@@ -20,7 +22,7 @@ typedef _Receiver = TypeUse? Function(Expression target, {bool nullAware});
 /// over initializers. Reference reads obey the project's existing allowlist.
 /// No rule options or AST nodes from other snapshots are retained here.
 @internal
-final class StaticTypeEvaluation with StaticArgumentInference, StaticCallResolver {
+final class StaticTypeEvaluation with StaticArgumentInference, StaticCallResolver, StaticOperatorResolver {
   /// Creates a resolver using the snapshot's shared namespaces and syntax.
   StaticTypeEvaluation(this.project, {HeimdallDeclaration? subject})
     : hierarchy = StaticTypeHierarchy(project),
@@ -61,7 +63,7 @@ final class StaticTypeEvaluation with StaticArgumentInference, StaticCallResolve
   TypeUse? annotation(Annotation annotation, CompilationUnitMember source) {
     if (annotation.arguments != null) {
       final arguments = annotation.typeArguments.scopedTypes(source);
-      return TypeUse(name: annotation.name.name, arguments: arguments, source: source);
+      return TypeUse(name: annotation.annotationTypeName(project, source), arguments: arguments, source: source);
     }
 
     return expression(annotation.name, source);
@@ -279,8 +281,16 @@ final class StaticTypeEvaluation with StaticArgumentInference, StaticCallResolve
         return LanguageTypes.bottom(project, source);
 
       case InstanceCreationExpression(:final constructorName, :final argumentList):
+        final type = TypeUse.fromAnnotation(annotation: constructorName.type, source: source, library: library);
+        final prefix = constructorName.type.importPrefix?.name.lexeme;
+        if (prefix != null && constructorName.name == null && type.arguments.isEmpty && type.referenceIn(project) == null) {
+          final owner = TypeUse(name: prefix, source: source, library: library);
+          if (owner.referenceIn(project) != null) {
+            return constructorType(owner, argumentList, constructorName.type.name.lexeme);
+          }
+        }
         return constructorType(
-          TypeUse.fromAnnotation(annotation: constructorName.type, source: source, library: library),
+          type,
           argumentList,
           constructorName.name?.name,
         );
@@ -289,7 +299,11 @@ final class StaticTypeEvaluation with StaticArgumentInference, StaticCallResolve
         final found = _values.lookup(name, value, source, library: library);
 
         if (found != null) {
-          return _valueType(found);
+          final type = _valueType(found);
+          if (type != null && (found.node is FormalParameter || found.node.parent?.parent is VariableDeclarationStatement)) {
+            return _promotedType(value, found, type);
+          }
+          return type;
         }
 
         return memberType(_selfType(source, library), name);
@@ -331,20 +345,13 @@ final class StaticTypeEvaluation with StaticArgumentInference, StaticCallResolve
         return operandType.withoutNull();
 
       case PrefixExpression(:final operand, :final operator):
-        if (operator.lexeme == '!') {
-          return source.sdkType('bool', project, library: library);
-        }
-        final type = expression(operand, source, library: library)?.expandedIn(project);
-        if (type == null || type.numericTypeName(project) != null || operator.lexeme == '++' || operator.lexeme == '--') {
-          return type;
-        }
-        return memberType(type, operator.lexeme, operatorArity: 0, invocationSource: source, invocationLibrary: library);
+        return prefixType(operator.lexeme, receiver(operand), source, library);
 
       case ConditionalExpression(:final thenExpression, :final elseExpression):
         return hierarchy.commonType(expression(thenExpression, source, library: library), expression(elseExpression, source, library: library));
 
       case BinaryExpression():
-        return _binaryExpressionType(value, source, library: library);
+        return binaryType(value, source, library);
 
       case ListLiteral() || SetOrMapLiteral():
         return _literals.collection(value as TypedLiteral, source, library: library);
@@ -370,8 +377,12 @@ final class StaticTypeEvaluation with StaticArgumentInference, StaticCallResolve
 
         return callableType(returns, parameters, source, library: library, typeParameters: value.typeParameters);
 
-      case AssignmentExpression(:final rightHandSide):
-        return expression(rightHandSide, source, library: library);
+      case AssignmentExpression(:final leftHandSide, :final operator, :final rightHandSide):
+        final right = expression(rightHandSide, source, library: library);
+        if (operator.lexeme == '=') {
+          return right;
+        }
+        return operationType(receiver(leftHandSide), operator.lexeme.substring(0, operator.lexeme.length - 1), right, source, library);
 
       default:
         return null;
@@ -390,6 +401,21 @@ final class StaticTypeEvaluation with StaticArgumentInference, StaticCallResolve
     } finally {
       _active.remove(key);
     }
+  }
+
+  TypeUse _promotedType(SimpleIdentifier use, StaticValueReference binding, TypeUse declared) {
+    final file = _values.ownerOf(binding.source)?.unit ?? project.referenceSources.sourceOf(binding.source);
+    if (file == null) {
+      return declared;
+    }
+    final promotion = file.flowPromotions.promotedType(use, declared.text, binding.node);
+    if (promotion.name == 'Null') {
+      return binding.source.sdkType('Null', project, library: binding.library);
+    }
+    final type = promotion.annotation == null
+        ? declared
+        : TypeUse.fromAnnotation(annotation: promotion.annotation, source: binding.source, library: binding.library);
+    return type.nullable && !promotion.name.endsWith('?') ? type.withoutNull() : type;
   }
 
   TypeUse? _valueType(StaticValueReference value) => switch (value.node) {
@@ -575,56 +601,5 @@ final class StaticTypeEvaluation with StaticArgumentInference, StaticCallResolve
             invocationSource: source,
             invocationLibrary: library,
           );
-  }
-
-  TypeUse? _binaryExpressionType(
-    BinaryExpression value,
-    CompilationUnitMember source, {
-    ReferenceLibrary? library,
-  }) {
-    if (const {'==', '!=', '&&', '||'}.contains(value.operator.lexeme)) {
-      return source.sdkType('bool', project, library: library);
-    }
-
-    final left = expression(value.leftOperand, source, library: library)?.expandedIn(project);
-    final right = expression(value.rightOperand, source, library: library);
-
-    if (value.operator.lexeme == '??') {
-      if (left != null && left.isSdkType(project, 'Null')) {
-        return right;
-      }
-      return hierarchy.commonType(left?.withoutNull(), right);
-    }
-
-    if (left == null || right == null) {
-      return null;
-    }
-
-    if (left.name == 'dynamic') {
-      return TypeUse(name: 'dynamic', source: source, library: library);
-    }
-
-    final numericLeft = left.numericTypeName(project);
-    final numericRight = right.expandedIn(project).numericTypeName(project);
-
-    if (numericLeft != null && numericRight != null) {
-      final String result;
-
-      if (const {'<', '>', '<=', '>='}.contains(value.operator.lexeme)) {
-        result = 'bool';
-      } else if (value.operator.lexeme == '/') {
-        result = 'double';
-      } else if (value.operator.lexeme == '~/') {
-        result = 'int';
-      } else if (numericLeft == 'double' || numericRight == 'double') {
-        result = 'double';
-      } else {
-        result = numericLeft == 'int' && numericRight == 'int' ? 'int' : 'num';
-      }
-
-      return source.sdkType(result, project, library: library);
-    }
-
-    return memberType(left, value.operator.lexeme, operatorArity: 1, invocationSource: source, invocationLibrary: library);
   }
 }

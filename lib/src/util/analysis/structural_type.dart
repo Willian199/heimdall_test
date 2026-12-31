@@ -41,6 +41,15 @@ final class FunctionTypeUse {
   final List<FunctionBinder> binders;
   final FormalParameterList? parameters;
 
+  /// Named inputs match by name, independently of declaration order.
+  FunctionInput? inputAt(int index, String? name) {
+    if (name != null) {
+      return inputs.where((input) => input.name == name).firstOrNull;
+    }
+    final input = inputs.elementAtOrNull(index);
+    return input?.name == null ? input : null;
+  }
+
   FunctionTypeUse map(TypeUse Function(TypeUse) transform) => FunctionTypeUse(
     transform(returnType),
     [for (final input in inputs) (type: transform(input.type), name: input.name, required: input.required)],

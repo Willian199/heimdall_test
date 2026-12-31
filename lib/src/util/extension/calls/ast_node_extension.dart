@@ -24,7 +24,15 @@ extension AstNodeCallsExtension on AstNode {
         if (!requested.contains(name) || (found?.contains(name) ?? false)) {
           return null;
         }
-        reference = node.target.qualifiedName;
+        if (node.realTarget == null) {
+          final binding = StaticValueLookup(project, subject: owner).lookup(name, node, owner.node)?.node;
+          if (binding is! MethodDeclaration || !binding.isStatic || binding.isGetter || !owner.methods.contains(binding)) {
+            return null;
+          }
+          reference = owner.name;
+        } else {
+          reference = node.target.qualifiedName;
+        }
       case FunctionExpressionInvocation():
         final function = node.function.qualifiedName;
         final dot = function?.lastIndexOf('.') ?? -1;
@@ -46,7 +54,7 @@ extension AstNodeCallsExtension on AstNode {
       return reference == targetType || reference.endsWith('.$targetType') ? name : null;
     }
     final query = TypeNameQuery(project, resolution, fromPackage, includeTypeArguments: false);
-    if (node.hasValueReceiver(reference, project, owner: owner)) {
+    if (!(node is MethodInvocation && node.realTarget == null) && node.hasValueReceiver(reference, project, owner: owner)) {
       return null;
     }
 

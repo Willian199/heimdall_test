@@ -8,6 +8,18 @@ import 'package:heimdall_test/src/util/type_use.dart';
 
 /// Type-name queries for annotation syntax, retaining written generic arguments.
 extension AnnotationExtension on Annotation {
+  /// A two-part name may denote either an imported type or a named constructor.
+  String annotationTypeName(HeimdallProject project, CompilationUnitMember source) {
+    final identifier = name;
+    if (arguments != null && constructorName == null && identifier is PrefixedIdentifier && typeArguments == null) {
+      final prefix = identifier.prefix.name;
+      if (!project.unitOf(source).libraryDependencies.whereType<ImportDirective>().any((directive) => directive.prefix?.name == prefix)) {
+        return prefix;
+      }
+    }
+    return identifier.name;
+  }
+
   /// Matches the annotation name and any generic arguments supplied in [expected].
   bool hasTypeName(
     String expected, {
@@ -19,6 +31,7 @@ extension AnnotationExtension on Annotation {
     if (resolution != TypeResolution.direct) {
       return typeNames(project, source, resolution: resolution, fromPackage: fromPackage).any((name) => name.matchesTypeName(expected));
     }
+    final written = annotationTypeName(project, source);
     final arguments = typeArguments.signatureTypeArguments;
     if (arguments == null) {
       return false;
@@ -27,7 +40,7 @@ extension AnnotationExtension on Annotation {
     if (actual == null || actual.reference == null || fromPackage != null && actual.reference?.model?.unit.package.name != fromPackage) {
       return false;
     }
-    if ('${name.name}$arguments'.matchesTypeName(expected) || '${name.name.split('.').last}$arguments'.matchesTypeName(expected)) {
+    if ('$written$arguments'.matchesTypeName(expected) || '${written.split('.').last}$arguments'.matchesTypeName(expected)) {
       return true;
     }
     // A constant's type may use a prefix that means something else at the
@@ -55,6 +68,7 @@ extension AnnotationExtension on Annotation {
     TypeResolution resolution = TypeResolution.direct,
     String? fromPackage,
   }) sync* {
+    final written = annotationTypeName(project, source);
     final arguments = typeArguments.signatureTypeArguments;
 
     if (arguments == null) {
@@ -62,9 +76,9 @@ extension AnnotationExtension on Annotation {
     }
 
     if (resolution == TypeResolution.textual) {
-      yield '${name.name}$arguments';
-      if (name.name.contains('.')) {
-        yield '${name.name.split('.').last}$arguments';
+      yield '$written$arguments';
+      if (written.contains('.')) {
+        yield '${written.split('.').last}$arguments';
       }
       return;
     }
@@ -79,8 +93,8 @@ extension AnnotationExtension on Annotation {
         yield root.type.name;
         yield reference.declaration.name;
       }
-      yield '${name.name}$arguments';
-      yield '${name.name.split('.').last}$arguments';
+      yield '$written$arguments';
+      yield '${written.split('.').last}$arguments';
     }
   }
 }

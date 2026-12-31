@@ -57,20 +57,19 @@ mixin StaticCallResolver on StaticArgumentInference {
       context = TypeAssignability.bindingsFor(expanded.type, owner);
     }
     final constructor = selected ?? owner.constructors.where((candidate) => candidate.name?.lexeme == name).firstOrNull;
-    final inferred = <String, TypeUse>{};
+    final constraints = ArgumentConstraints(hierarchy, declaration.declaredTypeParameters);
 
     if (constructor != null) {
       final parameters = constructor.parameters.parameters;
-      final inferable = declaration.declaredTypeParameters.toSet();
-      for (final (index, input) in parameters.matchedArguments(arguments)) {
+      final inputs = parameters.argumentsForInference(arguments);
+      for (final (index, input) in inputs) {
         final declared = parameter(parameters[index], owner.declaration, member: constructor, library: owner.library, owner: owner.model);
         if (declared != null) {
           inferArgument(
             declared.substitute(substitutions: context),
             input,
             type.source,
-            inferred,
-            inferable: inferable,
+            constraints,
             actualLibrary: type.library,
           );
         }
@@ -80,7 +79,10 @@ mixin StaticCallResolver on StaticArgumentInference {
     late final defaults = TypeAssignability.bindingsFor(type, declaration);
     return TypeUse(
       name: type.name,
-      arguments: [for (final parameter in declaration.declaredTypeParameters) inferred[parameter.name.lexeme] ?? defaults[parameter.name.lexeme]!],
+      arguments: [
+        for (final (index, parameter) in declaration.declaredTypeParameters.indexed)
+          constraints.solutionAt(index) ?? defaults[parameter.name.lexeme]!,
+      ],
       nullable: type.nullable,
       source: type.source,
       library: type.library,
@@ -289,7 +291,7 @@ mixin StaticCallResolver on StaticArgumentInference {
         final needed = signature.returnType.referencedParameters.where(unbound.contains).toSet();
         if (needed.isNotEmpty) {
           final parameters = signature.parameters?.parameters ?? const <FormalParameter>[];
-          var inputs = parameters.matchedArguments(arguments);
+          var inputs = parameters.argumentsForInference(arguments);
           if (needed.length < unbound.length) {
             inputs = inputs.toList();
             includeInferenceDependencies(needed, unbound, [
@@ -297,9 +299,11 @@ mixin StaticCallResolver on StaticArgumentInference {
                 if (input is FunctionExpression) signature.inputs[index].type,
             ]);
           }
+          final constraints = ArgumentConstraints(hierarchy, needed);
           for (final (index, input) in inputs) {
-            inferArgument(signature.inputs[index].type, input, source, context, inferable: needed, actualLibrary: library);
+            inferArgument(signature.inputs[index].type, input, source, constraints, context: context, actualLibrary: library);
           }
+          constraints.applyTo(context);
           context.addAll(
             TypeAssignability.instantiateParameters(formals.where(needed.contains).toList(), context, type.source, library: type.library),
           );

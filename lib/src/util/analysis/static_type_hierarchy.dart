@@ -1,5 +1,6 @@
 import 'package:heimdall_test/heimdall_test.dart';
 import 'package:heimdall_test/src/util/analysis/language_types.dart';
+import 'package:heimdall_test/src/util/analysis/structural_type.dart';
 import 'package:heimdall_test/src/util/analysis/type_relations.dart';
 import 'package:heimdall_test/src/util/extension/static_types/compilation_unit_member_extension.dart';
 import 'package:heimdall_test/src/util/extension/type_use_extension.dart';
@@ -80,6 +81,21 @@ final class StaticTypeHierarchy {
   /// Computes commonTypeOf with execution state confined to this operation.
   TypeUse? commonTypeOf(Iterable<TypeUse?> types, CompilationUnitMember source, {ReferenceLibrary? library}) =>
       _StaticHierarchyTraversal(project).commonTypeOf(types, source, library: library);
+
+  /// Greatest lower bound for contravariant function inputs.
+  @internal
+  TypeUse? parameterMeet(TypeUse a, TypeUse b) {
+    if (TypeAssignability.isAssignableTypeUse(a, b, project, allowDynamicDowncast: false)) {
+      return a;
+    }
+    if (TypeAssignability.isAssignableTypeUse(b, a, project, allowDynamicDowncast: false)) {
+      return b;
+    }
+    if (acceptsNull(a) && acceptsNull(b)) {
+      return a.source.sdkType('Null', project, library: a.library);
+    }
+    return LanguageTypes.bottom(project, a.source);
+  }
 
   /// Computes commonType with execution state confined to this operation.
   TypeUse? commonType(TypeUse? left, TypeUse? right) => _StaticHierarchyTraversal(project).commonType(left, right);
@@ -253,12 +269,87 @@ final class _StaticHierarchyTraversal {
       return left.withNullability(nullable: left.nullable || right.nullable);
     }
 
+    if (left.function != null && right.function != null) {
+      final result = _joinFunctions(left, right) ?? project.languageTypes.function?.instantiate();
+      return result?.withNullability(nullable: left.nullable || right.nullable);
+    }
+
     if (left.numericTypeName(project) != null && right.numericTypeName(project) != null) {
       return left.source.sdkType('num', project, library: left.library).withNullability(nullable: left.nullable || right.nullable);
     }
 
     final common = _commonSupertype(left, right) ?? left.source.sdkType('Object', project, library: left.library);
-    return common.withNullability(nullable: left.nullable || right.nullable);
+    return common.withNullability(
+      nullable:
+          left.nullable ||
+          right.nullable ||
+          left.lexicalParameter != null && TypeAssignability.acceptsNull(left, project) ||
+          right.lexicalParameter != null && TypeAssignability.acceptsNull(right, project),
+    );
+  }
+
+  TypeUse? _joinFunctions(TypeUse left, TypeUse right) {
+    final a = left.function!;
+    final other = _alignBinders(left, right.function!);
+    if (other == null) {
+      return null;
+    }
+    final inputs = _sharedInputs(a, other);
+    final returns = commonType(a.returnType, other.returnType);
+    if (inputs == null || returns == null) {
+      return null;
+    }
+    final signature = FunctionTypeUse(returns, inputs, a.binders);
+    return TypeUse(name: signature.text, function: signature, source: left.source, library: left.library);
+  }
+
+  FunctionTypeUse? _alignBinders(TypeUse left, FunctionTypeUse b) {
+    final a = left.function!;
+    if (a.binders.length != b.binders.length) {
+      return null;
+    }
+    final substitutions = <String, TypeUse>{};
+    for (final (index, binder) in a.binders.indexed) {
+      final declaration = binder.declaration;
+      if (declaration == null) {
+        return null;
+      }
+      substitutions[b.binders[index].name] = TypeUse.forParameter(parameter: declaration, source: left.source, library: left.library);
+    }
+    final other = substitutions.isEmpty ? b : b.map((type) => type.substitute(substitutions: substitutions));
+    for (final (index, binder) in a.binders.indexed) {
+      if (binder.bound?.comparisonKey != other.binders[index].bound?.comparisonKey) {
+        return null;
+      }
+    }
+
+    return other;
+  }
+
+  // Only calls accepted by both branches are safe.
+  List<FunctionInput>? _sharedInputs(FunctionTypeUse a, FunctionTypeUse other) {
+    final inputs = <FunctionInput>[];
+    final hierarchy = StaticTypeHierarchy(project);
+    for (final (index, input) in a.inputs.indexed) {
+      final match = other.inputAt(index, input.name);
+      if (match == null) {
+        if (input.required) {
+          return null;
+        }
+        continue;
+      }
+      final type = hierarchy.parameterMeet(input.type, match.type);
+      if (type == null) {
+        return null;
+      }
+      inputs.add((name: input.name, type: type, required: input.required || match.required));
+    }
+    for (final (index, input) in other.inputs.indexed) {
+      if (input.required && a.inputAt(index, input.name) == null) {
+        return null;
+      }
+    }
+    return inputs;
   }
 
   TypeUse? _commonSupertype(TypeUse left, TypeUse right) {

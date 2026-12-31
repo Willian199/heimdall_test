@@ -40,7 +40,9 @@ extension FormalParameterListExtension on List<FormalParameter> {
   }
 
   /// Pairs arguments with indices into the declaration and its typed inputs.
-  Iterable<(int, Expression)> matchedArguments(ArgumentList arguments) sync* {
+  /// Defer closures until the other arguments have supplied their contextual types.
+  Iterable<(int, Expression)> argumentsForInference(ArgumentList arguments) sync* {
+    List<(int, Expression)>? closures;
     final positional = indexed.where((entry) => entry.$2.isPositional).iterator;
 
     for (final argument in arguments.arguments) {
@@ -55,8 +57,16 @@ extension FormalParameterListExtension on List<FormalParameter> {
       }
 
       if (index >= 0) {
-        yield (index, argument.argumentExpression.unParenthesized);
+        final input = argument.argumentExpression.unParenthesized;
+        if (input is FunctionExpression && arguments.arguments.length > 1) {
+          (closures ??= []).add((index, input));
+        } else {
+          yield (index, input);
+        }
       }
+    }
+    if (closures != null) {
+      yield* closures;
     }
   }
 }
